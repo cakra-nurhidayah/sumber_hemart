@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\MasukController;
 use Illuminate\Support\Facades\Route;
 
 // Pelanggan (MODE FRONTEND: tampilan saja)
@@ -15,24 +16,30 @@ Route::view('/akun', 'pelanggan.akun')->name('pelanggan.akun');
 Route::view('/tukar-minyak', 'pelanggan.tukar-minyak')->name('pelanggan.tukar-minyak');
 
 // Masuk / Daftar semua peran. Nama 'login' dipakai middleware auth Laravel.
-Route::view('/masuk', 'auth.masuk')->name('login');
-Route::view('/daftar', 'auth.daftar')->name('register');
+Route::middleware('guest')->group(function () {
+    Route::get('/masuk', [MasukController::class, 'create'])->name('login');
+    Route::post('/masuk', [MasukController::class, 'store']);
+    Route::view('/daftar', 'auth.daftar')->name('register');
+});
+Route::post('/keluar', [MasukController::class, 'destroy'])->middleware('auth')->name('logout');
 
-
-Route::view('/owner', 'owner.dashboard')->name('owner.dashboard');
-Route::view('/owner/verifikasi', 'owner.verifikasi')->name('owner.verifikasi');
-Route::view('/owner/transaksi', 'owner.transaksi')->name('owner.transaksi');
-Route::view('/owner/produk', 'owner.produk')->name('owner.produk');
-Route::view('/owner/produk/tambah', 'owner.produk-tambah')->name('owner.produk.tambah');
-Route::view('/owner/produk/impor', 'owner.produk-impor')->name('owner.produk.impor');
-Route::view('/owner/produk/{id}/edit', 'owner.produk-edit')->whereNumber('id')->name('owner.produk.edit');
-Route::view('/owner/supplier', 'owner.supplier')->name('owner.supplier');
-Route::view('/owner/barang-masuk', 'owner.barang-masuk')->name('owner.barang-masuk');
-Route::view('/owner/stok-keluar', 'owner.stok-keluar')->name('owner.stok-keluar');
-Route::view('/owner/opname', 'owner.opname')->name('owner.opname');
-Route::view('/owner/laporan', 'owner.laporan')->name('owner.laporan');
-Route::view('/owner/banner', 'owner.banner')->name('owner.banner');
-Route::view('/owner/pengaturan', 'owner.pengaturan')->name('owner.pengaturan');
+// Owner: wajib login + peran owner (kasir dan pelanggan ditolak 403).
+Route::middleware(['auth', 'peran:owner'])->prefix('owner')->name('owner.')->group(function () {
+    Route::view('/', 'owner.dashboard')->name('dashboard');
+    Route::view('/verifikasi', 'owner.verifikasi')->name('verifikasi');
+    Route::view('/transaksi', 'owner.transaksi')->name('transaksi');
+    Route::view('/produk', 'owner.produk')->name('produk');
+    Route::view('/produk/tambah', 'owner.produk-tambah')->name('produk.tambah');
+    Route::view('/produk/impor', 'owner.produk-impor')->name('produk.impor');
+    Route::view('/produk/{id}/edit', 'owner.produk-edit')->whereNumber('id')->name('produk.edit');
+    Route::view('/supplier', 'owner.supplier')->name('supplier');
+    Route::view('/barang-masuk', 'owner.barang-masuk')->name('barang-masuk');
+    Route::view('/stok-keluar', 'owner.stok-keluar')->name('stok-keluar');
+    Route::view('/opname', 'owner.opname')->name('opname');
+    Route::view('/laporan', 'owner.laporan')->name('laporan');
+    Route::view('/banner', 'owner.banner')->name('banner');
+    Route::view('/pengaturan', 'owner.pengaturan')->name('pengaturan');
+});
 
 // Kasir (MODE FRONTEND: tampilan saja)
 Route::view('/kasir', 'kasir.pos')->name('kasir.pos');

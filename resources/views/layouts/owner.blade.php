@@ -32,6 +32,10 @@
         }
 
         $isMoreActive = in_array($activeNav, array_column(array_merge(...array_column($moreGroups, 'item')), 'key'), true);
+
+        $penggunaLogin = auth()->user();
+        $namaPengguna = $penggunaLogin?->nama ?? 'Owner';
+        $inisialPengguna = collect(preg_split('/\s+/', trim($namaPengguna)))->filter()->take(2)->map(fn ($k) => mb_strtoupper(mb_substr($k, 0, 1)))->implode('');
     @endphp
 
     <div class="min-h-screen flex bg-mint relative lg:pl-64">
@@ -39,6 +43,9 @@
             :active-nav="$activeNav"
             :pending-verifications="$pendingVerifications"
             :menu="$menuOwner"
+            :owner-name="$namaPengguna"
+            owner-role="Pemilik Toko"
+            :owner-initials="$inisialPengguna"
         />
 
         <div class="flex-1 min-w-0 w-full max-w-2xl mx-auto lg:max-w-none lg:mx-0 lg:p-6 flex flex-col lg:gap-4">
@@ -86,6 +93,13 @@
                         @endforeach
                     </div>
                 @endforeach
+                <form method="POST" action="{{ route('logout') }}" class="border-t border-outline-variant">
+                    @csrf
+                    <button type="submit" class="w-full flex items-center gap-3 px-4 py-3 text-body-md text-danger hover:bg-mint transition-colors duration-state-change">
+                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span>
+                        <span class="font-medium">Keluar</span>
+                    </button>
+                </form>
             </div>
         </div>
 
