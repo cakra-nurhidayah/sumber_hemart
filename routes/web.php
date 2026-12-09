@@ -8,6 +8,8 @@ use App\Http\Controllers\Owner\OpnameController;
 use App\Http\Controllers\Owner\PemasokController;
 use App\Http\Controllers\Owner\PengaturanController;
 use App\Http\Controllers\Owner\ProdukController;
+use App\Http\Controllers\Owner\TransaksiController;
+use App\Http\Controllers\Owner\VerifikasiController;
 use App\Http\Controllers\Owner\StokKeluarController;
 use App\Http\Controllers\Owner\VarianCariController;
 use Illuminate\Support\Facades\Route;
@@ -35,8 +37,12 @@ Route::post('/keluar', [MasukController::class, 'destroy'])->middleware('auth')-
 // Owner: wajib login + peran owner (kasir dan pelanggan ditolak 403).
 Route::middleware(['auth', 'peran:owner'])->prefix('owner')->name('owner.')->group(function () {
     Route::view('/', 'owner.dashboard')->name('dashboard');
-    Route::view('/verifikasi', 'owner.verifikasi')->name('verifikasi');
-    Route::view('/transaksi', 'owner.transaksi')->name('transaksi');
+    Route::get('/verifikasi', [VerifikasiController::class, 'index'])->name('verifikasi');
+    Route::post('/verifikasi/setujui', [VerifikasiController::class, 'setujui'])->name('verifikasi.setujui');
+    Route::post('/verifikasi/tolak', [VerifikasiController::class, 'tolak'])->name('verifikasi.tolak');
+    Route::get('/verifikasi/bukti/{bukti}', [VerifikasiController::class, 'bukti'])->whereNumber('bukti')->name('verifikasi.bukti');
+    Route::get('/transaksi', [TransaksiController::class, 'index'])->name('transaksi');
+    Route::patch('/transaksi/{penjualan}/batalkan', [TransaksiController::class, 'batalkan'])->whereNumber('penjualan')->name('transaksi.batalkan');
     Route::get('/produk', [ProdukController::class, 'index'])->name('produk');
     Route::get('/produk/tambah', [ProdukController::class, 'create'])->name('produk.tambah');
     Route::post('/produk', [ProdukController::class, 'store'])->name('produk.store');

@@ -597,8 +597,7 @@
 
                         {{-- Sticky Footer Aksi --}}
                         <footer class="sticky bottom-0 bg-white border-t border-outline-variant px-6 py-4 grid grid-cols-2 gap-3 shrink-0">
-                            {{-- TODO backend: route verifikasi setujui --}}
-                            <form method="POST" action="#">
+                            <form method="POST" action="{{ route('owner.verifikasi.setujui') }}">
                                 @csrf
                                 <input type="hidden" name="pembayaran_id" value="{{ $pembayaran['id'] }}">
                                 <button

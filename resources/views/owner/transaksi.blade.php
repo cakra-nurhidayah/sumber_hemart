@@ -179,13 +179,13 @@
         ],
     ];
 
-    // DUMMY: penyaringan & ringkasan ini pindah ke query controller (whereBetween, where kanal/status, cari no_faktur/nama).
+    // Data dari controller sudah tersaring (query). Penyaringan array di bawah hanya untuk data dummy.
     $grupStatus = [
         'selesai' => ['selesai'],
         'berjalan' => ['menunggu_pembayaran', 'baru', 'disiapkan', 'diantar', 'siap_diambil'],
         'dibatalkan' => ['dibatalkan'],
     ];
-    $daftar = array_values(array_filter($semuaTransaksi, function ($t) use ($dari, $sampai, $kanalFilter, $statusFilter, $grupStatus, $q) {
+    $daftar = isset($paginasi) ? $semuaTransaksi : array_values(array_filter($semuaTransaksi, function ($t) use ($dari, $sampai, $kanalFilter, $statusFilter, $grupStatus, $q) {
         $tgl = substr($t['created_at'], 0, 10);
         if ($tgl < $dari->toDateString() || $tgl > $sampai->toDateString()) return false;
         if ($kanalFilter && $t['kanal'] !== $kanalFilter) return false;
@@ -203,7 +203,7 @@
 
     // DUMMY: transaksi yang dibuka (controller: Penjualan::with(...)->find(request('detail')))
     $detailId = (int) request('detail');
-    $dipilih = $dipilih ?? (collect($semuaTransaksi)->firstWhere('id', $detailId));
+    $dipilih = isset($paginasi) ? ($dipilih ?? null) : collect($semuaTransaksi)->firstWhere('id', $detailId);
 
     // ---------- Helper tampilan ----------
     $rupiah = fn (int $n): string => 'Rp ' . number_format($n, 0, ',', '.');
@@ -387,10 +387,13 @@
                     @endforeach
                 </ul>
 
-                {{-- DUMMY: paginasi statis → {{ $transaksi->links() }} (20 per halaman, withQueryString) --}}
-                <footer class="flex items-center justify-between gap-2 px-4 py-3 border-t border-outline-variant text-body-sm text-on-surface-variant">
-                    <span>Menampilkan 1–{{ count($daftar) }} dari {{ count($daftar) }}</span>
-                </footer>
+                @isset($paginasi)
+                    <x-owner.paginasi :paginator="$paginasi" satuan="transaksi" label="Navigasi halaman transaksi" />
+                @else
+                    <footer class="flex items-center justify-between gap-2 px-4 py-3 border-t border-outline-variant text-body-sm text-on-surface-variant">
+                        <span>Menampilkan 1–{{ count($daftar) }} dari {{ count($daftar) }}</span>
+                    </footer>
+                @endisset
             @endif
         </section>
 
@@ -558,8 +561,7 @@
             {{-- ================= Modal batalkan transaksi ================= --}}
             @if ($bisaVoid)
                 <div id="void-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end lg:items-center justify-center lg:p-4" role="dialog" aria-modal="true" aria-labelledby="void-modal-title">
-                    {{-- TODO backend: action="{{ route('owner.transaksi.batalkan', $dipilih['id']) }}" (PATCH) --}}
-                    <form id="void-form" method="POST" action="#" class="w-full max-w-2xl lg:max-w-md bg-white rounded-t-lg lg:rounded-md max-h-[85vh] overflow-y-auto p-5 lg:p-6 shadow-header flex flex-col gap-4">
+                    <form id="void-form" method="POST" action="{{ route('owner.transaksi.batalkan', $dipilih['id']) }}" class="w-full max-w-2xl lg:max-w-md bg-white rounded-t-lg lg:rounded-md max-h-[85vh] overflow-y-auto p-5 lg:p-6 shadow-header flex flex-col gap-4">
                         @csrf
                         @method('PATCH')
                         <div class="flex items-start justify-between gap-3">
