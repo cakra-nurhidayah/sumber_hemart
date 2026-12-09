@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="800" viewBox="0 0 640 800">
+  <rect width="640" height="800" fill="#E8F5ED"/>
+  <rect x="48" y="48" width="544" height="704" rx="24" fill="#FFFFFF" stroke="#DFE4DB" stroke-width="3"/>
+  <rect x="48" y="48" width="544" height="120" rx="24" fill="#0D6E32"/>
+  <rect x="48" y="130" width="544" height="38" fill="#0D6E32"/>
+  <text x="320" y="102" text-anchor="middle" font-family="sans-serif" font-size="26" font-weight="700" fill="#FFFFFF">BUKTI PEMBAYARAN QRIS</text>
+  <text x="320" y="138" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="600" fill="#FEF6E0">SUMBER HEMART SUBANG</text>
+  <rect x="220" y="200" width="200" height="44" rx="22" fill="#F4B41A"/>
+  <text x="320" y="229" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#0D6E32">TRANSAKSI BERHASIL</text>
+  <text x="320" y="290" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#3F493F">Nominal Pembayaran QRIS</text>
+  <text x="320" y="340" text-anchor="middle" font-family="sans-serif" font-size="44" font-weight="700" fill="#0D6E32">Rp 148.000</text>
+  <line x1="88" y1="380" x2="552" y2="380" stroke="#DFE4DB" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="88" y="430" font-family="sans-serif" font-size="18" fill="#3F493F">No. Faktur</text>
+  <text x="552" y="430" text-anchor="end" font-family="monospace" font-size="18" font-weight="700" fill="#141E15">SH-20261204-0022</text>
+  <text x="88" y="476" font-family="sans-serif" font-size="18" fill="#3F493F">Pengirim</text>
+  <text x="552" y="476" text-anchor="end" font-family="sans-serif" font-size="18" font-weight="600" fill="#141E15">Bu Yanti</text>
+  <text x="88" y="522" font-family="sans-serif" font-size="18" fill="#3F493F">Catatan</text>
+  <text x="552" y="522" text-anchor="end" font-family="sans-serif" font-size="16" font-weight="600" fill="#15803D">Campuran Saldo Minyak Rp 50.000</text>
+  <text x="88" y="568" font-family="sans-serif" font-size="18" fill="#3F493F">Waktu Bayar</text>
+  <text x="552" y="568" text-anchor="end" font-family="sans-serif" font-size="18" fill="#141E15">04 Des 2026, 15:50 WIB</text>
+  <text x="88" y="614" font-family="sans-serif" font-size="18" fill="#3F493F">Ref. QRIS</text>
+  <text x="552" y="614" text-anchor="end" font-family="monospace" font-size="16" fill="#3F493F">QR-20261204-662019</text>
+  <rect x="88" y="660" width="464" height="56" rx="12" fill="#FEF6E0" stroke="#F4B41A" stroke-width="2"/>
+  <text x="320" y="694" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="600" fill="#0D6E32">Contoh Placeholder Bukti Bayar (Dummy)</text>
+</svg>

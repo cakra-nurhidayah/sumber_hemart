@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400">
+  <rect width="1200" height="400" fill="#FEF6E0"/>
+  <circle cx="1060" cy="80" r="220" fill="#15803D" opacity="0.35"/>
+  <circle cx="980" cy="380" r="140" fill="#15803D" opacity="0.25"/>
+  <text x="70" y="150" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#15803D">PESAN ONLINE</text>
+  <text x="70" y="230" font-family="Arial, sans-serif" font-size="60" font-weight="700" fill="#0B5A29">Antar ke Rumah se-Subang</text>
+  <text x="70" y="290" font-family="Arial, sans-serif" font-size="30" fill="#0B5A29">Ongkir Rp5.000/km, bayar COD atau QRIS</text>
+  <rect x="70" y="320" width="230" height="50" rx="8" fill="#15803D"/>
+  <text x="185" y="353" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#FEF6E0">Belanja Sekarang</text>
+</svg>

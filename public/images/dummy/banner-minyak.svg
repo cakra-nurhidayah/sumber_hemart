@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400">
+  <rect width="1200" height="400" fill="#0D6E32"/>
+  <circle cx="1060" cy="80" r="220" fill="#F4B41A" opacity="0.35"/>
+  <circle cx="980" cy="380" r="140" fill="#F4B41A" opacity="0.25"/>
+  <text x="70" y="150" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#F4B41A">SUMBER HEMART</text>
+  <text x="70" y="230" font-family="Arial, sans-serif" font-size="60" font-weight="700" fill="#FFFFFF">Tukar Minyak Jelantah</text>
+  <text x="70" y="290" font-family="Arial, sans-serif" font-size="30" fill="#FFFFFF">1 kg = 8 poin, bisa potong belanja</text>
+  <rect x="70" y="320" width="230" height="50" rx="8" fill="#F4B41A"/>
+  <text x="185" y="353" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#0D6E32">Cara Tukar</text>
+</svg>

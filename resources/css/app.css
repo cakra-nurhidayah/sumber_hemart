@@ -1,0 +1,137 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source "../**/*.blade.php";
+@source "../**/*.js";
+
+/*
+ * Design token Sumber Hemart — sumber: DESIGN.md (final).
+ * Di view pakai nama token di bawah, jangan hex / ukuran mentah.
+ * PENTING: fallback CDN di resources/views/layouts/owner.blade.php harus diubah juga kalau token di sini berubah.
+ *
+ * Pemetaan nama token Stitch → Tailwind:
+ *   dark-green → primary-dark, light-mint/surface → mint, amber-yellow → accent,
+ *   on-amber-yellow → on-accent, error → danger, error-container → danger-container,
+ *   surface-card → white (pakai bg-white).
+ * Spacing DESIGN.md (4/8/12/16/24/20/16px) = skala bawaan Tailwind 1/2/3/4/6/5/4, jadi tidak didaftarkan ulang.
+ */
+@theme {
+    /* ---------- Warna ---------- */
+    --color-primary: #15803D;
+    --color-primary-dark: #0D6E32;
+    --color-primary-container: #C5FFCA;
+    --color-on-primary-container: #00210A;
+    --color-mint: #E8F5ED;
+    --color-accent: #F4B41A;
+    --color-on-accent: #0B5A29;
+    --color-cream: #FEF6E0;
+    --color-danger: #C62828;
+    --color-danger-container: #FFEDEA;
+    --color-on-danger-container: #410003;
+    --color-on-surface: #141E15;
+    --color-on-surface-variant: #3F493F;
+    --color-outline: #C3C8BF;
+    --color-outline-variant: #DFE4DB;
+
+    /* ---------- Font ---------- */
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-body: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'Spline Sans Mono', ui-monospace, monospace;
+
+    /* ---------- Skala tipe (ukuran / line-height / letter-spacing / weight) ---------- */
+    --text-display-md: 36px;
+    --text-display-md--line-height: 44px;
+    --text-display-md--letter-spacing: -0.5px;
+    --text-display-md--font-weight: 700;
+
+    --text-display-md-mobile: 24px;
+    --text-display-md-mobile--line-height: 30px;
+    --text-display-md-mobile--letter-spacing: -0.25px;
+    --text-display-md-mobile--font-weight: 700;
+
+    --text-headline-lg: 22px;
+    --text-headline-lg--line-height: 28px;
+    --text-headline-lg--letter-spacing: -0.25px;
+    --text-headline-lg--font-weight: 700;
+
+    --text-headline-md: 18px;
+    --text-headline-md--line-height: 24px;
+    --text-headline-md--font-weight: 700;
+
+    --text-title-md: 16px;
+    --text-title-md--line-height: 22px;
+    --text-title-md--font-weight: 600;
+
+    --text-body-lg: 15px;
+    --text-body-lg--line-height: 22px;
+    --text-body-lg--font-weight: 500;
+
+    --text-body-md: 14px;
+    --text-body-md--line-height: 20px;
+
+    --text-body-sm: 12px;
+    --text-body-sm--line-height: 16px;
+
+    --text-label-lg: 14px;
+    --text-label-lg--line-height: 20px;
+    --text-label-lg--font-weight: 600;
+
+    --text-label-md: 12px;
+    --text-label-md--line-height: 16px;
+    --text-label-md--letter-spacing: 0.1px;
+    --text-label-md--font-weight: 600;
+
+    --text-label-sm: 11px;
+    --text-label-sm--line-height: 14px;
+    --text-label-sm--letter-spacing: 0.2px;
+    --text-label-sm--font-weight: 600;
+
+    --text-mono-sm: 12px;
+    --text-mono-sm--line-height: 16px;
+    --text-mono-sm--font-weight: 500;
+
+    /* ---------- Radius ---------- */
+    --radius-sm: 4px;      /* kontrol kecil, tag ringkas */
+    --radius: 8px;         /* `rounded`: tombol, input, badge satuan */
+    --radius-md: 12px;     /* kartu, alert, panel, tabel */
+    --radius-lg: 16px;     /* kontainer besar, sudut bawah header mobile */
+
+    /* ---------- Shadow ---------- */
+    --shadow-card: 0 2px 8px rgba(13, 110, 50, 0.06);
+    --shadow-header: 0 2px 8px rgba(13, 110, 50, 0.12);
+    --shadow-nav: 0 -2px 10px rgba(13, 110, 50, 0.06);
+    --shadow-active: 0 2px 8px rgba(0, 0, 0, 0.12);
+
+    /* ---------- Motion ---------- */
+    --ease-state-change: ease-out;
+    --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+    --ease-surface-exit: cubic-bezier(0.3, 0, 1, 1);
+}
+
+/* Durasi motion (Tailwind v4 tidak punya namespace tema untuk durasi) */
+@utility duration-state-change {
+    transition-duration: 120ms;
+}
+@utility duration-surface-enter {
+    transition-duration: 220ms;
+}
+@utility duration-surface-exit {
+    transition-duration: 150ms;
+}
+
+/* Ikon Material Symbols — di @layer components supaya utility (mis. `hidden`, `md:inline`) tetap bisa menimpanya */
+@layer components {
+    .material-symbols-outlined {
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+        line-height: 1 !important;
+        box-sizing: content-box;
+        overflow: hidden;
+        white-space: nowrap;
+        direction: ltr;
+        vertical-align: middle;
+    }
+}
