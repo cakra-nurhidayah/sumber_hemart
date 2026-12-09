@@ -140,8 +140,8 @@
                 </div>
             </div>
 
-            {{-- TODO backend: action="{{ route('owner.opname.store') }}" — buat opname (draf) + opname_detail berisi snapshot stok_sistem --}}
-            <form id="mulai-form" method="POST" action="#" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {{-- Buat opname (draf) + opname_detail berisi snapshot stok_sistem --}}
+            <form id="mulai-form" method="POST" action="{{ route('owner.opname.store') }}" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 @csrf
 
                 <fieldset class="md:col-span-2 flex flex-col gap-2">
@@ -242,9 +242,12 @@
         </section>
 
         {{-- ================= Tabel penghitungan ================= --}}
-        {{-- TODO backend: action="{{ route('owner.opname.update', $sesiAktif['id']) }}" (PUT). aksi=draf → simpan stok_fisik & alasan; aksi=setujui → penyesuaian stok --}}
-        <form id="opname-form" method="POST" action="#" class="flex flex-col gap-4" novalidate>
+        {{-- aksi=draf → simpan stok_fisik & alasan; aksi=setujui → penyesuaian selisih lewat StokService --}}
+        <form id="opname-form" method="POST" action="{{ route('owner.opname.update', $sesiAktif['id']) }}" class="flex flex-col gap-4" novalidate>
             @csrf
+            @method('PUT')
+            {{-- Diisi JS saat submit: semua hasil hitung dalam satu field (hindari batas max_input_vars PHP) --}}
+            <input type="hidden" name="detail_json" id="detail-json" disabled>
 
             <div id="pesan-validasi" class="hidden rounded-md bg-danger-container text-on-danger-container px-4 py-3 text-body-md items-start gap-2" role="alert">
                 <span class="material-symbols-outlined text-[20px] text-danger" aria-hidden="true">error</span>
@@ -359,8 +362,8 @@
             </footer>
         </form>
 
-        {{-- TODO backend: action="{{ route('owner.opname.batal', $sesiAktif['id']) }}" — status jadi "batal", stok tidak diubah --}}
-        <form id="batal-form" method="POST" action="#" class="hidden">
+        {{-- Status jadi "batal", stok tidak diubah --}}
+        <form id="batal-form" method="POST" action="{{ route('owner.opname.batal', $sesiAktif['id']) }}" class="hidden">
             @csrf
         </form>
 
@@ -752,6 +755,19 @@
                         : 'Tampilan saja: simpan draf dibuat di MODE BACKEND.');
                     return;
                 }
+                // Kumpulkan semua hasil hitung jadi satu JSON, lalu matikan input per baris supaya tidak ikut terkirim
+                const detail = {};
+                form.querySelectorAll('input[name^="detail["]').forEach(function (inp) {
+                    const m = inp.name.match(/^detail\[(\d+)\]\[(stok_fisik|alasan)\]$/);
+                    if (!m) return;
+                    detail[m[1]] = detail[m[1]] || {};
+                    detail[m[1]][m[2]] = inp.value.trim() === '' ? null : inp.value.trim();
+                    inp.disabled = true;
+                });
+                const json = document.getElementById('detail-json');
+                json.value = JSON.stringify(detail);
+                json.disabled = false;
+
                 sedangSubmit = true;
                 // Kunci tombol setelah data form terkumpul (kalau langsung, nilai "aksi" ikut hilang) → cegah submit ganda
                 setTimeout(() => document.querySelectorAll('[name="aksi"]').forEach((b) => b.disabled = true), 0);

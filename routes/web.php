@@ -1,8 +1,13 @@
 <?php
 
 use App\Http\Controllers\Auth\MasukController;
+use App\Http\Controllers\Owner\BarangMasukController;
 use App\Http\Controllers\Owner\ImporProdukController;
+use App\Http\Controllers\Owner\OpnameController;
+use App\Http\Controllers\Owner\PemasokController;
 use App\Http\Controllers\Owner\ProdukController;
+use App\Http\Controllers\Owner\StokKeluarController;
+use App\Http\Controllers\Owner\VarianCariController;
 use Illuminate\Support\Facades\Route;
 
 // Pelanggan (MODE FRONTEND: tampilan saja)
@@ -39,10 +44,23 @@ Route::middleware(['auth', 'peran:owner'])->prefix('owner')->name('owner.')->gro
     Route::get('/produk/impor/template', [ImporProdukController::class, 'template'])->name('produk.impor.template');
     Route::get('/produk/{produk}/edit', [ProdukController::class, 'edit'])->whereNumber('produk')->name('produk.edit');
     Route::put('/produk/{produk}', [ProdukController::class, 'update'])->whereNumber('produk')->name('produk.update');
-    Route::view('/supplier', 'owner.supplier')->name('supplier');
-    Route::view('/barang-masuk', 'owner.barang-masuk')->name('barang-masuk');
-    Route::view('/stok-keluar', 'owner.stok-keluar')->name('stok-keluar');
-    Route::view('/opname', 'owner.opname')->name('opname');
+    Route::get('/varian/cari', VarianCariController::class)->name('varian.cari');
+
+    Route::get('/supplier', [PemasokController::class, 'index'])->name('supplier');
+    Route::post('/supplier', [PemasokController::class, 'store'])->name('supplier.store');
+    Route::put('/supplier/{pemasok}', [PemasokController::class, 'update'])->whereNumber('pemasok')->name('supplier.update');
+    Route::delete('/supplier/{pemasok}', [PemasokController::class, 'destroy'])->whereNumber('pemasok')->name('supplier.destroy');
+
+    Route::get('/barang-masuk', [BarangMasukController::class, 'index'])->name('barang-masuk');
+    Route::post('/barang-masuk', [BarangMasukController::class, 'store'])->name('barang-masuk.store');
+
+    Route::get('/stok-keluar', [StokKeluarController::class, 'index'])->name('stok-keluar');
+    Route::post('/stok-keluar', [StokKeluarController::class, 'store'])->name('stok-keluar.store');
+
+    Route::get('/opname', [OpnameController::class, 'index'])->name('opname');
+    Route::post('/opname', [OpnameController::class, 'store'])->name('opname.store');
+    Route::put('/opname/{opname}', [OpnameController::class, 'update'])->whereNumber('opname')->name('opname.update');
+    Route::post('/opname/{opname}/batal', [OpnameController::class, 'batal'])->whereNumber('opname')->name('opname.batal');
     Route::view('/laporan', 'owner.laporan')->name('laporan');
     Route::view('/banner', 'owner.banner')->name('banner');
     Route::view('/pengaturan', 'owner.pengaturan')->name('pengaturan');

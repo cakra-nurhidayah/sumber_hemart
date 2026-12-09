@@ -49,6 +49,10 @@
     };
 
     $bukaForm = request()->boolean('tambah');
+    // Isian terakhir kalau validasi server gagal (dibuka lagi lewat JS)
+    $formLama = old('nama') !== null || old('kontak') !== null
+        ? \Illuminate\Support\Arr::only(old(), ['id', 'nama', 'kontak', 'no_hp', 'alamat', 'produk_dipasok', 'cara_bayar'])
+        : null;
 
     $label = 'text-label-md text-primary-dark';
     $input = 'w-full rounded border border-outline bg-white px-3 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary';
@@ -83,10 +87,11 @@
             aria-labelledby="judul-form"
             class="{{ $bukaForm ? '' : 'hidden' }} xl:block xl:col-span-5 xl:order-2 xl:sticky xl:top-6 scroll-mt-4 bg-white rounded-md shadow-card"
         >
-            {{-- TODO backend: tambah → POST route('owner.supplier.store'); edit → PUT route('owner.supplier.update', id). Action diganti JS saat mode edit. --}}
-            <form id="form-supplier" method="POST" action="#" data-action-tambah="#" data-action-edit="#" class="p-4 lg:p-6 flex flex-col gap-4" novalidate>
+            {{-- Tambah → POST owner.supplier.store; edit → PUT ke url_update baris (id dari URL, bukan dari body). --}}
+            <form id="form-supplier" method="POST" action="{{ route('owner.supplier.store') }}" data-action-tambah="{{ route('owner.supplier.store') }}" class="p-4 lg:p-6 flex flex-col gap-4" novalidate>
                 @csrf
                 <input type="hidden" name="_method" id="form-method" value="POST">
+                {{-- Hanya untuk membuka kembali mode edit kalau validasi gagal; server tidak memakainya --}}
                 <input type="hidden" name="id" id="form-id" value="">
 
                 <div class="flex items-start justify-between gap-3">
@@ -116,6 +121,20 @@
                 <div class="flex flex-col gap-1">
                     <label for="sup-alamat" class="{{ $label }}">Alamat</label>
                     <textarea id="sup-alamat" name="alamat" rows="2" maxlength="255" placeholder="Opsional" class="{{ $input }}"></textarea>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-1 2xl:grid-cols-3 gap-4">
+                    <div class="sm:col-span-2 xl:col-span-1 2xl:col-span-2 flex flex-col gap-1">
+                        <label for="sup-produk" class="{{ $label }}">Produk yang Dipasok</label>
+                        <input id="sup-produk" name="produk_dipasok" type="text" maxlength="500" placeholder="Contoh: Roma, Kopiko, Le Minerale" class="{{ $input }}">
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label for="sup-bayar" class="{{ $label }}">Cara Bayar</label>
+                        <select id="sup-bayar" name="cara_bayar" class="{{ $input }}">
+                            <option value="">Belum diisi</option>
+                            <option value="tunai">Tunai</option>
+                            <option value="tempo">Tempo</option>
+                        </select>
+                    </div>
                 </div>
 
                 <p id="pesan-form" class="hidden rounded-md bg-danger-container px-3 py-2 text-body-sm text-on-danger-container" role="alert"></p>
@@ -147,7 +166,8 @@
                     @php
                         $punyaRiwayat = ($p['barang_masuk_count'] + $p['stok_keluar_count']) > 0;
                         $wa = $nomorWa($p['no_hp']);
-                        $dataEdit = ['id' => $p['id'], 'nama' => $p['nama'], 'kontak' => $p['kontak'], 'no_hp' => $p['no_hp'], 'alamat' => $p['alamat']];
+                        $dataEdit = ['id' => $p['id'], 'nama' => $p['nama'], 'kontak' => $p['kontak'], 'no_hp' => $p['no_hp'], 'alamat' => $p['alamat'],
+                            'produk_dipasok' => $p['produk_dipasok'] ?? null, 'cara_bayar' => $p['cara_bayar'] ?? null, 'url_update' => $p['url_update'] ?? '#'];
                     @endphp
                     <li
                         class="baris-supplier px-4 py-3 flex flex-col sm:flex-row sm:items-start xl:flex-col 2xl:flex-row gap-3"
@@ -188,8 +208,8 @@
                                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
                                 Edit
                             </button>
-                            {{-- TODO backend: action="{{ route('owner.supplier.destroy', $p['id']) }}" (DELETE). Server wajib menolak kalau sudah punya riwayat. --}}
-                            <form method="POST" action="#" class="form-hapus" data-nama="{{ $p['nama'] }}">
+                            {{-- Server tetap menolak kalau supplier sudah punya riwayat --}}
+                            <form method="POST" action="{{ $p['url_hapus'] ?? '#' }}" class="form-hapus" data-nama="{{ $p['nama'] }}">
                                 @csrf
                                 @method('DELETE')
                                 <button
@@ -256,11 +276,13 @@
                 baris.classList.add('bg-cream');
                 method.value = 'PUT';
                 idInput.value = d.id;
-                form.setAttribute('action', form.dataset.actionEdit); // backend: ganti dengan route update per id
+                form.setAttribute('action', d.url_update);
                 document.getElementById('sup-nama').value = d.nama;
                 document.getElementById('sup-kontak').value = d.kontak;
                 document.getElementById('sup-hp').value = d.no_hp ?? '';
                 document.getElementById('sup-alamat').value = d.alamat ?? '';
+                document.getElementById('sup-produk').value = d.produk_dipasok ?? '';
+                document.getElementById('sup-bayar').value = d.cara_bayar ?? '';
                 judul.textContent = 'Edit Supplier';
                 labelSimpan.textContent = 'Simpan Perubahan';
                 batalEdit.classList.remove('hidden');
@@ -322,7 +344,7 @@
                 });
             });
 
-            // ---------- Cari (DUMMY: sisi klien) ----------
+            // ---------- Cari (sisi klien; supplier hanya puluhan, semua sudah termuat) ----------
             const cari = document.getElementById('cari-supplier');
             cari.addEventListener('input', function () {
                 const q = cari.value.trim().toLowerCase();
@@ -336,6 +358,19 @@
             });
 
             if (@json($bukaForm)) bukaForm();
+
+            // Validasi server gagal → buka lagi form (mode tambah/edit) dengan isian terakhir
+            const lama = @json($formLama);
+            if (lama) {
+                const baris = lama.id ? Array.from(document.querySelectorAll('.baris-supplier')).find((b) => String(JSON.parse(b.dataset.supplier).id) === String(lama.id)) : null;
+                baris ? modeEdit(baris) : (modeTambah(), bukaForm());
+                document.getElementById('sup-nama').value = lama.nama ?? '';
+                document.getElementById('sup-kontak').value = lama.kontak ?? '';
+                document.getElementById('sup-hp').value = lama.no_hp ?? '';
+                document.getElementById('sup-alamat').value = lama.alamat ?? '';
+                document.getElementById('sup-produk').value = lama.produk_dipasok ?? '';
+                document.getElementById('sup-bayar').value = lama.cara_bayar ?? '';
+            }
         });
     </script>
 @endpush

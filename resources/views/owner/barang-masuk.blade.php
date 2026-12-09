@@ -75,9 +75,10 @@
 @endsection
 
 @section('content')
-    {{-- TODO backend: action="{{ route('owner.barang-masuk.store') }}". Simpan lewat service stok (DB::transaction + lockForUpdate, tulis kartu_stok jenis "masuk", perbarui varian.harga_beli) --}}
-    <form id="barang-masuk-form" method="POST" action="#" class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+    {{-- Disimpan lewat StokService (lockForUpdate, kartu_stok jenis "masuk", perbarui varian.harga_beli) --}}
+    <form id="barang-masuk-form" method="POST" action="{{ route('owner.barang-masuk.store') }}" class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
         @csrf
+        <input type="hidden" name="token_form" value="{{ $tokenForm ?? '' }}">
 
         <div class="xl:col-span-8 flex flex-col gap-4 min-w-0">
             {{-- Supplier & tanggal --}}
@@ -89,7 +90,7 @@
                     </div>
                     <select id="pemasok-id" name="pemasok_id" required class="{{ $input }}">
                         @foreach ($pemasok as $p)
-                            <option value="{{ $p['id'] }}" data-kontak="{{ $p['kontak'] }}" data-no-hp="{{ $p['no_hp'] }}" @selected($loop->first)>{{ $p['nama'] }}</option>
+                            <option value="{{ $p['id'] }}" data-kontak="{{ $p['kontak'] }}" data-no-hp="{{ $p['no_hp'] }}" @selected(old('pemasok_id') ? (int) old('pemasok_id') === $p['id'] : $loop->first)>{{ $p['nama'] }} — {{ $p['kontak'] }}</option>
                         @endforeach
                     </select>
                     <p id="pemasok-kontak" class="text-body-sm text-on-surface-variant pt-0.5">
@@ -101,12 +102,12 @@
 
                 <div class="flex flex-col gap-1">
                     <label for="tanggal" class="{{ $label }}">Tanggal Masuk <span class="text-danger">*</span></label>
-                    <input id="tanggal" type="date" name="tanggal" required value="{{ $hariIni }}" max="{{ $hariIni }}" class="{{ $input }} tabular-nums">
+                    <input id="tanggal" type="date" name="tanggal" required value="{{ old('tanggal', $hariIni) }}" max="{{ $hariIni }}" class="{{ $input }} tabular-nums">
                 </div>
 
                 <div class="sm:col-span-3 flex flex-col gap-1">
                     <label for="catatan" class="{{ $label }}">Catatan (Opsional)</label>
-                    <input id="catatan" type="text" name="catatan" maxlength="255" placeholder="Contoh: No. faktur SMA-0912" class="{{ $input }}">
+                    <input id="catatan" type="text" name="catatan" maxlength="255" value="{{ old('catatan') }}" placeholder="Contoh: No. faktur SMA-0912" class="{{ $input }}">
                 </div>
             </section>
 
@@ -287,8 +288,20 @@
 @push('scripts')
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            // DUMMY: data varian dari Blade. Backend: ganti dengan fetch ke endpoint pencarian.
-            const VARIAN = @json($varianCari);
+            // Pencarian varian lewat endpoint JSON (stok selalu terbaru). Jawaban lama diabaikan.
+            const URL_CARI = @json(route('owner.varian.cari'));
+            let nomorCari = 0, timerCari = null;
+            async function cariServer(q) {
+                const nomor = ++nomorCari;
+                try {
+                    const res = await fetch(URL_CARI + '?q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' } });
+                    if (!res.ok) throw new Error(res.status);
+                    const data = await res.json();
+                    return nomor === nomorCari ? data : null;
+                } catch (err) {
+                    return nomor === nomorCari ? [] : null;
+                }
+            }
 
             const form = document.getElementById('barang-masuk-form');
             const pemasokSelect = document.getElementById('pemasok-id');
@@ -320,14 +333,6 @@
                 hasilAktif = [];
             }
 
-            function cocok(q) {
-                q = q.trim().toLowerCase();
-                if (!q) return [];
-                return VARIAN.filter((v) =>
-                    (v.nama + ' ' + v.ukuran + ' ' + v.sku).toLowerCase().includes(q) || v.barcode.includes(q)
-                ).slice(0, 8);
-            }
-
             function tampilkanHasil(list) {
                 hasilAktif = list;
                 hasilCari.innerHTML = '';
@@ -355,23 +360,32 @@
 
             cari.addEventListener('input', function () {
                 cariPesan.classList.add('hidden');
-                const q = cari.value;
-                q.trim() ? tampilkanHasil(cocok(q)) : tutupHasil();
+                clearTimeout(timerCari);
+                const q = cari.value.trim();
+                if (!q) return tutupHasil();
+                timerCari = setTimeout(async function () {
+                    const list = await cariServer(q);
+                    if (list) tampilkanHasil(list);
+                }, 200);
             });
 
             // Scanner USB mengetik kode lalu menekan Enter → langsung tambahkan bila barcode/SKU cocok persis
-            cari.addEventListener('keydown', function (e) {
+            cari.addEventListener('keydown', async function (e) {
                 if (e.key === 'Escape') return tutupHasil();
                 if (e.key !== 'Enter') return;
                 e.preventDefault();
                 const q = cari.value.trim();
                 if (!q) return;
-                const persis = VARIAN.find((v) => v.barcode.includes(q) || v.sku.toLowerCase() === q.toLowerCase());
-                const pilihan = persis || (hasilAktif.length === 1 ? hasilAktif[0] : null);
+                clearTimeout(timerCari);
+                const list = await cariServer(q);
+                if (list === null) return;
+                const persis = list.find((v) => v.persis);
+                const pilihan = persis || (list.length === 1 ? list[0] : null);
+                if (!pilihan && list.length) tampilkanHasil(list);
                 if (pilihan) {
                     tambahBarang(pilihan);
                 } else {
-                    cariPesan.textContent = hasilAktif.length ? 'Pilih produk dari daftar.' : 'Barcode atau produk "' + q + '" tidak ditemukan.';
+                    cariPesan.textContent = list.length ? 'Pilih produk dari daftar.' : 'Barcode atau produk "' + q + '" tidak ditemukan.';
                     cariPesan.classList.remove('hidden');
                 }
             });
@@ -460,6 +474,14 @@
                     return;
                 }
                 simpanBtn.disabled = true; // cegah simpan ganda (stok bertambah dua kali)
+            });
+
+            // Validasi gagal → baris yang sudah dipilih dikembalikan
+            (@json($barisAwal ?? [])).forEach(function (v) {
+                tambahBarang(v);
+                const row = daftar.lastElementChild;
+                row.querySelector('.baris-jumlah').value = v.jumlah;
+                if (v.harga_isi !== null) row.querySelector('.baris-harga').value = v.harga_isi.toLocaleString('id-ID');
             });
 
             hitung();

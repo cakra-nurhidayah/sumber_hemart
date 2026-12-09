@@ -102,9 +102,10 @@
 @endsection
 
 @section('content')
-    {{-- TODO backend: action="{{ route('owner.stok-keluar.store') }}". Simpan lewat service stok (DB::transaction + lockForUpdate, tolak jika stok kurang, tulis kartu_stok jenis = rusak|hilang|retur) --}}
-    <form id="stok-keluar-form" method="POST" action="#" class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+    {{-- Disimpan lewat StokService (lockForUpdate, tolak seluruhnya jika ada stok kurang, kartu_stok jenis = rusak|hilang|retur) --}}
+    <form id="stok-keluar-form" method="POST" action="{{ route('owner.stok-keluar.store') }}" class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
         @csrf
+        <input type="hidden" name="token_form" value="{{ $tokenForm ?? '' }}">
 
         <div class="xl:col-span-8 flex flex-col gap-4 min-w-0">
             {{-- Jenis, supplier, tanggal, alasan --}}
@@ -114,7 +115,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         @foreach ($jenisKeluar as $k => $j)
                             <label class="relative flex items-center sm:flex-col sm:items-start gap-3 sm:gap-1 rounded-md border-2 border-outline-variant p-3 cursor-pointer transition-colors duration-state-change hover:bg-mint has-[:checked]:border-primary has-[:checked]:bg-mint has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary">
-                                <input type="radio" name="jenis" value="{{ $k }}" required @checked($loop->first) class="input-jenis sr-only">
+                                <input type="radio" name="jenis" value="{{ $k }}" required @checked(old('jenis') ? old('jenis') === $k : $loop->first) class="input-jenis sr-only">
                                 <span class="w-9 h-9 rounded-md bg-cream text-primary-dark flex items-center justify-center shrink-0" aria-hidden="true">
                                     <span class="material-symbols-outlined text-[20px]">{{ $j['ikon'] }}</span>
                                 </span>
@@ -135,21 +136,21 @@
                             <a href="{{ route('owner.supplier', ['tambah' => 1]) }}" class="text-label-md text-primary hover:underline">+ Supplier baru</a>
                         </div>
                         <select id="pemasok-id" name="pemasok_id" disabled class="{{ $input }}">
-                            <option value="" selected disabled>Pilih supplier</option>
+                            <option value="" @selected(! old('pemasok_id')) disabled>Pilih supplier</option>
                             @foreach ($pemasok as $p)
-                                <option value="{{ $p['id'] }}">{{ $p['nama'] }} — {{ $p['kontak'] }}</option>
+                                <option value="{{ $p['id'] }}" @selected((int) old('pemasok_id') === $p['id'])>{{ $p['nama'] }} — {{ $p['kontak'] }}</option>
                             @endforeach
                         </select>
                     </div>
 
                     <div id="kotak-tanggal" class="sm:col-span-3 flex flex-col gap-1">
                         <label for="tanggal" class="{{ $label }}">Tanggal <span class="text-danger">*</span></label>
-                        <input id="tanggal" type="date" name="tanggal" required value="{{ $hariIni }}" max="{{ $hariIni }}" class="{{ $input }} tabular-nums sm:max-w-56">
+                        <input id="tanggal" type="date" name="tanggal" required value="{{ old('tanggal', $hariIni) }}" max="{{ $hariIni }}" class="{{ $input }} tabular-nums sm:max-w-56">
                     </div>
 
                     <div class="sm:col-span-3 flex flex-col gap-1">
                         <label for="alasan" class="{{ $label }}">Alasan <span class="text-danger">*</span></label>
-                        <input id="alasan" type="text" name="alasan" required minlength="5" maxlength="255" placeholder="Contoh: kemasan sobek tertimpa barang di rak bawah" class="{{ $input }}">
+                        <input id="alasan" type="text" name="alasan" required minlength="5" maxlength="255" value="{{ old('alasan') }}" placeholder="Contoh: kemasan sobek tertimpa barang di rak bawah" class="{{ $input }}">
                         <p class="text-body-sm text-on-surface-variant">Satu alasan untuk semua barang di catatan ini. Kalau alasannya berbeda, simpan sebagai catatan terpisah.</p>
                     </div>
                 </div>
@@ -309,6 +310,9 @@
                 @endforeach
             </ul>
         @endif
+        @isset($paginasiRiwayat)
+            <x-owner.paginasi :paginator="$paginasiRiwayat" satuan="catatan" label="Navigasi riwayat stok keluar" />
+        @endisset
     </section>
 
     {{-- Template baris barang (diisi lewat JS) --}}
@@ -352,8 +356,20 @@
 @push('scripts')
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            // DUMMY: data varian dari Blade. Backend: ganti dengan fetch ke endpoint pencarian (stok terbaru).
-            const VARIAN = @json($varianCari);
+            // Pencarian varian lewat endpoint JSON (stok selalu terbaru). Jawaban lama diabaikan.
+            const URL_CARI = @json(route('owner.varian.cari'));
+            let nomorCari = 0, timerCari = null;
+            async function cariServer(q) {
+                const nomor = ++nomorCari;
+                try {
+                    const res = await fetch(URL_CARI + '?q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' } });
+                    if (!res.ok) throw new Error(res.status);
+                    const data = await res.json();
+                    return nomor === nomorCari ? data : null;
+                } catch (err) {
+                    return nomor === nomorCari ? [] : null;
+                }
+            }
             const JENIS = @json($labelJenis);
 
             const form = document.getElementById('stok-keluar-form');
@@ -405,14 +421,6 @@
                 hasilAktif = [];
             }
 
-            function cocok(q) {
-                q = q.trim().toLowerCase();
-                if (!q) return [];
-                return VARIAN.filter((v) =>
-                    (v.nama + ' ' + v.ukuran + ' ' + v.sku).toLowerCase().includes(q) || v.barcode.includes(q)
-                ).slice(0, 8);
-            }
-
             function tampilkanHasil(list) {
                 hasilAktif = list;
                 hasilCari.innerHTML = '';
@@ -441,22 +449,32 @@
 
             cari.addEventListener('input', function () {
                 cariPesan.classList.add('hidden');
-                cari.value.trim() ? tampilkanHasil(cocok(cari.value)) : tutupHasil();
+                clearTimeout(timerCari);
+                const q = cari.value.trim();
+                if (!q) return tutupHasil();
+                timerCari = setTimeout(async function () {
+                    const list = await cariServer(q);
+                    if (list) tampilkanHasil(list);
+                }, 200);
             });
 
             // Scanner USB mengetik kode lalu Enter → langsung tambahkan bila barcode/SKU cocok persis
-            cari.addEventListener('keydown', function (e) {
+            cari.addEventListener('keydown', async function (e) {
                 if (e.key === 'Escape') return tutupHasil();
                 if (e.key !== 'Enter') return;
                 e.preventDefault();
                 const q = cari.value.trim();
                 if (!q) return;
-                const persis = VARIAN.find((v) => v.barcode.includes(q) || v.sku.toLowerCase() === q.toLowerCase());
-                const pilihan = persis || (hasilAktif.length === 1 ? hasilAktif[0] : null);
+                clearTimeout(timerCari);
+                const list = await cariServer(q);
+                if (list === null) return;
+                const persis = list.find((v) => v.persis);
+                const pilihan = persis || (list.length === 1 ? list[0] : null);
                 if (pilihan) {
                     tambahBarang(pilihan);
                 } else {
-                    tampilPesanCari(hasilAktif.length ? 'Pilih produk dari daftar.' : 'Barcode atau produk "' + q + '" tidak ditemukan.');
+                    if (list.length) tampilkanHasil(list);
+                    tampilPesanCari(list.length ? 'Pilih produk dari daftar.' : 'Barcode atau produk "' + q + '" tidak ditemukan.');
                 }
             });
 
@@ -598,6 +616,14 @@
             });
 
             sinkronJenis();
+
+            // Validasi/stok gagal → baris yang sudah dipilih dikembalikan dengan stok terbaru
+            (@json($barisAwal ?? [])).forEach(function (v) {
+                if (v.stok <= 0) return;
+                tambahBarang(v);
+                daftar.lastElementChild.querySelector('.baris-jumlah').value = v.jumlah;
+            });
+
             hitung();
         });
     </script>
