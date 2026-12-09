@@ -16,7 +16,8 @@
     $opsiSatuan = $opsiSatuan ?? ['eceran', 'rencengan'];
 
     // Form tambah dimulai dengan satu varian berisi satu satuan eceran.
-    $varianAwal = [
+    // Diisi controller dari old input kalau validasi gagal (supaya owner tidak mengetik ulang).
+    $varianAwal = $varianAwal ?? [
         ['ukuran' => '', 'sku' => '', 'stok_minimum' => '', 'berat_gram' => '', 'satuan' => [['nama' => 'eceran', 'isi' => 1]]],
     ];
 
@@ -41,11 +42,10 @@
 @endsection
 
 @section('content')
-    {{-- TODO backend: action="{{ route('owner.produk.store') }}" --}}
     <form
         id="add-product-form"
         method="POST"
-        action="#"
+        action="{{ route('owner.produk.store') }}"
         enctype="multipart/form-data"
         class="flex flex-col gap-6 w-full lg:max-w-5xl lg:mx-auto"
     >
@@ -59,20 +59,20 @@
                 <div class="md:col-span-2 flex flex-col gap-4">
                     <div class="flex flex-col gap-1">
                         <label for="produk-nama" class="{{ $label }}">Nama Produk <span class="text-danger">*</span></label>
-                        <input id="produk-nama" type="text" name="nama" required maxlength="200" placeholder="Contoh: Minyak Goreng Tropical" class="{{ $input }}">
+                        <input id="produk-nama" type="text" name="nama" required maxlength="200" value="{{ old('nama') }}" placeholder="Contoh: Minyak Goreng Tropical" class="{{ $input }}">
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div class="flex flex-col gap-1">
                             <label for="produk-merek" class="{{ $label }}">Merek</label>
-                            <input id="produk-merek" type="text" name="merek" maxlength="100" placeholder="Contoh: Tropical" class="{{ $input }}">
+                            <input id="produk-merek" type="text" name="merek" maxlength="100" value="{{ old('merek') }}" placeholder="Contoh: Tropical" class="{{ $input }}">
                         </div>
                         <div class="flex flex-col gap-1">
                             <label for="produk-kategori" class="{{ $label }}">Kategori <span class="text-danger">*</span></label>
                             <select id="produk-kategori" name="kategori_id" required class="{{ $input }}">
-                                <option value="" disabled selected>Pilih kategori</option>
+                                <option value="" disabled @selected(! old('kategori_id'))>Pilih kategori</option>
                                 @foreach ($kategori as $k)
-                                    <option value="{{ $k['id'] }}">{{ $k['nama'] }}</option>
+                                    <option value="{{ $k['id'] }}" @selected((int) old('kategori_id') === $k['id'])>{{ $k['nama'] }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -271,11 +271,9 @@
             fotoHapus.addEventListener('click', resetFoto);
 
             // ---------- Submit (sementara, sampai backend tersedia) ----------
-            form.addEventListener('submit', function (e) {
-                if (form.getAttribute('action') === '#') {
-                    e.preventDefault();
-                    alert('Tampilan saja: penyimpanan produk dibuat di MODE BACKEND.');
-                }
+            // Cegah klik ganda (produk tersimpan dua kali)
+            form.addEventListener('submit', function () {
+                form.querySelector('button[type="submit"]').disabled = true;
             });
 
             renumberVariants();

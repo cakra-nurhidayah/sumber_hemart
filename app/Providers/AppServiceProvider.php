@@ -21,6 +21,10 @@ class AppServiceProvider extends ServiceProvider
 
         // Badge Verifikasi di sidebar/nav bawah semua halaman owner (catatan-backend bagian 0 & 10).
         View::composer('owner.*', function ($view) {
+            if (str_starts_with($view->name(), 'owner.partials.')) {
+                return;
+            }
+
             $view->with('pendingVerificationCount', Pembayaran::where('status', 'menunggu_verifikasi')->count());
         });
     }

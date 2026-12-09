@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Auth\MasukController;
+use App\Http\Controllers\Owner\ImporProdukController;
+use App\Http\Controllers\Owner\ProdukController;
 use Illuminate\Support\Facades\Route;
 
 // Pelanggan (MODE FRONTEND: tampilan saja)
@@ -28,10 +30,15 @@ Route::middleware(['auth', 'peran:owner'])->prefix('owner')->name('owner.')->gro
     Route::view('/', 'owner.dashboard')->name('dashboard');
     Route::view('/verifikasi', 'owner.verifikasi')->name('verifikasi');
     Route::view('/transaksi', 'owner.transaksi')->name('transaksi');
-    Route::view('/produk', 'owner.produk')->name('produk');
-    Route::view('/produk/tambah', 'owner.produk-tambah')->name('produk.tambah');
-    Route::view('/produk/impor', 'owner.produk-impor')->name('produk.impor');
-    Route::view('/produk/{id}/edit', 'owner.produk-edit')->whereNumber('id')->name('produk.edit');
+    Route::get('/produk', [ProdukController::class, 'index'])->name('produk');
+    Route::get('/produk/tambah', [ProdukController::class, 'create'])->name('produk.tambah');
+    Route::post('/produk', [ProdukController::class, 'store'])->name('produk.store');
+    Route::get('/produk/impor', [ImporProdukController::class, 'form'])->name('produk.impor');
+    Route::post('/produk/impor', [ImporProdukController::class, 'periksa'])->name('produk.impor.pratinjau');
+    Route::post('/produk/impor/simpan', [ImporProdukController::class, 'simpan'])->name('produk.impor.simpan');
+    Route::get('/produk/impor/template', [ImporProdukController::class, 'template'])->name('produk.impor.template');
+    Route::get('/produk/{produk}/edit', [ProdukController::class, 'edit'])->whereNumber('produk')->name('produk.edit');
+    Route::put('/produk/{produk}', [ProdukController::class, 'update'])->whereNumber('produk')->name('produk.update');
     Route::view('/supplier', 'owner.supplier')->name('supplier');
     Route::view('/barang-masuk', 'owner.barang-masuk')->name('barang-masuk');
     Route::view('/stok-keluar', 'owner.stok-keluar')->name('stok-keluar');

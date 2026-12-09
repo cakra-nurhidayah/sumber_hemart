@@ -52,6 +52,7 @@
             @yield('header')
 
             <main class="flex-1 px-4 py-4 pb-24 lg:p-0 flex flex-col gap-5 lg:gap-4">
+                @include('owner.partials.pesan')
                 @yield('content')
             </main>
         </div>
