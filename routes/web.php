@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\MasukController;
+use App\Http\Controllers\Owner\BannerController;
 use App\Http\Controllers\Owner\BarangMasukController;
 use App\Http\Controllers\Owner\ImporProdukController;
 use App\Http\Controllers\Owner\OpnameController;
@@ -63,7 +64,11 @@ Route::middleware(['auth', 'peran:owner'])->prefix('owner')->name('owner.')->gro
     Route::put('/opname/{opname}', [OpnameController::class, 'update'])->whereNumber('opname')->name('opname.update');
     Route::post('/opname/{opname}/batal', [OpnameController::class, 'batal'])->whereNumber('opname')->name('opname.batal');
     Route::view('/laporan', 'owner.laporan')->name('laporan');
-    Route::view('/banner', 'owner.banner')->name('banner');
+    Route::get('/banner', [BannerController::class, 'index'])->name('banner');
+    Route::post('/banner', [BannerController::class, 'store'])->name('banner.store');
+    Route::put('/banner/{banner}', [BannerController::class, 'update'])->whereNumber('banner')->name('banner.update');
+    Route::patch('/banner/{banner}/aktif', [BannerController::class, 'aktif'])->whereNumber('banner')->name('banner.aktif');
+    Route::delete('/banner/{banner}', [BannerController::class, 'destroy'])->whereNumber('banner')->name('banner.destroy');
     Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('pengaturan');
     Route::put('/pengaturan/toko', [PengaturanController::class, 'toko'])->name('pengaturan.toko');
     Route::put('/pengaturan/ongkir', [PengaturanController::class, 'ongkir'])->name('pengaturan.ongkir');
