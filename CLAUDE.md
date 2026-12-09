@@ -15,8 +15,8 @@ kasir (POS), stok, laporan owner, program tukar minyak jelantah jadi poin, dan b
 
 - **Deadline: Senin, 14 Desember 2026.** Jadwal di Todo List lama (beku 8 Des, kumpul 10 Des) sudah usang.
 - Sasaran: P1 + P2. P1 diselesaikan dan dites lebih dulu. P3 di luar sasaran; ingatkan saya kalau saya minta P3.
-- Progres per 9 Des: UI owner, kasir, dan pelanggan selesai (data dummy). Backend: skema v2 + seeder sudah
-  diterapkan; modul berikutnya produk/varian/satuan/impor CSV/barcode.
+- Progres per 9 Des: UI owner, kasir, dan pelanggan selesai. Backend: skema v2 + seeder, login/keluar, dan semua
+  halaman owner sudah memakai data nyata (branch `backend-owner`); modul berikutnya kasir (POS, struk, riwayat).
 
 ## Stack
 
