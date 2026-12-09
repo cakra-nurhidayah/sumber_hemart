@@ -16,8 +16,8 @@
     // ================= Penjualan (L2 + L5) =================
     $periode = request('periode') === 'bulanan' ? 'bulanan' : 'harian';
     $kanal = in_array(request('kanal'), ['kasir', 'online'], true) ? request('kanal') : '';
-    $dari = request('dari', $periode === 'harian' ? now()->subDays(6)->format('Y-m-d') : now()->subMonths(6)->format('Y-m'));
-    $sampai = request('sampai', $periode === 'harian' ? now()->format('Y-m-d') : now()->format('Y-m'));
+    $dari = $dari ?? request('dari', $periode === 'harian' ? now()->subDays(6)->format('Y-m-d') : now()->subMonths(6)->format('Y-m'));
+    $sampai = $sampai ?? request('sampai', $periode === 'harian' ? now()->format('Y-m-d') : now()->format('Y-m'));
 
     // DUMMY: penjualan berstatus selesai, dikelompokkan per hari / per bulan (filter dari, sampai, kanal belum diterapkan)
     $penjualanPerPeriode = $penjualanPerPeriode ?? ($periode === 'harian' ? [
@@ -46,8 +46,9 @@
         'modal' => (int) round($totalDummy * 0.81),          // Σ penjualan_detail.harga_modal × jumlah_stok
         'item_tanpa_modal' => 3,                               // item terjual yang harga_modal-nya null
     ];
-    $ringkasanPenjualan['rata_rata'] = $ringkasanPenjualan['jumlah_transaksi'] ? intdiv($ringkasanPenjualan['total'], $ringkasanPenjualan['jumlah_transaksi']) : 0;
-    $ringkasanPenjualan['laba_kotor'] = $ringkasanPenjualan['total'] - $ringkasanPenjualan['modal'];
+    $ringkasanPenjualan['rata_rata'] ??= $ringkasanPenjualan['jumlah_transaksi'] ? intdiv($ringkasanPenjualan['total'], $ringkasanPenjualan['jumlah_transaksi']) : 0;
+    // Controller menghitung laba hanya dari item yang punya harga modal
+    $ringkasanPenjualan['laba_kotor'] ??= $ringkasanPenjualan['total'] - $ringkasanPenjualan['modal'];
 
     // DUMMY: total per kanal (penjualan.kanal) dan per metode (pembayaran.metode, status lunas)
     $penjualanPerKanal = $penjualanPerKanal ?? [
@@ -90,7 +91,7 @@
         ['varian_id' => 12, 'nama_barang' => 'Kecap Manis 520 ml', 'jumlah_terjual' => 52, 'omzet' => 1196000],
         ['varian_id' => 8, 'nama_barang' => 'Sabun Cuci Piring 750 ml', 'jumlah_terjual' => 39, 'omzet' => 546000],
     ];
-    // DUMMY: backend pakai ORDER BY + LIMIT 10; urutan di view hanya untuk data contoh
+    // Data controller sudah ORDER BY + LIMIT 10; usort ini hanya berpengaruh pada data contoh
     usort($produkTerlaris, fn ($a, $b) => $urutTerlaris === 'omzet' ? $b['omzet'] <=> $a['omzet'] : $b['jumlah_terjual'] <=> $a['jumlah_terjual']);
     $produkTerlaris = array_slice($produkTerlaris, 0, 10);
     $maksTerlaris = max(array_column($produkTerlaris, $urutTerlaris === 'omzet' ? 'omzet' : 'jumlah_terjual') ?: [1]);

@@ -3,7 +3,9 @@
 use App\Http\Controllers\Auth\MasukController;
 use App\Http\Controllers\Owner\BannerController;
 use App\Http\Controllers\Owner\BarangMasukController;
+use App\Http\Controllers\Owner\DashboardController;
 use App\Http\Controllers\Owner\ImporProdukController;
+use App\Http\Controllers\Owner\LaporanController;
 use App\Http\Controllers\Owner\OpnameController;
 use App\Http\Controllers\Owner\PemasokController;
 use App\Http\Controllers\Owner\PengaturanController;
@@ -36,7 +38,7 @@ Route::post('/keluar', [MasukController::class, 'destroy'])->middleware('auth')-
 
 // Owner: wajib login + peran owner (kasir dan pelanggan ditolak 403).
 Route::middleware(['auth', 'peran:owner'])->prefix('owner')->name('owner.')->group(function () {
-    Route::view('/', 'owner.dashboard')->name('dashboard');
+    Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('/verifikasi', [VerifikasiController::class, 'index'])->name('verifikasi');
     Route::post('/verifikasi/setujui', [VerifikasiController::class, 'setujui'])->name('verifikasi.setujui');
     Route::post('/verifikasi/tolak', [VerifikasiController::class, 'tolak'])->name('verifikasi.tolak');
@@ -69,7 +71,7 @@ Route::middleware(['auth', 'peran:owner'])->prefix('owner')->name('owner.')->gro
     Route::post('/opname', [OpnameController::class, 'store'])->name('opname.store');
     Route::put('/opname/{opname}', [OpnameController::class, 'update'])->whereNumber('opname')->name('opname.update');
     Route::post('/opname/{opname}/batal', [OpnameController::class, 'batal'])->whereNumber('opname')->name('opname.batal');
-    Route::view('/laporan', 'owner.laporan')->name('laporan');
+    Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan');
     Route::get('/banner', [BannerController::class, 'index'])->name('banner');
     Route::post('/banner', [BannerController::class, 'store'])->name('banner.store');
     Route::put('/banner/{banner}', [BannerController::class, 'update'])->whereNumber('banner')->name('banner.update');
