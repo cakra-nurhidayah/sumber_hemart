@@ -5,6 +5,7 @@ use App\Http\Controllers\Owner\BarangMasukController;
 use App\Http\Controllers\Owner\ImporProdukController;
 use App\Http\Controllers\Owner\OpnameController;
 use App\Http\Controllers\Owner\PemasokController;
+use App\Http\Controllers\Owner\PengaturanController;
 use App\Http\Controllers\Owner\ProdukController;
 use App\Http\Controllers\Owner\StokKeluarController;
 use App\Http\Controllers\Owner\VarianCariController;
@@ -63,7 +64,13 @@ Route::middleware(['auth', 'peran:owner'])->prefix('owner')->name('owner.')->gro
     Route::post('/opname/{opname}/batal', [OpnameController::class, 'batal'])->whereNumber('opname')->name('opname.batal');
     Route::view('/laporan', 'owner.laporan')->name('laporan');
     Route::view('/banner', 'owner.banner')->name('banner');
-    Route::view('/pengaturan', 'owner.pengaturan')->name('pengaturan');
+    Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('pengaturan');
+    Route::put('/pengaturan/toko', [PengaturanController::class, 'toko'])->name('pengaturan.toko');
+    Route::put('/pengaturan/ongkir', [PengaturanController::class, 'ongkir'])->name('pengaturan.ongkir');
+    Route::put('/pengaturan/pembayaran', [PengaturanController::class, 'pembayaran'])->name('pengaturan.pembayaran');
+    Route::put('/pengaturan/poin', [PengaturanController::class, 'poin'])->name('pengaturan.poin');
+    Route::post('/staf', [PengaturanController::class, 'stafStore'])->name('staf.store');
+    Route::patch('/staf/{pengguna}', [PengaturanController::class, 'stafStatus'])->whereNumber('pengguna')->name('staf.status');
 });
 
 // Kasir (MODE FRONTEND: tampilan saja)

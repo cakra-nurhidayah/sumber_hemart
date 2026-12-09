@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Tabel key-value `pengaturan`. Dibaca sekali per request (cache store `array`), dihapus saat disimpan.
@@ -35,9 +36,11 @@ class Pengaturan extends Model
     /** @param array<string, mixed> $data */
     public static function simpan(array $data): void
     {
-        foreach ($data as $kunci => $nilai) {
-            static::query()->updateOrCreate(['kunci' => $kunci], ['nilai' => $nilai === null ? null : (string) $nilai]);
-        }
+        DB::transaction(function () use ($data) {
+            foreach ($data as $kunci => $nilai) {
+                static::query()->updateOrCreate(['kunci' => $kunci], ['nilai' => $nilai === null ? null : (string) $nilai]);
+            }
+        });
 
         Cache::store('array')->forget('pengaturan');
     }

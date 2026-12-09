@@ -4,13 +4,11 @@
     // DUMMY: nanti diganti dari controller
     $pendingVerificationCount = $pendingVerificationCount ?? 3;
 
-    // DUMMY: tabel pengaturan (key-value) → dikirim controller sebagai array kunci => nilai.
-    // Kunci yang sudah ada di SQL lama: tarif_ongkir_per_km, lat_toko, lng_toko, jam_pesan_terakhir, tarif_minyak_per_kg.
-    // Kunci lain masih rancangan v2 (belum ada di SQL).
+    // DUMMY: tabel pengaturan (key-value) → dikirim controller sebagai array kunci => nilai (Pengaturan::semua()).
     $pengaturan = $pengaturan ?? [
         // M1 Info toko
         'nama_toko' => 'Sumber Hemart',
-        'no_telepon' => '0260-412-889',
+        'wa_toko' => '081220001001',
         'alamat_toko' => 'Jl. Otto Iskandardinata No. 48, Kel. Karanganyar, Kec. Subang, Kab. Subang',
         'jam_buka' => '07:00',
         'jam_tutup' => '21:00',
@@ -98,16 +96,15 @@
         <div class="xl:col-span-9 flex flex-col gap-4 xl:gap-6 min-w-0">
 
             {{-- ================= Info Toko (M1) ================= --}}
-            {{-- TODO backend: action="{{ route('owner.pengaturan.toko') }}" --}}
-            <x-owner.pengaturan-card id="info-toko" judul="Info Toko" ikon="storefront" deskripsi="Identitas toko dan jam operasional yang tampil ke pelanggan online.">
+            <x-owner.pengaturan-card :action="route('owner.pengaturan.toko')" id="info-toko" judul="Info Toko" ikon="storefront" deskripsi="Identitas toko dan jam operasional yang tampil ke pelanggan online.">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div class="flex flex-col gap-1">
                         <label for="nama-toko" class="{{ $label }}">Nama Toko <span class="text-danger">*</span></label>
                         <input id="nama-toko" type="text" name="nama_toko" required maxlength="100" value="{{ $pengaturan['nama_toko'] }}" class="{{ $input }}">
                     </div>
                     <div class="flex flex-col gap-1">
-                        <label for="no-telepon" class="{{ $label }}">Nomor Telepon <span class="text-danger">*</span></label>
-                        <input id="no-telepon" type="tel" name="no_telepon" required maxlength="20" inputmode="tel" value="{{ $pengaturan['no_telepon'] }}" class="{{ $input }} tabular-nums">
+                        <label for="no-telepon" class="{{ $label }}">Nomor WhatsApp Toko <span class="text-danger">*</span></label>
+                        <input id="no-telepon" type="tel" name="wa_toko" required maxlength="20" inputmode="tel" placeholder="08xxxxxxxxxx" value="{{ $pengaturan['wa_toko'] }}" class="{{ $input }} tabular-nums">
                     </div>
                     <div class="md:col-span-2 flex flex-col gap-1">
                         <label for="alamat-toko" class="{{ $label }}">Alamat Lengkap <span class="text-danger">*</span></label>
@@ -133,8 +130,7 @@
             </x-owner.pengaturan-card>
 
             {{-- ================= Ongkir (M2) + titik toko (M1) ================= --}}
-            {{-- TODO backend: action="{{ route('owner.pengaturan.ongkir') }}" --}}
-            <x-owner.pengaturan-card id="ongkir" judul="Ongkir" ikon="local_shipping" deskripsi="Aturan biaya kirim dan radius pengantaran dari titik toko.">
+            <x-owner.pengaturan-card :action="route('owner.pengaturan.ongkir')" id="ongkir" judul="Ongkir" ikon="local_shipping" deskripsi="Aturan biaya kirim dan radius pengantaran dari titik toko.">
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
                     <div class="md:col-span-7 grid grid-cols-2 gap-4">
                         <div class="flex flex-col gap-1">
@@ -206,8 +202,7 @@
             </x-owner.pengaturan-card>
 
             {{-- ================= Pembayaran (M1: rekening & QRIS) ================= --}}
-            {{-- TODO backend: action="{{ route('owner.pengaturan.pembayaran') }}" (multipart) --}}
-            <x-owner.pengaturan-card id="pembayaran" judul="Pembayaran" ikon="account_balance" deskripsi="Rekening transfer bank dan kode QRIS resmi toko yang tampil saat checkout." :multipart="true">
+            <x-owner.pengaturan-card :action="route('owner.pengaturan.pembayaran')" id="pembayaran" judul="Pembayaran" ikon="account_balance" deskripsi="Rekening transfer bank dan kode QRIS resmi toko yang tampil saat checkout." :multipart="true">
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
                     <div class="md:col-span-7 flex flex-col gap-4">
                         <div class="flex flex-col gap-1">
@@ -246,8 +241,7 @@
             </x-owner.pengaturan-card>
 
             {{-- ================= Tukar minyak & poin (M3, P2) ================= --}}
-            {{-- TODO backend: action="{{ route('owner.pengaturan.poin') }}" --}}
-            <x-owner.pengaturan-card id="minyak-poin" judul="Tukar Minyak & Poin" ikon="water_drop" deskripsi="Tarif setoran minyak jelantah dan nilai tukar poin pelanggan.">
+            <x-owner.pengaturan-card :action="route('owner.pengaturan.poin')" id="minyak-poin" judul="Tukar Minyak & Poin" ikon="water_drop" deskripsi="Tarif setoran minyak jelantah dan nilai tukar poin pelanggan.">
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div class="flex flex-col gap-1">
                         <label for="tarif-minyak" class="{{ $label }}">Tarif minyak per kg</label>
@@ -297,17 +291,17 @@
                 </header>
 
                 {{-- Form tambah kasir (tersembunyi sampai tombol ditekan) --}}
-                {{-- TODO backend: action="{{ route('owner.staf.store') }}" — peran selalu "kasir", ditentukan server, bukan dari input --}}
-                <form id="form-tambah-kasir" method="POST" action="#" class="hidden rounded-md border border-primary bg-mint/50 p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                {{-- Peran selalu "kasir", ditentukan server, bukan dari input. Terbuka lagi kalau validasi gagal. --}}
+                <form id="form-tambah-kasir" method="POST" action="{{ route('owner.staf.store') }}" class="{{ old('nama') !== null || $errors->hasAny(['nama', 'no_hp', 'password']) ? '' : 'hidden' }} rounded-md border border-primary bg-mint/50 p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
                     @csrf
                     <h3 class="md:col-span-2 text-label-lg text-primary-dark">Kasir Baru</h3>
                     <div class="flex flex-col gap-1">
                         <label for="kasir-nama" class="{{ $label }}">Nama <span class="text-danger">*</span></label>
-                        <input id="kasir-nama" type="text" name="nama" required maxlength="100" autocomplete="off" placeholder="Contoh: Dewi Anggraeni" class="{{ $input }}">
+                        <input id="kasir-nama" type="text" name="nama" required maxlength="100" autocomplete="off" value="{{ old('nama') }}" placeholder="Contoh: Dewi Anggraeni" class="{{ $input }}">
                     </div>
                     <div class="flex flex-col gap-1">
                         <label for="kasir-hp" class="{{ $label }}">Nomor HP (untuk login) <span class="text-danger">*</span></label>
-                        <input id="kasir-hp" type="tel" name="no_hp" required maxlength="20" inputmode="tel" autocomplete="off" placeholder="08xxxxxxxxxx" class="{{ $input }} tabular-nums">
+                        <input id="kasir-hp" type="tel" name="no_hp" required maxlength="20" inputmode="tel" autocomplete="off" value="{{ old('no_hp') }}" placeholder="08xxxxxxxxxx" class="{{ $input }} tabular-nums">
                     </div>
                     <div class="flex flex-col gap-1">
                         <label for="kasir-sandi" class="{{ $label }}">Kata Sandi <span class="text-danger">*</span></label>
@@ -347,8 +341,8 @@
                                 <x-owner.status-badge :variant="$s['peran'] === 'owner' ? 'primary-solid' : 'mint'">{{ $s['peran'] === 'owner' ? 'Owner' : 'Kasir' }}</x-owner.status-badge>
                                 <x-owner.status-badge :variant="$s['aktif'] ? 'primary' : 'cream'">{{ $s['aktif'] ? 'Aktif' : 'Nonaktif' }}</x-owner.status-badge>
                                 @if ($s['peran'] === 'kasir')
-                                    {{-- TODO backend: action="{{ route('owner.staf.status', $s['id']) }}" (PATCH) — nonaktif = tidak bisa login, data transaksi tetap --}}
-                                    <form method="POST" action="#" class="form-status-staf" data-nama="{{ $s['nama'] }}" data-aktif="{{ $s['aktif'] ? '1' : '0' }}">
+                                    {{-- Nonaktif = tidak bisa login & sesi diputus, data transaksi tetap --}}
+                                    <form method="POST" action="{{ route('owner.staf.status', $s['id']) }}" class="form-status-staf" data-nama="{{ $s['nama'] }}" data-aktif="{{ $s['aktif'] ? '1' : '0' }}">
                                         @csrf
                                         @method('PATCH')
                                         <button type="submit" class="px-3 py-1.5 rounded border text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary {{ $s['aktif'] ? 'border-danger text-danger hover:bg-danger-container' : 'border-primary text-primary hover:bg-mint' }}">

@@ -66,7 +66,7 @@ class MasukTest extends TestCase
     public function test_owner_yang_dinonaktifkan_saat_sesi_berjalan_langsung_dikeluarkan(): void
     {
         $owner = $this->buatAkun(User::PERAN_OWNER);
-        $owner->update(['aktif' => false]);
+        $owner->forceFill(['aktif' => false])->save();
 
         $this->actingAs($owner)->get('/owner')->assertRedirect(route('login'));
         $this->assertGuest();
