@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\DaftarController;
 use App\Http\Controllers\Auth\MasukController;
 use App\Http\Controllers\Kasir\MemberController;
+use App\Http\Controllers\Kasir\MinyakPoinController;
 use App\Http\Controllers\Kasir\PesananKasirController;
 use App\Http\Controllers\Kasir\PosController;
 use App\Http\Controllers\Kasir\RiwayatController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Pelanggan\CheckoutController;
 use App\Http\Controllers\Pelanggan\KatalogController;
 use App\Http\Controllers\Pelanggan\KeranjangController;
 use App\Http\Controllers\Pelanggan\PesananController;
+use App\Http\Controllers\Pelanggan\TukarMinyakController;
 use App\Http\Controllers\Owner\BannerController;
 use App\Http\Controllers\Owner\BarangMasukController;
 use App\Http\Controllers\Owner\DashboardController;
@@ -39,7 +41,7 @@ Route::name('pelanggan.')->group(function () {
     Route::post('/keranjang', [KeranjangController::class, 'store'])->name('keranjang.store');
     Route::patch('/keranjang/{satuan}', [KeranjangController::class, 'update'])->whereNumber('satuan')->name('keranjang.update');
     Route::delete('/keranjang/{satuan}', [KeranjangController::class, 'destroy'])->whereNumber('satuan')->name('keranjang.destroy');
-    Route::view('/tukar-minyak', 'pelanggan.tukar-minyak')->name('tukar-minyak'); // modul 7
+    Route::get('/tukar-minyak', [TukarMinyakController::class, 'index'])->name('tukar-minyak');
 });
 
 // ---------- Pelanggan: wajib login peran pelanggan (staf → 403) ----------
@@ -144,7 +146,9 @@ Route::middleware(['auth', 'peran:kasir,owner'])->prefix('kasir')->name('kasir.'
     Route::patch('/pesanan/{penjualan}/status', [PesananKasirController::class, 'status'])->whereNumber('penjualan')->name('pesanan.status');
     Route::patch('/pesanan/{penjualan}/ongkir', [PesananKasirController::class, 'ongkir'])->whereNumber('penjualan')->name('pesanan.ongkir');
     Route::patch('/pesanan/{penjualan}/batal', [PesananKasirController::class, 'batal'])->whereNumber('penjualan')->name('pesanan.batal');
-    Route::view('/minyak-poin', 'kasir.minyak-poin')->name('minyak-poin');
+    Route::get('/minyak-poin', [MinyakPoinController::class, 'index'])->name('minyak-poin');
+    Route::post('/setoran-minyak', [MinyakPoinController::class, 'setor'])->name('setoran.store');
+    Route::post('/poin/tarik', [MinyakPoinController::class, 'tarik'])->name('poin.tarik');
 });
 
 // Struk digital pelanggan (E6): publik, hanya lewat tautan bertanda tangan (berlaku 30 hari) yang dikirim lewat WA.

@@ -50,7 +50,7 @@
                                 <span class="material-symbols-outlined text-[24px]" @if ($aktif) style="font-variation-settings: 'FILL' 1;" @endif aria-hidden="true">{{ $item['icon'] }}</span>
                                 <span class="text-label-sm leading-tight">{{ $item['label'] }}</span>
                                 @if ($item['key'] === 'pesanan')
-                                    <x-owner.status-badge variant="accent" size="xs" class="absolute top-1 right-2 {{ $badge > 0 ? '' : 'hidden' }}" data-badge-pesanan>{{ $badge }}</x-owner.status-badge>
+                                    <x-owner.status-badge variant="accent" size="xs" class="absolute top-1 right-2" :hidden="$badge === 0" data-badge-pesanan>{{ $badge }}</x-owner.status-badge>
                                 @endif
                                 @if ($belumAda)
                                     <span class="text-[10px] leading-none text-accent">Segera</span>
@@ -96,7 +96,7 @@
                         >
                             <span class="material-symbols-outlined text-[22px]" @if ($aktif) style="font-variation-settings: 'FILL' 1;" @endif aria-hidden="true">{{ $item['icon'] }}</span>
                             @if ($item['key'] === 'pesanan')
-                                <x-owner.status-badge variant="accent" size="xs" class="absolute top-0 right-1/2 translate-x-5 {{ $badge > 0 ? '' : 'hidden' }}" data-badge-pesanan>{{ $badge }}</x-owner.status-badge>
+                                <x-owner.status-badge variant="accent" size="xs" class="absolute top-0 right-1/2 translate-x-5" :hidden="$badge === 0" data-badge-pesanan>{{ $badge }}</x-owner.status-badge>
                             @endif
                             <span class="text-label-sm font-semibold whitespace-nowrap">{{ $item['label'] }}</span>
                         </a>
@@ -129,7 +129,7 @@
                     .then((r) => r.ok ? r.json() : null)
                     .then((d) => {
                         if (!d) return;
-                        document.querySelectorAll('[data-badge-pesanan]').forEach((b) => { b.textContent = d.baru; b.classList.toggle('hidden', d.baru === 0); });
+                        document.querySelectorAll('[data-badge-pesanan]').forEach((b) => { b.textContent = d.baru; b.hidden = d.baru === 0; });
                         if (d.baru > terakhir) {
                             ding();
                             document.title = '(' + d.baru + ') ' + judulAsli;
