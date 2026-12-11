@@ -4,34 +4,11 @@
     Checkout (F4, F5, G1, G2, G5, H1–H3, J2a). Alur 5.1 dan 5.2.
     Form hanya mengirim PILIHAN pelanggan (pengambilan, alamat_id, catatan, metode, poin). Ongkir, potongan, dan total
     dihitung ulang server dari alamat tersimpan + pengaturan; angka di halaman ini hanya perkiraan.
-    Simulasi: ?tutup=1 (lewat jam pesan terakhir), ?tamu=1 (seharusnya di-redirect ke /masuk oleh middleware auth).
+    Tamu di-redirect ke /masuk oleh middleware auth; keranjang kosong / stok kurang di-redirect ke keranjang.
 --}}
 
 @php
-    $dummy = include resource_path('views/pelanggan/partials/data-dummy.php');
-    // DUMMY: nanti diganti dari controller
-    $pengaturan = $pengaturan ?? $dummy['pengaturan'];
-    $pelanggan = $pelanggan ?? $dummy['pelanggan'];
-    $alamat = $alamat ?? $dummy['alamat'];
-    // DUMMY: sudah lewat jam pesan terakhir? Backend: now('Asia/Jakarta') > jam_pesan_terakhir
-    $sudahTutup = $sudahTutup ?? request()->boolean('tutup');
-
-    // DUMMY: isi keranjang yang valid (jumlah sudah disesuaikan stok)
-    if (!isset($item)) {
-        $item = [];
-        foreach ($dummy['keranjang'] as $k) {
-            foreach ($dummy['produk'] as $p) {
-                foreach ($p['varian'] as $v) {
-                    if ($v['id'] !== $k['varian_id']) continue;
-                    $s = collect($v['satuan'])->firstWhere('id', $k['satuan_id']);
-                    $jumlah = min($k['jumlah'], intdiv($v['stok'], $s['isi']));
-                    if ($jumlah > 0) {
-                        $item[] = ['nama' => $p['nama'] . ' ' . $v['ukuran'], 'nama_satuan' => $s['nama'], 'jumlah' => $jumlah, 'subtotal' => $jumlah * $s['harga']];
-                    }
-                }
-            }
-        }
-    }
+    // Dari CheckoutController@create: $pengaturan, $pelanggan, $alamat, $sudahTutup, $item (keranjang valid), $tokenForm
     $subtotal = array_sum(array_column($item, 'subtotal'));
     $bisaAntar = $subtotal >= $pengaturan['minimal_order'];
     $alamatUtama = collect($alamat)->firstWhere('utama', true) ?? ($alamat[0] ?? null);
@@ -71,9 +48,17 @@
         </p>
     @endif
 
-    {{-- TODO backend: action="{{ route('pelanggan.checkout.store') }}" (POST). Kunci stok + saldo poin dalam satu transaksi --}}
-    <form id="form-checkout" method="POST" action="#" class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_22rem] gap-4 items-start">
+    @if ($errors->any())
+        <ul class="mb-4 rounded-md bg-danger-container text-on-danger-container px-4 py-3 text-body-md flex flex-col gap-0.5" role="alert">
+            @foreach ($errors->all() as $pesan)
+                <li>{{ $pesan }}</li>
+            @endforeach
+        </ul>
+    @endif
+
+    <form id="form-checkout" method="POST" action="{{ route('pelanggan.checkout.store') }}" class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_22rem] gap-4 items-start">
         @csrf
+        <input type="hidden" name="token_form" value="{{ $tokenForm }}">
         <div class="flex flex-col gap-4 min-w-0">
             {{-- ===== 1. Cara terima ===== --}}
             <section aria-labelledby="judul-terima" class="bg-white rounded-md shadow-card p-4 flex flex-col gap-3">
@@ -354,14 +339,6 @@
             $('form-checkout').addEventListener('submit', function (e) {
                 const h = hitung();
                 if (h.pesan || $('buat-pesanan').disabled) { e.preventDefault(); return; }
-                if (this.getAttribute('action') === '#') {
-                    e.preventDefault();
-                    // DUMMY: simulasi alur setelah pesanan dibuat
-                    const online = metode() !== 'cod';
-                    alert('Tampilan saja: pesanan belum benar-benar dibuat.\nSetelah backend jalan: ' + (online ? 'diarahkan ke halaman unggah bukti bayar.' : 'diarahkan ke detail pesanan.'));
-                    location.href = online ? @json(route('pelanggan.bayar', 1051)) : @json(route('pelanggan.pesanan.detail', 1054));
-                    return;
-                }
                 $('buat-pesanan').disabled = true; // cegah pesanan ganda
             });
 

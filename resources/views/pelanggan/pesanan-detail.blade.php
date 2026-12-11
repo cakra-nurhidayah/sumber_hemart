@@ -7,11 +7,9 @@
 --}}
 
 @php
-    $dummy = include resource_path('views/pelanggan/partials/data-dummy.php');
     $label = include resource_path('views/pelanggan/partials/label-status.php');
-    $pengaturan = $pengaturan ?? $dummy['pengaturan'];
-    // DUMMY: Penjualan::where('pelanggan_id', auth()->id())->with(...)->findOrFail($id)
-    $p = $pesanan ?? collect($dummy['pesanan'])->firstWhere('id', (int) request()->route('id'));
+    // Dari PesananController@show: $pesanan (milik pelanggan login; selain itu 404), $pengaturan, $urlStruk (signed, null kalau belum selesai)
+    $p = $pesanan;
 
     if ($p) {
         $antar = $p['pengambilan'] === 'antar';
@@ -20,7 +18,8 @@
         $langkah = array_values(array_filter([$cod ? null : 'menunggu_pembayaran', 'baru', 'disiapkan', $antar ? 'diantar' : 'siap_diambil', 'selesai']));
         $waktuStatus = collect($p['riwayat_status'])->keyBy('ke_status');
         $posisi = $batal ? -1 : array_search($p['status'], $langkah, true);
-        $bisaBatal = in_array($p['status'], ['menunggu_pembayaran', 'baru'], true);
+        // Transfer/QRIS yang sudah lunas tidak bisa dibatalkan sendiri (pengembalian uang lewat toko)
+        $bisaBatal = in_array($p['status'], ['menunggu_pembayaran', 'baru'], true) && !(!$cod && $p['pembayaran']['status'] === 'lunas');
         $perluBayar = $p['status'] === 'menunggu_pembayaran' && in_array($p['pembayaran']['status'], ['menunggu', 'ditolak'], true);
         $pesanStatus = [
             'menunggu_pembayaran' => $p['pembayaran']['status'] === 'menunggu_verifikasi' ? 'Bukti bayarmu sedang dicek toko.' : 'Selesaikan pembayaran lalu unggah buktinya.',
@@ -45,7 +44,7 @@
         return $c->day . ' ' . $namaBulan[$c->month - 1] . ' ' . $c->format('H.i');
     };
     $rupiah = fn (int $n): string => 'Rp ' . number_format($n, 0, ',', '.');
-    $linkWa = 'https://wa.me/62' . ltrim(preg_replace('/\D/', '', $pengaturan['wa_toko']), '0') . '?text=' . rawurlencode('Halo Sumber Hemart, saya mau tanya pesanan ' . ($p['no_faktur'] ?? ''));
+    $linkWa = $pengaturan['wa_toko'] ? 'https://wa.me/62' . ltrim(preg_replace('/\D/', '', $pengaturan['wa_toko']), '0') . '?text=' . rawurlencode('Halo Sumber Hemart, saya mau tanya pesanan ' . ($p['no_faktur'] ?? '')) : null;
 @endphp
 
 @section('title', ($p ? 'Pesanan ' . $p['no_faktur'] : 'Pesanan tidak ditemukan') . ' — Sumber Hemart')
@@ -176,18 +175,21 @@
             {{-- Aksi --}}
             <div class="flex flex-wrap items-center gap-2">
                 @if ($p['status'] === 'selesai')
-                    {{-- TODO backend: URL::temporarySignedRoute('struk.digital', ...) — jangan route kasir.struk --}}
-                    <a href="{{ route('kasir.struk', $p['id']) }}?digital=1" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded border border-outline bg-white text-label-lg text-primary-dark hover:bg-mint">
+                    <a href="{{ $urlStruk }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded border border-outline bg-white text-label-lg text-primary-dark hover:bg-mint">
                         <span class="material-symbols-outlined text-[20px]" aria-hidden="true">receipt</span> Lihat Struk
                     </a>
-                    {{-- TODO backend: POST pesan ulang → isi keranjang dengan barang yang sama (harga & stok terbaru) --}}
-                    <button type="button" id="pesan-ulang" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded bg-primary text-white text-label-lg hover:bg-primary-dark">
-                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">replay</span> Pesan Lagi
-                    </button>
+                    <form method="POST" action="{{ route('pelanggan.pesanan.ulang', $p['id']) }}">
+                        @csrf
+                        <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded bg-primary text-white text-label-lg hover:bg-primary-dark">
+                            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">replay</span> Pesan Lagi
+                        </button>
+                    </form>
                 @endif
-                <a href="{{ $linkWa }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded border border-outline bg-white text-label-lg text-primary-dark hover:bg-mint">
-                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chat</span> Tanya Toko
-                </a>
+                @if ($linkWa)
+                    <a href="{{ $linkWa }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded border border-outline bg-white text-label-lg text-primary-dark hover:bg-mint">
+                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chat</span> Tanya Toko
+                    </a>
+                @endif
                 @if ($bisaBatal)
                     <button type="button" id="tombol-batal" class="ml-auto text-label-lg text-danger hover:underline">Batalkan Pesanan</button>
                 @endif
@@ -196,8 +198,7 @@
 
         @if ($bisaBatal)
             <div id="modal-batal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="judul-batal">
-                {{-- TODO backend: action="{{ route('pelanggan.pesanan.batal', $p['id']) }}" (PATCH). Server cek ulang status masih menunggu_pembayaran/baru setelah lockForUpdate --}}
-                <form id="form-batal" method="POST" action="#" class="w-full sm:max-w-md bg-white rounded-t-lg sm:rounded-md p-5 shadow-header flex flex-col gap-4">
+                <form id="form-batal" method="POST" action="{{ route('pelanggan.pesanan.batal', $p['id']) }}" class="w-full sm:max-w-md bg-white rounded-t-lg sm:rounded-md p-5 shadow-header flex flex-col gap-4">
                     @csrf
                     @method('PATCH')
                     <h2 id="judul-batal" class="font-display text-headline-md text-danger">Batalkan Pesanan?</h2>
@@ -227,8 +228,18 @@
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const $ = (id) => document.getElementById(id);
-            // TODO backend: polling status (GET JSON ±30 detik) selama pesanan belum selesai/dibatalkan, lalu muat ulang kalau berubah.
-            $('pesan-ulang')?.addEventListener('click', () => window.tampilToast('Tampilan saja: barang dimasukkan lagi ke keranjang (MODE BACKEND).'));
+            // Polling status tiap 30 detik selama pesanan belum final; muat ulang kalau status/pembayaran berubah
+            @if ($p && !in_array($p['status'], ['selesai', 'dibatalkan'], true))
+                const awal = @json(['status' => $p['status'], 'status_bayar' => $p['pembayaran']['status']]);
+                setInterval(() => {
+                    const m = document.getElementById('modal-batal');
+                    if (document.hidden || (m && !m.classList.contains('hidden'))) return; // jangan muat ulang saat modal batal terbuka
+                    fetch(@json(route('pelanggan.pesanan.status', $p['id'])), { headers: { Accept: 'application/json' } })
+                        .then((r) => r.ok ? r.json() : null)
+                        .then((d) => { if (d && (d.status !== awal.status || d.status_bayar !== awal.status_bayar)) location.reload(); })
+                        .catch(() => {});
+                }, 30000);
+            @endif
             const modal = $('modal-batal');
             if (!modal) return;
             const tutup = () => { modal.classList.add('hidden'); document.body.classList.remove('overflow-hidden'); $('tombol-batal').focus(); };
@@ -236,9 +247,6 @@
             modal.querySelector('[data-tutup-modal]').addEventListener('click', tutup);
             modal.addEventListener('click', (e) => { if (e.target === modal) tutup(); });
             document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) tutup(); });
-            $('form-batal').addEventListener('submit', function (e) {
-                if (this.getAttribute('action') === '#') { e.preventDefault(); alert('Tampilan saja: pembatalan pesanan dibuat di MODE BACKEND.'); }
-            });
         });
     </script>
 @endpush

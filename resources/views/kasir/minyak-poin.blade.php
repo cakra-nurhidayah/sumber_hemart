@@ -8,30 +8,8 @@
 --}}
 
 @php
-    // DUMMY: nanti diganti dari controller
-    $hariIni = $hariIni ?? '2026-12-09';
-
-    // DUMMY: tabel pengaturan (semua angka dari Pengaturan, bukan hardcode)
-    $pengaturan = $pengaturan ?? ['tarif_minyak_per_kg' => 8000, 'nilai_poin_rupiah' => 1000, 'minimal_tukar_poin' => 8];
-
-    // DUMMY: endpoint JSON cari member (no HP ≥ 4 digit). Sama dengan endpoint di Kasir POS.
-    $memberCari = $memberCari ?? [
-        ['id' => 21, 'nama' => 'Siti Aminah', 'no_hp' => '0812-3456-7890', 'saldo_poin' => 24],
-        ['id' => 22, 'nama' => 'Rudi Hartono', 'no_hp' => '0857-2211-9087', 'saldo_poin' => 5],
-        ['id' => 23, 'nama' => 'Dewi Kartika', 'no_hp' => '0813-2222-1010', 'saldo_poin' => 0],
-    ];
-
-    // DUMMY: setoran_minyak hari ini + pengguna (member) + kasir penerima
-    $setoranHariIni = $setoranHariIni ?? [
-        ['id' => 311, 'created_at' => '2026-12-09 08:15:00', 'pelanggan_nama' => 'Euis Komariah', 'berat_gram' => 2500, 'tarif_per_kg' => 8000, 'nilai' => 20000, 'poin' => 20, 'status' => 'diterima', 'alasan_tolak' => null],
-        ['id' => 312, 'created_at' => '2026-12-09 09:40:00', 'pelanggan_nama' => 'Rudi Hartono', 'berat_gram' => 1200, 'tarif_per_kg' => 8000, 'nilai' => 0, 'poin' => 0, 'status' => 'ditolak', 'alasan_tolak' => 'Belum disaring, masih ada endapan'],
-        ['id' => 313, 'created_at' => '2026-12-09 11:05:00', 'pelanggan_nama' => 'Siti Aminah', 'berat_gram' => 3000, 'tarif_per_kg' => 8000, 'nilai' => 24000, 'poin' => 24, 'status' => 'diterima', 'alasan_tolak' => null],
-    ];
-
-    // DUMMY: mutasi_poin jenis 'tarik' hari ini (tukar poin tunai)
-    $tukarHariIni = $tukarHariIni ?? [
-        ['id' => 901, 'created_at' => '2026-12-09 10:20:00', 'pelanggan_nama' => 'Yati Suryati', 'poin' => 16, 'nilai_rupiah' => 16000],
-    ];
+    // Dari MinyakPoinController@index: $hariIni, $pengaturan (tarif_minyak_per_kg, nilai_poin_rupiah, minimal_tukar_poin),
+    // $memberAwal (member yang tetap terpilih setelah simpan / validasi gagal, atau null), $setoranHariIni, $tukarHariIni, $tokenForm
 
     $tabAktif = request('tab') === 'tukar' ? 'tukar' : 'setoran';
 
@@ -69,6 +47,12 @@
             <h1 class="font-display text-headline-lg text-primary-dark">Minyak & Poin</h1>
             <p class="text-body-sm text-on-surface-variant">Terima setoran minyak jelantah dan tukar poin jadi uang tunai.</p>
         </header>
+
+        @if ($errors->any())
+            <p class="rounded-md bg-danger-container text-on-danger-container px-3 py-2 text-body-md" role="alert">{{ $errors->first() }}</p>
+        @elseif (session('status'))
+            <p class="rounded-md bg-mint text-primary-dark px-3 py-2 text-body-md" role="status">{{ session('status') }}</p>
+        @endif
 
         <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_24rem] gap-4 items-start">
             <div class="flex flex-col gap-4 min-w-0">
@@ -129,9 +113,9 @@
                             Tarif <strong>{{ $rupiah($pengaturan['tarif_minyak_per_kg']) }}/kg</strong> · 1 poin = {{ $rupiah($pengaturan['nilai_poin_rupiah']) }} · 1 kg = {{ $poinPerKg }} poin.
                         </p>
 
-                        {{-- TODO backend: action="{{ route('kasir.setoran.store') }}" --}}
-                        <form id="form-setoran" method="POST" action="#" class="flex flex-col gap-4" novalidate>
+                        <form id="form-setoran" method="POST" action="{{ route('kasir.setoran.store') }}" class="flex flex-col gap-4" novalidate>
                             @csrf
+                            <input type="hidden" name="token_form" value="{{ $tokenForm }}">
                             <input type="hidden" name="pelanggan_id" class="input-pelanggan">
                             <input type="hidden" name="berat_gram" id="berat-gram">
 
@@ -205,9 +189,9 @@
                             1 poin = <strong>{{ $rupiah($pengaturan['nilai_poin_rupiah']) }}</strong> · minimal tukar <strong>{{ $pengaturan['minimal_tukar_poin'] }} poin</strong>. Uang diambil dari laci kasir.
                         </p>
 
-                        {{-- TODO backend: action="{{ route('kasir.poin.tarik') }}" --}}
-                        <form id="form-tukar" method="POST" action="#" class="flex flex-col gap-4" novalidate>
+                        <form id="form-tukar" method="POST" action="{{ route('kasir.poin.tarik') }}" class="flex flex-col gap-4" novalidate>
                             @csrf
+                            <input type="hidden" name="token_form" value="{{ $tokenForm }}">
                             <input type="hidden" name="pelanggan_id" class="input-pelanggan">
 
                             <label class="flex flex-col gap-1">
@@ -320,7 +304,8 @@
 @php
     // Disiapkan di blok PHP supaya aman dipakai di atribut / JS (hindari @json dengan array inline)
     $dataHalaman = [
-        'member' => $memberCari,
+        'urlCari' => route('kasir.member.cari'),
+        'memberAwal' => $memberAwal,
         'tarif' => $pengaturan['tarif_minyak_per_kg'],
         'nilaiPoin' => $pengaturan['nilai_poin_rupiah'],
         'minTukar' => $pengaturan['minimal_tukar_poin'],
@@ -353,15 +338,25 @@
             tabs.forEach((t) => t.addEventListener('click', () => pilihTab(t.dataset.tab)));
 
             // ---------- Member ----------
-            // TODO backend: ganti filter lokal dengan fetch GET /kasir/member/cari?no_hp= (endpoint sama dengan POS)
+            // Cari lewat endpoint yang sama dengan POS (GET /kasir/member/cari?no_hp=), debounce 300 ms
+            let tundaCari = null, urutCari = 0;
             $('cari-member').addEventListener('input', function () {
                 const q = digit(this.value);
                 const ul = $('hasil-member');
+                clearTimeout(tundaCari);
+                if (q.length < 4) { ul.innerHTML = ''; $('member-kosong').classList.add('hidden'); return; }
+                const ke = ++urutCari;
+                tundaCari = setTimeout(() => {
+                    fetch(D.urlCari + '?no_hp=' + encodeURIComponent(q), { headers: { Accept: 'application/json' } })
+                        .then((r) => r.ok ? r.json() : [])
+                        .then((hasil) => { if (ke === urutCari) tampilHasil(hasil); })
+                        .catch(() => {});
+                }, 300);
+            });
+            function tampilHasil(hasil) {
+                const ul = $('hasil-member');
                 ul.innerHTML = '';
-                $('member-kosong').classList.add('hidden');
-                if (q.length < 4) return;
-                const hasil = D.member.filter((m) => digit(m.no_hp).includes(q)).slice(0, 5);
-                if (!hasil.length) { $('member-kosong').classList.remove('hidden'); return; }
+                $('member-kosong').classList.toggle('hidden', hasil.length > 0);
                 hasil.forEach((m) => {
                     const li = document.createElement('li');
                     const b = document.createElement('button');
@@ -375,7 +370,7 @@
                     li.appendChild(b);
                     ul.appendChild(li);
                 });
-            });
+            }
             $('cari-member').addEventListener('keydown', function (e) {
                 if (e.key === 'Enter') { e.preventDefault(); $('hasil-member').querySelector('button')?.click(); }
             });
@@ -531,15 +526,11 @@
             });
             $('ya-konfirmasi').addEventListener('click', function () {
                 if (!formAktif) return;
-                if (formAktif.getAttribute('action') === '#') {
-                    tutupKonfirmasi();
-                    alert('Tampilan saja: penyimpanan setoran dan penukaran poin dibuat di MODE BACKEND.');
-                    return;
-                }
                 this.disabled = true; // cegah klik ganda
                 formAktif.submit();
             });
 
+            if (D.memberAwal) pilihMember(D.memberAwal);
             perbarui();
         });
     </script>

@@ -49,8 +49,8 @@
                             >
                                 <span class="material-symbols-outlined text-[24px]" @if ($aktif) style="font-variation-settings: 'FILL' 1;" @endif aria-hidden="true">{{ $item['icon'] }}</span>
                                 <span class="text-label-sm leading-tight">{{ $item['label'] }}</span>
-                                @if ($badge > 0)
-                                    <x-owner.status-badge variant="accent" size="xs" class="absolute top-1 right-2" data-badge-pesanan>{{ $badge }}</x-owner.status-badge>
+                                @if ($item['key'] === 'pesanan')
+                                    <x-owner.status-badge variant="accent" size="xs" class="absolute top-1 right-2" :hidden="$badge === 0" data-badge-pesanan>{{ $badge }}</x-owner.status-badge>
                                 @endif
                                 @if ($belumAda)
                                     <span class="text-[10px] leading-none text-accent">Segera</span>
@@ -95,8 +95,8 @@
                                 {{ $aktif ? 'text-primary' : ($belumAda ? 'text-on-surface-variant/50' : 'text-on-surface-variant hover:text-primary') }}"
                         >
                             <span class="material-symbols-outlined text-[22px]" @if ($aktif) style="font-variation-settings: 'FILL' 1;" @endif aria-hidden="true">{{ $item['icon'] }}</span>
-                            @if ($badge > 0)
-                                <x-owner.status-badge variant="accent" size="xs" class="absolute top-0 right-1/2 translate-x-5" data-badge-pesanan>{{ $badge }}</x-owner.status-badge>
+                            @if ($item['key'] === 'pesanan')
+                                <x-owner.status-badge variant="accent" size="xs" class="absolute top-0 right-1/2 translate-x-5" :hidden="$badge === 0" data-badge-pesanan>{{ $badge }}</x-owner.status-badge>
                             @endif
                             <span class="text-label-sm font-semibold whitespace-nowrap">{{ $item['label'] }}</span>
                         </a>
@@ -109,14 +109,38 @@
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             document.querySelectorAll('a[aria-disabled="true"]').forEach((a) => a.addEventListener('click', (e) => e.preventDefault()));
-            document.querySelectorAll('.form-keluar').forEach((f) => f.addEventListener('submit', function (e) {
-                if (f.getAttribute('action') === '#') {
-                    e.preventDefault();
-                    alert('Tampilan saja: logout dibuat di MODE BACKEND.');
-                }
-            }));
-            // TODO backend (F7): polling jumlah pesanan baru tiap ±15 detik (GET JSON), perbarui [data-badge-pesanan],
-            // dan bunyikan notifikasi kalau jumlahnya bertambah. Browser hanya mengizinkan suara setelah ada interaksi pengguna.
+
+            // F7: polling jumlah pesanan baru tiap 15 detik di semua halaman kasir. Kalau bertambah: badge diperbarui,
+            // judul tab diberi tanda, dan bunyi "ding" (WebAudio, tanpa file). Browser baru mengizinkan suara setelah ada klik.
+            let terakhir = {{ (int) $pesananBaru }};
+            let suara = null;
+            document.addEventListener('click', () => { suara = suara || new (window.AudioContext || window.webkitAudioContext)(); }, { once: true });
+            const ding = () => {
+                if (!suara) return;
+                const o = suara.createOscillator(), g = suara.createGain();
+                o.frequency.value = 880; o.connect(g); g.connect(suara.destination);
+                g.gain.setValueAtTime(0.25, suara.currentTime); g.gain.exponentialRampToValueAtTime(0.001, suara.currentTime + 0.6);
+                o.start(); o.stop(suara.currentTime + 0.6);
+            };
+            const judulAsli = document.title;
+            setInterval(() => {
+                if (document.hidden && !suara) return;
+                fetch(@json(route('kasir.pesanan.ringkas')), { headers: { Accept: 'application/json' } })
+                    .then((r) => r.ok ? r.json() : null)
+                    .then((d) => {
+                        if (!d) return;
+                        document.querySelectorAll('[data-badge-pesanan]').forEach((b) => { b.textContent = d.baru; b.hidden = d.baru === 0; });
+                        if (d.baru > terakhir) {
+                            ding();
+                            document.title = '(' + d.baru + ') ' + judulAsli;
+                            document.dispatchEvent(new CustomEvent('pesanan-baru', { detail: d }));
+                        } else if (d.baru === 0) {
+                            document.title = judulAsli;
+                        }
+                        terakhir = d.baru;
+                    })
+                    .catch(() => {});
+            }, 15000);
         });
     </script>
 

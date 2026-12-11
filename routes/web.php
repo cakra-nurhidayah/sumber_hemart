@@ -1,11 +1,20 @@
 <?php
 
+use App\Http\Controllers\Auth\DaftarController;
 use App\Http\Controllers\Auth\MasukController;
 use App\Http\Controllers\Kasir\MemberController;
+use App\Http\Controllers\Kasir\MinyakPoinController;
+use App\Http\Controllers\Kasir\PesananKasirController;
 use App\Http\Controllers\Kasir\PosController;
 use App\Http\Controllers\Kasir\RiwayatController;
 use App\Http\Controllers\Kasir\StrukController;
 use App\Http\Controllers\Kasir\VarianKasirController;
+use App\Http\Controllers\Pelanggan\AkunController;
+use App\Http\Controllers\Pelanggan\CheckoutController;
+use App\Http\Controllers\Pelanggan\KatalogController;
+use App\Http\Controllers\Pelanggan\KeranjangController;
+use App\Http\Controllers\Pelanggan\PesananController;
+use App\Http\Controllers\Pelanggan\TukarMinyakController;
 use App\Http\Controllers\Owner\BannerController;
 use App\Http\Controllers\Owner\BarangMasukController;
 use App\Http\Controllers\Owner\DashboardController;
@@ -23,22 +32,46 @@ use App\Http\Controllers\Owner\VarianCariController;
 use Illuminate\Support\Facades\Route;
 
 // Pelanggan (MODE FRONTEND: tampilan saja)
-Route::view('/', 'pelanggan.beranda')->name('pelanggan.beranda');
-Route::view('/produk', 'pelanggan.produk')->name('pelanggan.produk');
-Route::view('/produk/{id}', 'pelanggan.produk-detail')->whereNumber('id')->name('pelanggan.produk.detail');
-Route::view('/keranjang', 'pelanggan.keranjang')->name('pelanggan.keranjang');
-Route::view('/checkout', 'pelanggan.checkout')->name('pelanggan.checkout');
-Route::view('/pesanan', 'pelanggan.pesanan')->name('pelanggan.pesanan');
-Route::view('/pesanan/{id}', 'pelanggan.pesanan-detail')->whereNumber('id')->name('pelanggan.pesanan.detail');
-Route::view('/pesanan/{id}/bayar', 'pelanggan.bayar')->whereNumber('id')->name('pelanggan.bayar');
-Route::view('/akun', 'pelanggan.akun')->name('pelanggan.akun');
-Route::view('/tukar-minyak', 'pelanggan.tukar-minyak')->name('pelanggan.tukar-minyak');
+// ---------- Pelanggan: publik (tamu boleh) ----------
+Route::name('pelanggan.')->group(function () {
+    Route::get('/', [KatalogController::class, 'beranda'])->name('beranda');
+    Route::get('/produk', [KatalogController::class, 'index'])->name('produk');
+    Route::get('/produk/{id}', [KatalogController::class, 'show'])->whereNumber('id')->name('produk.detail');
+    Route::get('/keranjang', [KeranjangController::class, 'index'])->name('keranjang');
+    Route::post('/keranjang', [KeranjangController::class, 'store'])->name('keranjang.store');
+    Route::patch('/keranjang/{satuan}', [KeranjangController::class, 'update'])->whereNumber('satuan')->name('keranjang.update');
+    Route::delete('/keranjang/{satuan}', [KeranjangController::class, 'destroy'])->whereNumber('satuan')->name('keranjang.destroy');
+    Route::get('/tukar-minyak', [TukarMinyakController::class, 'index'])->name('tukar-minyak');
+});
+
+// ---------- Pelanggan: wajib login peran pelanggan (staf → 403) ----------
+Route::middleware(['auth', 'peran:pelanggan'])->name('pelanggan.')->group(function () {
+    Route::get('/checkout', [CheckoutController::class, 'create'])->name('checkout');
+    Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+
+    Route::get('/pesanan', [PesananController::class, 'index'])->name('pesanan');
+    Route::get('/pesanan/{id}', [PesananController::class, 'show'])->whereNumber('id')->name('pesanan.detail');
+    Route::get('/pesanan/{id}/status', [PesananController::class, 'status'])->whereNumber('id')->name('pesanan.status');
+    Route::patch('/pesanan/{id}/batal', [PesananController::class, 'batal'])->whereNumber('id')->name('pesanan.batal');
+    Route::post('/pesanan/{id}/ulang', [PesananController::class, 'ulang'])->whereNumber('id')->name('pesanan.ulang');
+    Route::get('/pesanan/{id}/bayar', [PesananController::class, 'bayar'])->whereNumber('id')->name('bayar');
+    Route::post('/pesanan/{id}/bukti', [PesananController::class, 'unggahBukti'])->whereNumber('id')->middleware('throttle:10,1')->name('bayar.store');
+    Route::get('/pesanan/{id}/bukti/{bukti}', [PesananController::class, 'bukti'])->whereNumber(['id', 'bukti'])->name('bayar.bukti');
+
+    Route::get('/akun', [AkunController::class, 'index'])->name('akun');
+    Route::put('/akun/password', [AkunController::class, 'password'])->name('password.update');
+    Route::post('/akun/alamat', [AkunController::class, 'store'])->name('alamat.store');
+    Route::put('/akun/alamat/{alamat}', [AkunController::class, 'update'])->whereNumber('alamat')->name('alamat.update');
+    Route::patch('/akun/alamat/{alamat}/utama', [AkunController::class, 'utama'])->whereNumber('alamat')->name('alamat.utama');
+    Route::delete('/akun/alamat/{alamat}', [AkunController::class, 'destroy'])->whereNumber('alamat')->name('alamat.destroy');
+});
 
 // Masuk / Daftar semua peran. Nama 'login' dipakai middleware auth Laravel.
 Route::middleware('guest')->group(function () {
     Route::get('/masuk', [MasukController::class, 'create'])->name('login');
     Route::post('/masuk', [MasukController::class, 'store']);
-    Route::view('/daftar', 'auth.daftar')->name('register');
+    Route::get('/daftar', [DaftarController::class, 'create'])->name('register');
+    Route::post('/daftar', [DaftarController::class, 'store'])->middleware('throttle:6,1');
 });
 Route::post('/keluar', [MasukController::class, 'destroy'])->middleware('auth')->name('logout');
 
@@ -108,8 +141,14 @@ Route::middleware(['auth', 'peran:kasir,owner'])->prefix('kasir')->name('kasir.'
     Route::get('/riwayat', RiwayatController::class)->name('riwayat');
 
     // Modul berikutnya (4. Pesanan online, 7. Minyak & poin): masih tampilan saja, tapi sudah di balik login.
-    Route::view('/pesanan', 'kasir.pesanan')->name('pesanan');
-    Route::view('/minyak-poin', 'kasir.minyak-poin')->name('minyak-poin');
+    Route::get('/pesanan', [PesananKasirController::class, 'index'])->name('pesanan');
+    Route::get('/pesanan/ringkas', [PesananKasirController::class, 'ringkas'])->name('pesanan.ringkas');
+    Route::patch('/pesanan/{penjualan}/status', [PesananKasirController::class, 'status'])->whereNumber('penjualan')->name('pesanan.status');
+    Route::patch('/pesanan/{penjualan}/ongkir', [PesananKasirController::class, 'ongkir'])->whereNumber('penjualan')->name('pesanan.ongkir');
+    Route::patch('/pesanan/{penjualan}/batal', [PesananKasirController::class, 'batal'])->whereNumber('penjualan')->name('pesanan.batal');
+    Route::get('/minyak-poin', [MinyakPoinController::class, 'index'])->name('minyak-poin');
+    Route::post('/setoran-minyak', [MinyakPoinController::class, 'setor'])->name('setoran.store');
+    Route::post('/poin/tarik', [MinyakPoinController::class, 'tarik'])->name('poin.tarik');
 });
 
 // Struk digital pelanggan (E6): publik, hanya lewat tautan bertanda tangan (berlaku 30 hari) yang dikirim lewat WA.

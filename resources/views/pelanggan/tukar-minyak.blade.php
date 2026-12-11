@@ -7,26 +7,10 @@
 --}}
 
 @php
-    $dummy = include resource_path('views/pelanggan/partials/data-dummy.php');
-    // DUMMY: nanti diganti dari controller
-    $pengaturan = $pengaturan ?? $dummy['pengaturan'];
-    $pelangganLogin = request()->boolean('tamu') ? null : ($pelanggan ?? $dummy['pelanggan']);
+    // Dari TukarMinyakController@index: $pengaturan, $pelanggan (null = tamu / staf), $tabRiwayat (setoran|poin),
+    // $setoran / $mutasi (halaman aktif saja, milik pelanggan login, terbaru dulu), $paginator
+    $pelangganLogin = $pelanggan;
 
-    // DUMMY: setoran_minyak milik pelanggan, terbaru dulu
-    $setoran = $setoran ?? [
-        ['id' => 313, 'created_at' => '2026-12-09 11:05:00', 'berat_gram' => 3000, 'tarif_per_kg' => 8000, 'nilai' => 24000, 'poin' => 24, 'status' => 'diterima', 'alasan_tolak' => null],
-        ['id' => 288, 'created_at' => '2026-11-28 16:40:00', 'berat_gram' => 1500, 'tarif_per_kg' => 8000, 'nilai' => 0, 'poin' => 0, 'status' => 'ditolak', 'alasan_tolak' => 'Belum disaring, masih ada endapan'],
-        ['id' => 251, 'created_at' => '2026-11-20 09:15:00', 'berat_gram' => 2000, 'tarif_per_kg' => 8000, 'nilai' => 16000, 'poin' => 16, 'status' => 'diterima', 'alasan_tolak' => null],
-    ];
-    // DUMMY: mutasi_poin milik pelanggan, terbaru dulu (poin bertanda, saldo_akhir)
-    $mutasi = $mutasi ?? [
-        ['created_at' => '2026-12-09 11:05:00', 'jenis' => 'dapat', 'poin' => 24, 'saldo_akhir' => 24, 'catatan' => 'Setoran minyak 3 kg'],
-        ['created_at' => '2026-12-09 10:58:00', 'jenis' => 'pakai', 'poin' => -8, 'saldo_akhir' => 0, 'catatan' => 'Potongan pesanan SH-20261209-0050'],
-        ['created_at' => '2026-12-02 15:20:00', 'jenis' => 'tarik', 'poin' => -8, 'saldo_akhir' => 8, 'catatan' => 'Tukar tunai Rp 8.000 di kasir'],
-        ['created_at' => '2026-11-20 09:15:00', 'jenis' => 'dapat', 'poin' => 16, 'saldo_akhir' => 16, 'catatan' => 'Setoran minyak 2 kg'],
-    ];
-
-    $tabRiwayat = request('riwayat') === 'poin' ? 'poin' : 'setoran';
     $poinPerKg = intdiv($pengaturan['tarif_minyak_per_kg'], $pengaturan['nilai_poin_rupiah']);
     $namaJenis = ['dapat' => 'Dapat poin', 'pakai' => 'Potongan belanja', 'tarik' => 'Tukar tunai', 'kembali' => 'Poin dikembalikan', 'penyesuaian' => 'Penyesuaian toko'];
     $ikonJenis = ['dapat' => 'water_drop', 'pakai' => 'shopping_bag', 'tarik' => 'payments', 'kembali' => 'undo', 'penyesuaian' => 'tune'];
@@ -175,7 +159,7 @@
                                     </span>
                                     <span class="flex-1 min-w-0 flex flex-col">
                                         <span class="text-label-lg text-on-surface">{{ $namaJenis[$m['jenis']] }}</span>
-                                        <span class="text-body-sm text-on-surface-variant">{{ $tanggal($m['created_at']) }} · {{ $m['catatan'] }}</span>
+                                        <span class="text-body-sm text-on-surface-variant">{{ $tanggal($m['created_at']) }}{{ $m['catatan'] ? ' · ' . $m['catatan'] : '' }}</span>
                                     </span>
                                     <span class="flex flex-col items-end shrink-0">
                                         <span class="text-label-lg tabular-nums {{ $m['poin'] > 0 ? 'text-primary-dark' : 'text-danger' }}">{{ $m['poin'] > 0 ? '+' : '−' }}{{ abs($m['poin']) }}</span>
@@ -185,6 +169,10 @@
                             @endforeach
                         </ul>
                     @endif
+                @endif
+
+                @if ($paginator && $paginator->total() > 0)
+                    <x-owner.paginasi :paginator="$paginator" :satuan="$tabRiwayat === 'poin' ? 'mutasi' : 'setoran'" />
                 @endif
             </section>
         @endif

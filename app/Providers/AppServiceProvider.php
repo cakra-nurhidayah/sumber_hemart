@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Models\Pembayaran;
 use App\Models\Penjualan;
+use App\Support\Keranjang;
+use App\Support\Toko;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -38,6 +40,18 @@ class AppServiceProvider extends ServiceProvider
             $view->with([
                 'namaKasir' => auth()->user()?->nama ?? 'Kasir',
                 'pesananBaru' => Penjualan::whereIn('kanal', ['online', 'manual'])->where('status', 'baru')->count(),
+            ]);
+        });
+
+        // Layout pelanggan: user login (hanya peran pelanggan; staf dianggap tamu di sini), badge keranjang, info toko.
+        View::composer('layouts.pelanggan', function ($view) {
+            $user = auth()->user();
+            $view->with([
+                'pelangganLogin' => $user?->isPelanggan()
+                    ? ['id' => $user->id, 'nama' => $user->nama, 'no_hp' => $user->no_hp, 'saldo_poin' => $user->saldo_poin]
+                    : null,
+                'jumlahKeranjang' => Keranjang::jumlahBaris(),
+                'toko' => Toko::pengaturan(),
             ]);
         });
     }

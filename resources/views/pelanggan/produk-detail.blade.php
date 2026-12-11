@@ -6,10 +6,7 @@
 --}}
 
 @php
-    $dummy = include resource_path('views/pelanggan/partials/data-dummy.php');
-    // DUMMY: Produk::with('varian.satuan')->aktif()->findOrFail($id)
-    $produk = $produk ?? collect($dummy['produk'])->firstWhere('id', (int) request()->route('id'));
-    $kategori = $produk ? collect($dummy['kategori'])->firstWhere('id', $produk['kategori_id']) : null;
+    // Dari KatalogController@show: $produk (produk aktif, sudah diformat; tidak ada → 404), $kategori (id, nama) atau null
 
     if ($produk) {
         // Varian awal: ?varian= kalau valid, lalu varian pertama yang ada stok, lalu varian pertama
@@ -59,8 +56,7 @@
             </div>
 
             {{-- Info + pilihan --}}
-            {{-- TODO backend: action="{{ route('pelanggan.keranjang.store') }}" (POST) --}}
-            <form id="form-tambah" method="POST" action="#" class="flex flex-col gap-5">
+            <form id="form-tambah" method="POST" action="{{ route('pelanggan.keranjang.store') }}" class="flex flex-col gap-5">
                 @csrf
                 <header class="flex flex-col gap-1">
                     <span class="text-label-md text-on-surface-variant uppercase tracking-wide">{{ $produk['brand'] }}</span>

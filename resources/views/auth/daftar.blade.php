@@ -18,8 +18,15 @@
         <p class="text-body-md text-on-surface-variant">Untuk belanja online dan mengumpulkan poin dari minyak jelantah.</p>
     </header>
 
-    {{-- TODO backend: action="{{ route('register') }}" (POST) --}}
-    <form method="POST" action="#" data-form-auth id="form-daftar" class="flex flex-col gap-4">
+    @if ($errors->any())
+        <ul class="rounded-md bg-danger-container text-on-danger-container px-3 py-2 text-body-md flex flex-col gap-0.5" role="alert">
+            @foreach ($errors->all() as $pesan)
+                <li>{{ $pesan }}</li>
+            @endforeach
+        </ul>
+    @endif
+
+    <form method="POST" action="{{ route('register') }}" data-form-auth id="form-daftar" class="flex flex-col gap-4">
         @csrf
         <label class="flex flex-col gap-1">
             <span class="text-label-md text-primary-dark">Nama lengkap</span>

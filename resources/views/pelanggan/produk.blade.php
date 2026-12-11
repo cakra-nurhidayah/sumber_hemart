@@ -2,35 +2,17 @@
 
 {{--
     Katalog / hasil cari (F1). Query: q (cari nama/brand/ukuran), kategori (id), urut (terlaris|termurah|termahal|nama).
-    Penyaringan di blok PHP view ini DUMMY; backend: query + paginate(20). Produk habis tetap tampil (redup) di urutan paling bawah.
+    Filter, urutan, dan paginate(20) di KatalogController@index. Produk habis tetap tampil (redup) di urutan paling bawah.
 --}}
 
 @php
-    $dummy = include resource_path('views/pelanggan/partials/data-dummy.php');
-    // DUMMY: nanti diganti dari controller
-    $kategori = $kategori ?? $dummy['kategori'];
-    $semuaProduk = $semuaProduk ?? $dummy['produk'];
+    // Dari KatalogController@index: $kategori, $produk (halaman ini, sudah diformat), $paginator
 
     $q = trim((string) request('q', ''));
     $kategoriId = (int) request('kategori');
     $kategoriAktif = collect($kategori)->firstWhere('id', $kategoriId);
     $urutOpsi = ['terlaris' => 'Paling laris', 'termurah' => 'Harga termurah', 'termahal' => 'Harga termahal', 'nama' => 'Nama A–Z'];
     $urut = array_key_exists((string) request('urut'), $urutOpsi) ? request('urut') : 'terlaris';
-
-    $hargaMin = fn ($p) => collect($p['varian'])->flatMap(fn ($v) => $v['satuan'])->where('utama', true)->min('harga');
-    $habis = fn ($p) => collect($p['varian'])->every(fn ($v) => $v['stok'] <= 0);
-
-    // DUMMY: filter + urut di view
-    $produk = collect($semuaProduk)
-        ->when($kategoriAktif, fn ($c) => $c->where('kategori_id', $kategoriId))
-        ->when($q !== '', fn ($c) => $c->filter(fn ($p) => str_contains(mb_strtolower($p['nama'] . ' ' . $p['brand'] . ' ' . collect($p['varian'])->pluck('ukuran')->implode(' ')), mb_strtolower($q))))
-        ->sortBy(match ($urut) {
-            'termurah' => [fn ($a, $b) => $habis($a) <=> $habis($b), fn ($a, $b) => $hargaMin($a) <=> $hargaMin($b)],
-            'termahal' => [fn ($a, $b) => $habis($a) <=> $habis($b), fn ($a, $b) => $hargaMin($b) <=> $hargaMin($a)],
-            'nama' => [fn ($a, $b) => $habis($a) <=> $habis($b), fn ($a, $b) => strcmp($a['nama'], $b['nama'])],
-            default => [fn ($a, $b) => $habis($a) <=> $habis($b), fn ($a, $b) => $b['terjual'] <=> $a['terjual']],
-        })
-        ->values()->all();
 
     $ikonKategori = collect($kategori)->pluck('ikon', 'id')->all();
     $judul = $q !== '' ? 'Hasil cari "' . $q . '"' : ($kategoriAktif['nama'] ?? 'Semua Produk');
@@ -46,7 +28,7 @@
         <header class="flex flex-wrap items-end justify-between gap-3">
             <div class="flex flex-col min-w-0">
                 <h1 class="font-display text-headline-lg text-primary-dark truncate">{{ $judul }}</h1>
-                <p class="text-body-sm text-on-surface-variant">{{ count($produk) }} produk</p>
+                <p class="text-body-sm text-on-surface-variant">{{ number_format($paginator->total(), 0, ',', '.') }} produk</p>
             </div>
             <form method="GET" action="{{ route('pelanggan.produk') }}" class="flex items-center gap-2">
                 @if ($q !== '')
@@ -93,7 +75,9 @@
                     <li><x-pelanggan.kartu-produk :produk="$p" :ikon="$ikonKategori[$p['kategori_id']] ?? 'shopping_basket'" /></li>
                 @endforeach
             </ul>
-            {{-- TODO backend: {{ $produk->withQueryString()->links() }} (paginate 20) --}}
+            @if ($paginator->hasPages())
+                <x-owner.paginasi :paginator="$paginator" satuan="produk" />
+            @endif
         @endif
     </div>
 @endsection

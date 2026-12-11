@@ -6,15 +6,9 @@
 --}}
 
 @php
-    $dummy = include resource_path('views/pelanggan/partials/data-dummy.php');
     $label = include resource_path('views/pelanggan/partials/label-status.php');
-    // DUMMY: Penjualan::where('pelanggan_id', auth()->id())->with('detail', 'pembayaran')->latest()->paginate(10)
-    $semuaPesanan = $semuaPesanan ?? $dummy['pesanan'];
-
+    // Dari PesananController@index: $pesanan (tab ini, milik pelanggan login), $hitung, $paginator (10 per halaman)
     $tabAktif = request('tab') === 'riwayat' ? 'riwayat' : 'berjalan';
-    $selesai = fn ($p) => in_array($p['status'], ['selesai', 'dibatalkan'], true);
-    $hitung = ['berjalan' => count(array_filter($semuaPesanan, fn ($p) => !$selesai($p))), 'riwayat' => count(array_filter($semuaPesanan, $selesai))];
-    $pesanan = array_values(array_filter($semuaPesanan, fn ($p) => $tabAktif === 'riwayat' ? $selesai($p) : !$selesai($p)));
 
     $namaBulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     $tanggal = function (string $t) use ($namaBulan): string {
@@ -89,7 +83,9 @@
                     </li>
                 @endforeach
             </ul>
-            {{-- TODO backend: {{ $pesanan->withQueryString()->links() }} --}}
+            @if ($paginator->hasPages())
+                <x-owner.paginasi :paginator="$paginator" satuan="pesanan" />
+            @endif
         @endif
     </div>
 @endsection
