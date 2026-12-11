@@ -2,36 +2,13 @@
 
 {{--
     Keranjang (F3, F5). Satu baris = varian + satuan. Stok dicek per varian lintas baris (Pcs + Dus varian yang sama dijumlah).
-    Ubah jumlah / hapus langsung di JS (DUMMY); backend: PATCH/DELETE per baris, harga & stok selalu dari server.
+    Ubah jumlah / hapus lewat fetch PATCH/DELETE per baris (session); harga & stok selalu dari server.
     Tamu boleh mengisi keranjang; tombol checkout meminta masuk dulu.
 --}}
 
 @php
-    $dummy = include resource_path('views/pelanggan/partials/data-dummy.php');
-    // DUMMY: nanti diganti dari controller (keranjang di session/DB + join varian, produk, satuan)
-    $pengaturan = $pengaturan ?? $dummy['pengaturan'];
-    $pelangganLogin = request()->boolean('tamu') ? null : $dummy['pelanggan'];
-    $kosong = request()->boolean('kosong'); // DUMMY: simulasi keranjang kosong
-
-    if (!isset($baris)) {
-        $baris = [];
-        foreach ($kosong ? [] : $dummy['keranjang'] as $i => $k) {
-            foreach ($dummy['produk'] as $p) {
-                foreach ($p['varian'] as $v) {
-                    if ($v['id'] !== $k['varian_id']) continue;
-                    $s = collect($v['satuan'])->firstWhere('id', $k['satuan_id']);
-                    $baris[] = [
-                        'id' => $i + 1, // id baris keranjang
-                        'produk_id' => $p['id'], 'varian_id' => $v['id'], 'satuan_id' => $s['id'],
-                        'nama' => $p['nama'], 'brand' => $p['brand'], 'ukuran' => $v['ukuran'], 'kategori_id' => $p['kategori_id'],
-                        'nama_satuan' => $s['nama'], 'isi' => $s['isi'], 'harga' => $s['harga'],
-                        'jumlah' => $k['jumlah'], 'stok' => $v['stok'],
-                    ];
-                }
-            }
-        }
-    }
-    $ikonKategori = collect($dummy['kategori'])->pluck('ikon', 'id')->all();
+    // Dari KeranjangController@index: $baris (data terbaru dari DB, id baris = satuan_id), $pengaturan, $ikonKategori
+    $pelangganLogin = auth()->user()?->isPelanggan() ? auth()->user() : null;
     $rupiah = fn (int $n): string => 'Rp ' . number_format($n, 0, ',', '.');
     $dataKeranjang = ['baris' => $baris, 'minimalOrder' => $pengaturan['minimal_order']];
 @endphp
@@ -67,13 +44,11 @@
                                     <p class="text-title-md text-on-surface leading-snug">{{ $b['nama'] }} <strong class="text-primary-dark">{{ $b['ukuran'] }}</strong></p>
                                     <p class="text-body-sm text-on-surface-variant">{{ $b['brand'] }} · {{ $b['nama_satuan'] }} · {{ $rupiah($b['harga']) }}</p>
                                 </div>
-                                {{-- TODO backend: form DELETE route('pelanggan.keranjang.destroy', id) --}}
                                 <button type="button" class="hapus p-1.5 rounded-full text-on-surface-variant hover:bg-danger-container hover:text-danger shrink-0" aria-label="Hapus {{ $b['nama'] }} {{ $b['ukuran'] }}">
                                     <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
                                 </button>
                             </div>
                             <div class="flex items-center justify-between gap-2">
-                                {{-- TODO backend: PATCH route('pelanggan.keranjang.update', id) {jumlah} (debounce) --}}
                                 <div class="flex items-center gap-1">
                                     <button type="button" class="kurang w-8 h-8 rounded border border-outline flex items-center justify-center text-primary-dark hover:bg-mint disabled:opacity-40" aria-label="Kurangi">
                                         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">remove</span>
@@ -113,8 +88,7 @@
                             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
                         </a>
                     @else
-                        {{-- Backend: middleware auth → redirect()->intended(checkout) setelah masuk; gabungkan keranjang tamu ke akun --}}
-                        <a href="{{ route('login') }}" id="tombol-checkout" class="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 rounded bg-primary text-white text-label-lg hover:bg-primary-dark aria-disabled:opacity-50 aria-disabled:pointer-events-none transition-colors duration-state-change">
+                        <a href="{{ route('pelanggan.checkout') }}" id="tombol-checkout" class="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 rounded bg-primary text-white text-label-lg hover:bg-primary-dark aria-disabled:opacity-50 aria-disabled:pointer-events-none transition-colors duration-state-change">
                             Masuk untuk Checkout
                         </a>
                     @endif
@@ -134,6 +108,13 @@
                 const D = JSON.parse($('data-keranjang').textContent);
                 const rupiah = (n) => 'Rp ' + Number(n).toLocaleString('id-ID');
                 const baris = D.baris;
+                const URL_BARIS = @json(url('/keranjang')) + '/';
+                const kirim = (id, method, body) => fetch(URL_BARIS + id, {
+                    method, headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': @json(csrf_token()) },
+                    body: body ? JSON.stringify(body) : undefined,
+                }).then((r) => { if (!r.ok) throw r; return r.json(); }).catch(() => window.tampilToast('Gagal menyimpan keranjang. Muat ulang halaman.'));
+                const tunda = {};
+                const simpan = (b) => { clearTimeout(tunda[b.id]); tunda[b.id] = setTimeout(() => kirim(b.id, 'PATCH', { jumlah: b.jumlah }), 400); };
 
                 function hitung() {
                     // Stok terpakai per varian (dalam pcs) dari semua baris
@@ -173,10 +154,12 @@
                 document.querySelectorAll('.baris').forEach((li) => {
                     const b = baris.find((x) => x.id === Number(li.dataset.id));
                     const input = li.querySelector('.jumlah');
-                    li.querySelector('.kurang').addEventListener('click', () => { b.jumlah = Math.max(1, b.jumlah - 1); input.value = b.jumlah; hitung(); });
-                    li.querySelector('.tambah').addEventListener('click', () => { b.jumlah += 1; input.value = b.jumlah; hitung(); });
-                    input.addEventListener('change', () => { b.jumlah = Math.max(1, parseInt(input.value, 10) || 1); input.value = b.jumlah; hitung(); });
+                    li.querySelector('.kurang').addEventListener('click', () => { b.jumlah = Math.max(1, b.jumlah - 1); input.value = b.jumlah; hitung(); simpan(b); });
+                    li.querySelector('.tambah').addEventListener('click', () => { b.jumlah += 1; input.value = b.jumlah; hitung(); simpan(b); });
+                    input.addEventListener('change', () => { b.jumlah = Math.min(9999, Math.max(1, parseInt(input.value, 10) || 1)); input.value = b.jumlah; hitung(); simpan(b); });
                     li.querySelector('.hapus').addEventListener('click', () => {
+                        clearTimeout(tunda[b.id]);
+                        kirim(b.id, 'DELETE');
                         baris.splice(baris.indexOf(b), 1);
                         li.remove();
                         document.querySelectorAll('[data-badge-keranjang]').forEach((e) => { e.textContent = baris.length; e.hidden = !baris.length; });

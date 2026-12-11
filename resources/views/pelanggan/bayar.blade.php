@@ -2,29 +2,13 @@
 
 {{--
     Bayar / unggah bukti (H2, H3, H5) untuk pesanan QRIS / transfer berstatus menunggu_pembayaran.
-    Keadaan pembayaran (simulasi ?status=): menunggu (default) | menunggu_verifikasi | ditolak | kedaluwarsa.
+    Keadaan pembayaran ($keadaan dari controller): menunggu | menunggu_verifikasi | ditolak | kedaluwarsa.
     Pembayaran lunas / pesanan COD → backend redirect ke detail pesanan.
     Hanya pemilik pesanan yang boleh membuka (policy), ID di URL tidak boleh bisa ditebak-buka.
 --}}
 
 @php
-    $dummy = include resource_path('views/pelanggan/partials/data-dummy.php');
-    $pengaturan = $pengaturan ?? $dummy['pengaturan'];
-    $keadaan = in_array(request('status'), ['menunggu_verifikasi', 'ditolak', 'kedaluwarsa'], true) ? request('status') : 'menunggu';
-    // DUMMY: Penjualan milik pelanggan login + pembayaran + bukti_bayar terakhir
-    $pesanan = $pesanan ?? [
-        'id' => (int) request()->route('id'),
-        'no_faktur' => 'SH-20261209-0051',
-        'created_at' => '2026-12-09 13:20:00',
-        'batas_bayar' => '2026-12-09 15:20:00',
-        'total' => 121000,
-        'metode' => request('metode') === 'transfer' ? 'transfer' : 'qris',
-        'status_bayar' => $keadaan,
-        'alasan_tolak' => $keadaan === 'ditolak' ? 'Nominal di bukti Rp 120.000, kurang Rp 1.000. Mohon transfer kekurangannya lalu unggah dua bukti dalam satu gambar.' : null,
-        'url_bukti' => $keadaan === 'menunggu_verifikasi' ? '/images/dummy/banner-ongkir.svg' : null, // DUMMY: route file privat bertanda tangan
-        'url_qris' => null, // DUMMY: Storage::url(pengaturan qris) — gambar diunggah owner di Pengaturan
-    ];
-    $sekarang = $sekarang ?? '2026-12-09 14:05:00'; // DUMMY: now('Asia/Jakarta')
+    // Dari PesananController@bayar: $pengaturan, $keadaan, $pesanan (milik pelanggan login), $sekarang
     $sisaDetik = (int) max(0, \Illuminate\Support\Carbon::parse($sekarang)->diffInSeconds(\Illuminate\Support\Carbon::parse($pesanan['batas_bayar']), false));
     $rek = $pengaturan['rekening'];
     $rupiah = fn (int $n): string => 'Rp ' . number_format($n, 0, ',', '.');
@@ -127,8 +111,7 @@
                 </section>
 
                 {{-- Unggah bukti --}}
-                {{-- TODO backend: action="{{ route('pelanggan.bayar.store', $pesanan['id']) }}" (POST multipart) --}}
-                <form id="form-bukti" method="POST" action="#" enctype="multipart/form-data" class="bg-white rounded-md shadow-card p-4 flex flex-col gap-3">
+                <form id="form-bukti" method="POST" action="{{ route('pelanggan.bayar.store', $pesanan['id']) }}" enctype="multipart/form-data" class="bg-white rounded-md shadow-card p-4 flex flex-col gap-3">
                     @csrf
                     <h2 class="text-title-md text-primary-dark">{{ $keadaan === 'ditolak' ? 'Unggah Ulang Bukti Bayar' : 'Unggah Bukti Bayar' }}</h2>
                     <label for="bukti" class="group flex flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-outline px-4 py-6 text-center cursor-pointer hover:border-primary hover:bg-mint transition-colors duration-state-change">
@@ -199,12 +182,6 @@
                     }
                 });
                 $('form-bukti').addEventListener('submit', function (e) {
-                    if (this.getAttribute('action') === '#') {
-                        e.preventDefault();
-                        alert('Tampilan saja: unggah bukti dibuat di MODE BACKEND.');
-                        location.href = location.pathname + '?status=menunggu_verifikasi';
-                        return;
-                    }
                     $('kirim-bukti').disabled = true;
                 });
             }

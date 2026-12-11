@@ -7,131 +7,8 @@
 --}}
 
 @php
-    // DUMMY: nanti diganti dari controller
-    $hariIni = $hariIni ?? '2026-12-09';
-    $tarifPerKm = $tarifPerKm ?? 5000; // DUMMY: tabel pengaturan
-
-    // DUMMY: daftar pengantar. [Keputusan] sumbernya (pengantar tidak punya akun, CLAUDE.md).
-    $pengantar = $pengantar ?? ['Asep', 'Dadan'];
-
-    // DUMMY: Penjualan kanal online (+manual) dengan relasi pelanggan, detail, pembayaran, riwayatStatus
-    $semuaPesanan = $semuaPesanan ?? [
-        [
-            'id' => 1047, 'no_faktur' => 'SH-20261209-0047', 'created_at' => '2026-12-09 10:42:00', 'status' => 'baru',
-            'pelanggan_nama' => 'Rini Kartika', 'no_hp_penerima' => '0813-2222-1010', 'pengambilan' => 'antar',
-            'alamat_antar' => 'Jl. Otto Iskandardinata No. 12, Subang', 'jarak_km' => 2.4, 'catatan' => 'Titip di pos satpam kalau tidak ada orang',
-            'nama_pengantar' => null, 'subtotal' => 181000, 'ongkir' => 12000, 'potongan_poin' => 0, 'total' => 193000,
-            'pembayaran' => ['metode' => 'cod', 'status' => 'menunggu'],
-            'detail' => [
-                ['nama_barang' => 'Beras Pandan Wangi 5 kg', 'nama_satuan' => 'Karung', 'jumlah' => 1, 'subtotal' => 76000],
-                ['nama_barang' => 'Minyak Goreng 1000 ml', 'nama_satuan' => 'Pcs', 'jumlah' => 2, 'subtotal' => 37000],
-                ['nama_barang' => 'Gula Pasir 1 kg', 'nama_satuan' => 'Pcs', 'jumlah' => 2, 'subtotal' => 35000],
-                ['nama_barang' => 'Mi Instan Goreng 85 g', 'nama_satuan' => 'Renceng isi 10', 'jumlah' => 1, 'subtotal' => 33000],
-            ],
-            'riwayat_status' => [['ke_status' => 'baru', 'created_at' => '2026-12-09 10:42:00', 'oleh' => 'Sistem']],
-        ],
-        [
-            'id' => 1050, 'no_faktur' => 'SH-20261209-0050', 'created_at' => '2026-12-09 11:15:00', 'status' => 'baru',
-            'pelanggan_nama' => 'Siti Aminah', 'no_hp_penerima' => '0812-3456-7890', 'pengambilan' => 'antar',
-            'alamat_antar' => 'Perum Griya Pagaden Blok C-7, Subang', 'jarak_km' => 3.0, 'catatan' => null,
-            'nama_pengantar' => null, 'subtotal' => 52000, 'ongkir' => 15000, 'potongan_poin' => 8000, 'total' => 59000,
-            'pembayaran' => ['metode' => 'transfer', 'status' => 'lunas'],
-            'detail' => [
-                ['nama_barang' => 'Susu UHT Full Cream 1000 ml', 'nama_satuan' => 'Pcs', 'jumlah' => 2, 'subtotal' => 38000],
-                ['nama_barang' => 'Sabun Cuci Piring 750 ml', 'nama_satuan' => 'Pcs', 'jumlah' => 1, 'subtotal' => 14000],
-            ],
-            'riwayat_status' => [
-                ['ke_status' => 'menunggu_pembayaran', 'created_at' => '2026-12-09 10:58:00', 'oleh' => 'Sistem'],
-                ['ke_status' => 'baru', 'created_at' => '2026-12-09 11:15:00', 'oleh' => 'Kak Prasetya'],
-            ],
-        ],
-        [
-            'id' => 1049, 'no_faktur' => 'SH-20261209-0049', 'created_at' => '2026-12-09 11:05:00', 'status' => 'baru',
-            'pelanggan_nama' => 'Andi Saputra', 'no_hp_penerima' => '0857-1111-2020', 'pengambilan' => 'ambil',
-            'alamat_antar' => null, 'jarak_km' => null, 'catatan' => 'Ambil jam 4 sore',
-            'nama_pengantar' => null, 'subtotal' => 102000, 'ongkir' => 0, 'potongan_poin' => 0, 'total' => 102000,
-            'pembayaran' => ['metode' => 'qris', 'status' => 'lunas'],
-            'detail' => [
-                ['nama_barang' => 'Teh Botol Sosro 350 ml', 'nama_satuan' => 'Pcs', 'jumlah' => 6, 'subtotal' => 30000],
-                ['nama_barang' => 'Air Mineral 600 ml', 'nama_satuan' => 'Dus isi 24', 'jumlah' => 1, 'subtotal' => 72000],
-            ],
-            'riwayat_status' => [
-                ['ke_status' => 'menunggu_pembayaran', 'created_at' => '2026-12-09 10:51:00', 'oleh' => 'Sistem'],
-                ['ke_status' => 'baru', 'created_at' => '2026-12-09 11:05:00', 'oleh' => 'Kak Prasetya'],
-            ],
-        ],
-        [
-            'id' => 1046, 'no_faktur' => 'SH-20261209-0046', 'created_at' => '2026-12-09 09:50:00', 'status' => 'disiapkan',
-            'pelanggan_nama' => 'Dedi Kurnia', 'no_hp_penerima' => '0812-9090-1212', 'pengambilan' => 'antar',
-            'alamat_antar' => 'Jl. Arief Rahman Hakim No. 5, Subang', 'jarak_km' => 1.2, 'catatan' => null,
-            'nama_pengantar' => null, 'subtotal' => 106000, 'ongkir' => 6000, 'potongan_poin' => 0, 'total' => 112000,
-            'pembayaran' => ['metode' => 'cod', 'status' => 'menunggu'],
-            'detail' => [
-                ['nama_barang' => 'Gula Pasir 1 kg', 'nama_satuan' => 'Pcs', 'jumlah' => 5, 'subtotal' => 87500],
-                ['nama_barang' => 'Minyak Goreng 1000 ml', 'nama_satuan' => 'Pcs', 'jumlah' => 1, 'subtotal' => 18500],
-            ],
-            'riwayat_status' => [
-                ['ke_status' => 'baru', 'created_at' => '2026-12-09 09:50:00', 'oleh' => 'Sistem'],
-                ['ke_status' => 'disiapkan', 'created_at' => '2026-12-09 10:05:00', 'oleh' => 'Rina Nuraeni'],
-            ],
-        ],
-        [
-            'id' => 1045, 'no_faktur' => 'SH-20261209-0045', 'created_at' => '2026-12-09 09:31:00', 'status' => 'disiapkan',
-            'pelanggan_nama' => 'Yati Suryati', 'no_hp_penerima' => '0821-3030-4040', 'pengambilan' => 'ambil',
-            'alamat_antar' => null, 'jarak_km' => null, 'catatan' => null,
-            'nama_pengantar' => null, 'subtotal' => 35000, 'ongkir' => 0, 'potongan_poin' => 0, 'total' => 35000,
-            'pembayaran' => ['metode' => 'cod', 'status' => 'menunggu'],
-            'detail' => [
-                ['nama_barang' => 'Mi Instan Goreng 85 g', 'nama_satuan' => 'Pcs', 'jumlah' => 10, 'subtotal' => 35000],
-            ],
-            'riwayat_status' => [
-                ['ke_status' => 'baru', 'created_at' => '2026-12-09 09:31:00', 'oleh' => 'Sistem'],
-                ['ke_status' => 'disiapkan', 'created_at' => '2026-12-09 09:40:00', 'oleh' => 'Rina Nuraeni'],
-            ],
-        ],
-        [
-            'id' => 1043, 'no_faktur' => 'SH-20261209-0043', 'created_at' => '2026-12-09 08:40:00', 'status' => 'diantar',
-            'pelanggan_nama' => 'Euis Komariah', 'no_hp_penerima' => '0838-5555-0101', 'pengambilan' => 'antar',
-            'alamat_antar' => 'Kp. Cidahu RT 02/04, Pagaden, Subang', 'jarak_km' => 4.0, 'catatan' => 'Rumah cat hijau dekat masjid',
-            'nama_pengantar' => 'Asep', 'subtotal' => 152000, 'ongkir' => 20000, 'potongan_poin' => 0, 'total' => 172000,
-            'pembayaran' => ['metode' => 'cod', 'status' => 'menunggu'],
-            'detail' => [
-                ['nama_barang' => 'Beras Pandan Wangi 5 kg', 'nama_satuan' => 'Karung', 'jumlah' => 2, 'subtotal' => 152000],
-            ],
-            'riwayat_status' => [
-                ['ke_status' => 'baru', 'created_at' => '2026-12-09 08:40:00', 'oleh' => 'Sistem'],
-                ['ke_status' => 'disiapkan', 'created_at' => '2026-12-09 08:52:00', 'oleh' => 'Rina Nuraeni'],
-                ['ke_status' => 'diantar', 'created_at' => '2026-12-09 09:20:00', 'oleh' => 'Rina Nuraeni'],
-            ],
-        ],
-        [
-            'id' => 1048, 'no_faktur' => 'SH-20261209-0048', 'created_at' => '2026-12-09 10:55:00', 'status' => 'menunggu_pembayaran',
-            'pelanggan_nama' => 'Rudi Hartono', 'no_hp_penerima' => '0857-2211-9087', 'pengambilan' => 'ambil',
-            'alamat_antar' => null, 'jarak_km' => null, 'catatan' => null,
-            'nama_pengantar' => null, 'subtotal' => 35000, 'ongkir' => 0, 'potongan_poin' => 0, 'total' => 35000,
-            'pembayaran' => ['metode' => 'transfer', 'status' => 'menunggu_verifikasi'],
-            'detail' => [
-                ['nama_barang' => 'Gula Pasir 1 kg', 'nama_satuan' => 'Pcs', 'jumlah' => 2, 'subtotal' => 35000],
-            ],
-            'riwayat_status' => [['ke_status' => 'menunggu_pembayaran', 'created_at' => '2026-12-09 10:55:00', 'oleh' => 'Sistem']],
-        ],
-        [
-            'id' => 1042, 'no_faktur' => 'SH-20261209-0042', 'created_at' => '2026-12-09 07:55:00', 'status' => 'selesai',
-            'pelanggan_nama' => 'Dewi Kartika', 'no_hp_penerima' => '0813-2222-1010', 'pengambilan' => 'antar',
-            'alamat_antar' => 'Jl. Pramuka No. 3, Subang', 'jarak_km' => 2.0, 'catatan' => null,
-            'nama_pengantar' => 'Dadan', 'subtotal' => 37000, 'ongkir' => 10000, 'potongan_poin' => 0, 'total' => 47000,
-            'pembayaran' => ['metode' => 'cod', 'status' => 'lunas'],
-            'detail' => [
-                ['nama_barang' => 'Minyak Goreng 1000 ml', 'nama_satuan' => 'Pcs', 'jumlah' => 2, 'subtotal' => 37000],
-            ],
-            'riwayat_status' => [
-                ['ke_status' => 'baru', 'created_at' => '2026-12-09 07:55:00', 'oleh' => 'Sistem'],
-                ['ke_status' => 'disiapkan', 'created_at' => '2026-12-09 08:01:00', 'oleh' => 'Rina Nuraeni'],
-                ['ke_status' => 'diantar', 'created_at' => '2026-12-09 08:20:00', 'oleh' => 'Rina Nuraeni'],
-                ['ke_status' => 'selesai', 'created_at' => '2026-12-09 08:48:00', 'oleh' => 'Rina Nuraeni'],
-            ],
-        ],
-    ];
+    // Dari PesananKasirController@index: $hariIni, $tarifPerKm, $pengantar (saran nama), $tabAktif, $hitungTab,
+    // $pesanan (tab aktif, sudah diurutkan), $dipilih (?detail=, null kalau bukan pesanan online), $bisaBatalLunas (owner)
 
     // ---------- Tab status ----------
     $tab = [
@@ -141,14 +18,6 @@
         'menunggu' => ['label' => 'Menunggu Bayar', 'status' => ['menunggu_pembayaran']],
         'selesai' => ['label' => 'Selesai Hari Ini', 'status' => ['selesai']],
     ];
-    $tabAktif = array_key_exists((string) request('tab'), $tab) ? request('tab') : 'baru';
-    $hitungTab = array_map(fn ($t) => count(array_filter($semuaPesanan, fn ($p) => in_array($p['status'], $t['status'], true))), $tab);
-    // DUMMY: penyaringan di view. Backend: where status in (...), urut created_at (baru: terlama dulu supaya FIFO)
-    $pesanan = array_values(array_filter($semuaPesanan, fn ($p) => in_array($p['status'], $tab[$tabAktif]['status'], true)));
-    usort($pesanan, fn ($a, $b) => strcmp($a['created_at'], $b['created_at']));
-
-    $idDetail = (int) request('detail');
-    $dipilih = collect($semuaPesanan)->firstWhere('id', $idDetail);
 
     // ---------- Label ----------
     $namaStatus = [
@@ -210,6 +79,12 @@
                     Muat ulang
                 </a>
             </header>
+
+            @if ($errors->any())
+                <p class="rounded-md bg-danger-container text-on-danger-container px-3 py-2 text-body-md" role="alert">{{ $errors->first() }}</p>
+            @elseif (session('status'))
+                <p class="rounded-md bg-mint text-primary-dark px-3 py-2 text-body-md" role="status">{{ session('status') }}</p>
+            @endif
 
             <nav aria-label="Status pesanan" class="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 lg:mx-0 lg:px-0 lg:flex-wrap">
                 @foreach ($tab as $k => $t)
@@ -392,8 +267,7 @@
                                         </span>
                                     </div>
                                     @if ($bisaUbahOngkir)
-                                        {{-- TODO backend: action="{{ route('kasir.pesanan.ongkir', $p['id']) }}" (PATCH) --}}
-                                        <form id="form-ongkir" method="POST" action="#" class="hidden flex-col gap-2 rounded-md border border-outline-variant p-3">
+                                        <form id="form-ongkir" method="POST" action="{{ route('kasir.pesanan.ongkir', $p['id']) }}" class="hidden flex-col gap-2 rounded-md border border-outline-variant p-3">
                                             @csrf
                                             @method('PATCH')
                                             <p class="text-body-sm text-on-surface-variant">Hitungan otomatis: {{ $jarak($p['jarak_km']) }} × {{ $rupiah($tarifPerKm) }} ≈ {{ $rupiah($ongkirOtomatis) }}.</p>
@@ -446,8 +320,8 @@
                 {{-- ================= Aksi status (menempel di bawah) ================= --}}
                 @if ($berjalan)
                     <footer class="fixed lg:static inset-x-0 bottom-16 lg:bottom-auto z-20 bg-white border-t border-outline-variant shadow-nav lg:shadow-none px-4 py-3 lg:px-6 flex flex-col gap-2">
-                        {{-- TODO backend: action="{{ route('kasir.pesanan.status', $p['id']) }}" (PATCH). Server cek transisi sah + catat riwayat_status --}}
-                        <form id="form-status" method="POST" action="#" class="flex flex-col sm:flex-row sm:items-center gap-2">
+                        {{-- Server memastikan ke_status = langkah sah berikutnya dari status sekarang (StatusPesanan) --}}
+                        <form id="form-status" method="POST" action="{{ route('kasir.pesanan.status', $p['id']) }}" class="flex flex-col sm:flex-row sm:items-center gap-2">
                             @csrf
                             @method('PATCH')
                             @switch($p['status'])
@@ -470,12 +344,13 @@
                                         <input type="hidden" name="ke_status" value="diantar">
                                         <label class="flex-1 flex items-center gap-2">
                                             <span class="text-label-md text-primary-dark shrink-0">Pengantar <span class="text-danger">*</span></span>
-                                            <select name="nama_pengantar" id="pilih-pengantar" required class="{{ $input }}">
-                                                <option value="">Pilih pengantar</option>
+                                            {{-- Pengantar tidak punya akun: isian bebas + saran nama yang pernah dipakai --}}
+                                            <input type="text" name="nama_pengantar" id="pilih-pengantar" list="daftar-pengantar" required maxlength="100" autocomplete="off" placeholder="Nama pengantar" class="{{ $input }}">
+                                            <datalist id="daftar-pengantar">
                                                 @foreach ($pengantar as $nama)
-                                                    <option value="{{ $nama }}">{{ $nama }}</option>
+                                                    <option value="{{ $nama }}"></option>
                                                 @endforeach
-                                            </select>
+                                            </datalist>
                                         </label>
                                         <button type="submit" class="tombol-maju inline-flex items-center justify-center gap-2 px-6 py-3 rounded bg-primary text-white text-label-lg hover:bg-primary-dark transition-colors duration-state-change">
                                             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">local_shipping</span>
@@ -507,13 +382,18 @@
                                     </button>
                             @endswitch
                         </form>
-                        <button type="button" id="tombol-batal" class="self-start text-label-md text-danger hover:underline">Batalkan pesanan</button>
+                        @php $sudahBayar = !$cod && in_array($p['pembayaran']['status'], ['lunas', 'menunggu_verifikasi'], true); @endphp
+                        @if (!$sudahBayar || $bisaBatalLunas)
+                            <button type="button" id="tombol-batal" class="self-start text-label-md text-danger hover:underline">Batalkan pesanan</button>
+                        @else
+                            <p class="text-body-sm text-on-surface-variant">Pembayaran sudah masuk / sedang dicek. Pembatalan hanya oleh owner.</p>
+                        @endif
                     </footer>
 
                     {{-- ================= Modal batalkan ================= --}}
+                    @if (!$sudahBayar || $bisaBatalLunas)
                     <div id="modal-batal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="judul-batal">
-                        {{-- TODO backend: action="{{ route('kasir.pesanan.batal', $p['id']) }}" (PATCH). Kembalikan stok (StokService) + poin (mutasi kembali) dalam satu transaksi --}}
-                        <form id="form-batal" method="POST" action="#" class="w-full sm:max-w-md bg-white rounded-t-lg sm:rounded-md p-5 shadow-header flex flex-col gap-4">
+                        <form id="form-batal" method="POST" action="{{ route('kasir.pesanan.batal', ['penjualan' => $p['id'], 'tab' => $tabAktif]) }}" class="w-full sm:max-w-md bg-white rounded-t-lg sm:rounded-md p-5 shadow-header flex flex-col gap-4">
                             @csrf
                             @method('PATCH')
                             <h2 id="judul-batal" class="font-display text-headline-md text-danger">Batalkan Pesanan?</h2>
@@ -531,6 +411,7 @@
                             </div>
                         </form>
                     </div>
+                    @endif
                 @endif
             @endif
         </section>
@@ -542,13 +423,20 @@
         document.addEventListener('DOMContentLoaded', function () {
             const $ = (id) => document.getElementById(id);
 
-            // ---------- Indikator pembaruan (DUMMY) ----------
-            // TODO backend (F7): polling JSON tiap ±15 detik; kalau ada pesanan baru → bunyi + perbarui badge/daftar.
+            // ---------- Pembaruan (F7, polling di layout kasir) ----------
             const mulai = Date.now();
+            let adaBaru = false;
             setInterval(() => {
+                if (adaBaru) return;
                 const d = Math.round((Date.now() - mulai) / 1000);
-                $('terakhir-diperbarui').textContent = d < 10 ? 'baru saja' : d + ' detik lalu';
-            }, 5000);
+                $('terakhir-diperbarui').textContent = d < 60 ? 'baru saja' : Math.round(d / 60) + ' menit lalu';
+            }, 15000);
+            document.addEventListener('pesanan-baru', () => {
+                // Tidak sedang membuka detail → muat ulang daftar; sedang membuka detail → cukup beri tahu
+                if (!@json((bool) $dipilih)) { location.reload(); return; }
+                adaBaru = true;
+                $('terakhir-diperbarui').textContent = 'ada pesanan baru, klik Muat ulang';
+            });
 
             // ---------- Centang daftar siap-siap ----------
             const cek = document.querySelectorAll('.cek-siap');
@@ -572,9 +460,6 @@
                         e.target.value = d ? Number(d).toLocaleString('id-ID') : '';
                     }
                 });
-                formOngkir.addEventListener('submit', (e) => {
-                    if (formOngkir.getAttribute('action') === '#') { e.preventDefault(); alert('Tampilan saja: ubah ongkir dibuat di MODE BACKEND.'); }
-                });
             }
 
             // ---------- Maju status ----------
@@ -584,11 +469,6 @@
                     const belumCentang = [...cek].some((c) => !c.checked && !c.disabled);
                     if (formStatus.querySelector('[name="ke_status"]')?.value === 'diantar' || formStatus.querySelector('[name="ke_status"]')?.value === 'siap_diambil') {
                         if (belumCentang && !confirm('Masih ada barang yang belum dicentang. Lanjutkan?')) { e.preventDefault(); return; }
-                    }
-                    if (formStatus.getAttribute('action') === '#') {
-                        e.preventDefault();
-                        alert('Tampilan saja: ubah status pesanan dibuat di MODE BACKEND.');
-                        return;
                     }
                     formStatus.querySelectorAll('.tombol-maju').forEach((b) => { b.disabled = true; }); // cegah klik ganda
                 });
@@ -604,7 +484,6 @@
                 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) tutup(); });
                 $('form-batal').addEventListener('submit', (e) => {
                     if ($('alasan-batal').value.trim().length < 10) { e.preventDefault(); $('alasan-batal').reportValidity(); return; }
-                    if ($('form-batal').getAttribute('action') === '#') { e.preventDefault(); alert('Tampilan saja: pembatalan pesanan dibuat di MODE BACKEND.'); }
                 });
             }
         });

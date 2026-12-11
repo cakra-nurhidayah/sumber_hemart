@@ -7,16 +7,8 @@
 --}}
 
 @php
-    $dummy = include resource_path('views/pelanggan/partials/data-dummy.php');
-    // DUMMY: nanti diganti dari controller
-    $banner = $banner ?? $dummy['banner'];                 // Banner::tayang()->get()
-    $kategori = $kategori ?? $dummy['kategori'];
-    $pengaturan = $pengaturan ?? $dummy['pengaturan'];
-    // Produk terlaris: SUM(penjualan_detail.jumlah_stok) 30 hari, gabungan kasir + online, limit 8
-    $terlaris = $terlaris ?? collect($dummy['produk'])->sortByDesc('terjual')->take(8)->values()->all();
-    // Pesanan berjalan milik pelanggan login (status selain selesai/dibatalkan), paling baru
-    $pesananBerjalan = $pesananBerjalan ?? (request()->boolean('tamu') ? null : ['id' => 1050, 'no_faktur' => 'SH-20261209-0050', 'status' => 'disiapkan', 'total' => 59000]);
-    $pelangganLogin = request()->boolean('tamu') ? null : $dummy['pelanggan'];
+    // Dari KatalogController@beranda: $banner, $kategori, $pengaturan, $terlaris (8, terjual 30 hari), $pesananBerjalan (null = tidak ada)
+    $pelangganLogin = auth()->user()?->isPelanggan() ? auth()->user() : null;
 
     $ikonKategori = collect($kategori)->pluck('ikon', 'id')->all();
     $namaStatus = ['menunggu_pembayaran' => 'Menunggu pembayaran', 'baru' => 'Pesanan diterima', 'disiapkan' => 'Sedang disiapkan', 'diantar' => 'Sedang diantar', 'siap_diambil' => 'Siap diambil di toko'];

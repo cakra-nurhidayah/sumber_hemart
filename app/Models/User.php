@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -52,5 +53,15 @@ class User extends Authenticatable
             'saldo_poin' => 'integer',
             'aktif' => 'boolean',
         ];
+    }
+
+    public function alamat(): HasMany
+    {
+        return $this->hasMany(Alamat::class, 'pengguna_id');
+    }
+
+    public function isPelanggan(): bool
+    {
+        return $this->peran === self::PERAN_PELANGGAN;
     }
 }

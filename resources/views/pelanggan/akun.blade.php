@@ -7,12 +7,7 @@
 --}}
 
 @php
-    $dummy = include resource_path('views/pelanggan/partials/data-dummy.php');
-    // DUMMY: nanti diganti dari controller
-    $pelanggan = $pelanggan ?? $dummy['pelanggan'];
-    $alamat = $alamat ?? $dummy['alamat'];   // auth()->user()->alamat()->orderByDesc('utama')->get()
-    $pengaturan = $pengaturan ?? $dummy['pengaturan'];
-    $maksAlamat = 5; // [Asumsi] batas jumlah alamat per pelanggan
+    // Dari AkunController@index: $pelanggan, $alamat (utama dulu), $pengaturan, $maksAlamat (5 [Asumsi])
 
     $inisial = collect(explode(' ', $pelanggan['nama']))->take(2)->map(fn ($k) => mb_substr($k, 0, 1))->implode('');
     $input = 'w-full rounded border border-outline bg-white px-3 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary';
@@ -22,6 +17,7 @@
         'alamat' => $alamat,
         'bukaTambah' => request()->boolean('tambah_alamat'),
         'kembaliCheckout' => request('kembali') === 'checkout',
+        'urlAlamat' => url('/akun/alamat'),
     ];
 @endphp
 
@@ -75,10 +71,16 @@
                                 <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1">
                                     <button type="button" class="ubah-alamat text-label-md text-primary hover:underline" data-id="{{ $a['id'] }}">Ubah</button>
                                     @unless ($a['utama'])
-                                        {{-- TODO backend: PATCH route('pelanggan.alamat.utama', id) --}}
-                                        <button type="button" class="aksi-dummy text-label-md text-primary hover:underline">Jadikan utama</button>
-                                        {{-- TODO backend: DELETE route('pelanggan.alamat.destroy', id) + konfirmasi --}}
-                                        <button type="button" class="hapus-alamat text-label-md text-danger hover:underline" data-label="{{ $a['label'] }}">Hapus</button>
+                                        <form method="POST" action="{{ route('pelanggan.alamat.utama', $a['id']) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="text-label-md text-primary hover:underline">Jadikan utama</button>
+                                        </form>
+                                        <form method="POST" action="{{ route('pelanggan.alamat.destroy', $a['id']) }}" class="form-hapus-alamat" data-label="{{ $a['label'] }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="text-label-md text-danger hover:underline">Hapus</button>
+                                        </form>
                                     @endunless
                                 </div>
                             </div>
@@ -94,8 +96,7 @@
                 <span class="inline-flex items-center gap-2"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">lock</span>Ubah Password</span>
                 <span class="material-symbols-outlined text-[22px] transition-transform duration-state-change group-open:rotate-180" aria-hidden="true">expand_more</span>
             </summary>
-            {{-- TODO backend: action="{{ route('pelanggan.password.update') }}" (PUT) — rule current_password --}}
-            <form method="POST" action="#" class="form-dummy px-4 pb-4 flex flex-col gap-3">
+            <form method="POST" action="{{ route('pelanggan.password.update') }}" class="px-4 pb-4 flex flex-col gap-3">
                 @csrf
                 @method('PUT')
                 <label class="flex flex-col gap-1">
@@ -116,8 +117,7 @@
         <p class="-mt-2 text-body-sm text-on-surface-variant">Nomor HP dipakai untuk masuk. Untuk menggantinya, hubungi toko.</p>
 
         {{-- ===== Keluar ===== --}}
-        {{-- TODO backend: action="{{ route('logout') }}" --}}
-        <form method="POST" action="#" class="form-dummy">
+        <form method="POST" action="{{ route('logout') }}">
             @csrf
             <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded border border-outline bg-white text-label-lg text-danger hover:bg-danger-container">
                 <span class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span> Keluar
@@ -127,8 +127,8 @@
 
     {{-- ================= Form alamat (sheet) ================= --}}
     <div id="modal-alamat" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="judul-form-alamat">
-        {{-- TODO backend: POST route('pelanggan.alamat.store') / PUT route('pelanggan.alamat.update', id) --}}
-        <form id="form-alamat" method="POST" action="#" class="w-full sm:max-w-lg bg-white rounded-t-lg sm:rounded-md max-h-[92dvh] overflow-y-auto p-5 shadow-header flex flex-col gap-4">
+        {{-- action diganti JS: store (tambah) atau update (ubah) --}}
+        <form id="form-alamat" method="POST" action="{{ route('pelanggan.alamat.store') }}" class="w-full sm:max-w-lg bg-white rounded-t-lg sm:rounded-md max-h-[92dvh] overflow-y-auto p-5 shadow-header flex flex-col gap-4">
             @csrf
             <input type="hidden" name="_method" id="metode-alamat" value="POST">
             <input type="hidden" name="lat" id="lat">
@@ -235,7 +235,7 @@
                     $('input-alamat').value = a.alamat_lengkap;
                     $('input-utama').checked = a.utama;
                 } else { $('input-alamat').value = ''; $('input-utama').checked = D.alamat.length === 0; }
-                $('form-alamat').dataset.id = a ? a.id : '';
+                $('form-alamat').action = a ? D.urlAlamat + '/' + a.id : D.urlAlamat;
                 modal.classList.remove('hidden');
                 document.body.classList.add('overflow-hidden');
                 const titik = a && a.lat !== null ? [a.lat, a.lng] : [D.toko.lat, D.toko.lng];
@@ -269,20 +269,11 @@
                 if (!$('lat').value) pesan = 'Tentukan pin lokasi di peta.';
                 $('pesan-alamat').textContent = pesan;
                 $('pesan-alamat').classList.toggle('hidden', !pesan);
-                if (pesan) { e.preventDefault(); return; }
-                if (this.getAttribute('action') === '#') {
-                    e.preventDefault();
-                    alert('Tampilan saja: simpan alamat dibuat di MODE BACKEND.' + (D.kembaliCheckout ? '\nSetelah backend jalan, kamu kembali ke checkout.' : ''));
-                    tutup();
-                }
+                if (pesan) { e.preventDefault(); }
             });
 
-            document.querySelectorAll('.hapus-alamat').forEach((b) => b.addEventListener('click', () => {
-                if (confirm('Hapus alamat "' + b.dataset.label + '"?')) window.tampilToast('Tampilan saja: hapus alamat dibuat di MODE BACKEND.');
-            }));
-            document.querySelectorAll('.aksi-dummy').forEach((b) => b.addEventListener('click', () => window.tampilToast('Tampilan saja: dibuat di MODE BACKEND.')));
-            document.querySelectorAll('.form-dummy').forEach((f) => f.addEventListener('submit', (e) => {
-                if (f.getAttribute('action') === '#') { e.preventDefault(); alert('Tampilan saja: dibuat di MODE BACKEND.'); }
+            document.querySelectorAll('.form-hapus-alamat').forEach((f) => f.addEventListener('submit', (e) => {
+                if (!confirm('Hapus alamat "' + f.dataset.label + '"?')) e.preventDefault();
             }));
 
             if (D.bukaTambah) buka(null);

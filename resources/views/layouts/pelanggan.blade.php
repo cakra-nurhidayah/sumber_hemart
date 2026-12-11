@@ -21,16 +21,12 @@
 --}}
 <body class="bg-mint text-on-surface font-body antialiased">
     @php
-        $dummyLayout = include resource_path('views/pelanggan/partials/data-dummy.php');
         $activeNav = trim($__env->yieldContent('active_nav', 'beranda'));
         $modeHeader = trim($__env->yieldContent('header', 'utama'));
         $judulSub = trim($__env->yieldContent('judul_sub', ''));
         $urlKembali = trim($__env->yieldContent('kembali', route('pelanggan.beranda')));
 
-        // DUMMY: View Composer untuk layouts.pelanggan → auth()->user() (null = tamu) dan jumlah baris keranjang
-        $pelangganLogin = $pelangganLogin ?? (request()->boolean('tamu') ? null : $dummyLayout['pelanggan']);
-        $jumlahKeranjang = $jumlahKeranjang ?? count($dummyLayout['keranjang']);
-        $toko = $dummyLayout['pengaturan'];
+        // $pelangganLogin (null = tamu), $jumlahKeranjang, $toko dari View Composer layouts.pelanggan (AppServiceProvider)
 
         $menu = [
             ['key' => 'beranda', 'label' => 'Beranda', 'icon' => 'home', 'href' => route('pelanggan.beranda')],
@@ -143,7 +139,11 @@
             </div>
             <div class="flex flex-col gap-1">
                 <p class="text-label-md text-primary-dark">Butuh bantuan?</p>
-                <a href="https://wa.me/62{{ ltrim(preg_replace('/\D/', '', $toko['wa_toko']), '0') }}" target="_blank" rel="noopener" class="text-primary hover:underline">WhatsApp {{ $toko['wa_toko'] }}</a>
+                @if ($toko['wa_toko'])
+                    <a href="https://wa.me/62{{ ltrim(preg_replace('/\D/', '', $toko['wa_toko']), '0') }}" target="_blank" rel="noopener" class="text-primary hover:underline">WhatsApp {{ $toko['wa_toko'] }}</a>
+                @else
+                    <p>Datang langsung ke toko.</p>
+                @endif
             </div>
         </div>
     </footer>
@@ -176,6 +176,10 @@
             clearTimeout(window.__toast);
             window.__toast = setTimeout(() => t.classList.add('hidden'), 2500);
         };
+        @php $pesanFlash = session('status') ?? $errors->first(); @endphp
+        @if ($pesanFlash)
+            document.addEventListener('DOMContentLoaded', () => window.tampilToast(@json($pesanFlash)));
+        @endif
     </script>
 
     @stack('scripts')
