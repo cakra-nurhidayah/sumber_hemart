@@ -16,12 +16,12 @@
 <body class="bg-mint text-on-surface font-body antialiased">
     @php
         $activeNav = trim($__env->yieldContent('active_nav', 'kasir'));
-        $pesananBaru = (int) trim($__env->yieldContent('pesanan_baru', '0'));
+        // $pesananBaru dan $namaKasir dari View Composer (AppServiceProvider), diteruskan halaman lewat @extends
+        $pesananBaru = (int) ($pesananBaru ?? trim($__env->yieldContent('pesanan_baru', '0')));
         $menuKasir = include resource_path('views/kasir/partials/menu-kasir.php');
 
-        // DUMMY: nanti dari auth()->user()
-        $namaKasir = $namaKasir ?? 'Rina Nuraeni';
-        $inisialKasir = collect(explode(' ', $namaKasir))->take(2)->map(fn ($k) => mb_substr($k, 0, 1))->implode('');
+        $namaKasir = $namaKasir ?? (auth()->user()?->nama ?? 'Kasir');
+        $inisialKasir = collect(preg_split('/\s+/', trim($namaKasir)))->filter()->take(2)->map(fn ($k) => mb_strtoupper(mb_substr($k, 0, 1)))->implode('');
     @endphp
 
     <div class="min-h-dvh flex lg:pl-20">
@@ -63,8 +63,7 @@
 
             <div class="flex flex-col items-center gap-2 px-2">
                 <span class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center text-label-md" title="{{ $namaKasir }} (Kasir)">{{ $inisialKasir }}</span>
-                {{-- TODO backend: action="{{ route('logout') }}" --}}
-                <form method="POST" action="#" class="form-keluar">
+                <form method="POST" action="{{ route('logout') }}" class="form-keluar">
                     @csrf
                     <button type="submit" class="flex flex-col items-center gap-0.5 rounded-md px-2 py-1.5 text-white/80 hover:bg-white/10 hover:text-white transition-colors duration-state-change">
                         <span class="material-symbols-outlined text-[22px]" aria-hidden="true">logout</span>

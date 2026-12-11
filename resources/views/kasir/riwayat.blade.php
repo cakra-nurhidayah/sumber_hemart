@@ -7,40 +7,12 @@
 --}}
 
 @php
-    // DUMMY: nanti diganti dari controller
-    $hariIni = $hariIni ?? '2026-12-09';
-    $namaKasir = $namaKasir ?? 'Rina Nuraeni';
-
-    // DUMMY: Penjualan hari ini (status selesai/dibatalkan) + detail + pembayaran + pelanggan + kasir
-    $transaksi = $transaksi ?? [
-        ['id' => 1053, 'no_faktur' => 'SH-20261209-0053', 'created_at' => '2026-12-09 14:32:10', 'kanal' => 'kasir', 'status' => 'selesai', 'kasir_nama' => 'Rina Nuraeni', 'pelanggan_nama' => 'Siti Aminah', 'metode' => 'tunai', 'subtotal' => 102500, 'ongkir' => 0, 'potongan_poin' => 8000, 'total' => 94500, 'alasan_batal' => null,
-            'detail' => [
-                ['nama_barang' => 'Minyak Goreng 1000 ml', 'nama_satuan' => 'Pcs', 'jumlah' => 2, 'subtotal' => 37000],
-                ['nama_barang' => 'Mi Instan Goreng 85 g', 'nama_satuan' => 'Renceng isi 10', 'jumlah' => 1, 'subtotal' => 33000],
-                ['nama_barang' => 'Gula Pasir 1 kg', 'nama_satuan' => 'Pcs', 'jumlah' => 1, 'subtotal' => 17500],
-                ['nama_barang' => 'Teh Botol Sosro 350 ml', 'nama_satuan' => 'Pcs', 'jumlah' => 3, 'subtotal' => 15000],
-            ]],
-        ['id' => 1052, 'no_faktur' => 'SH-20261209-0052', 'created_at' => '2026-12-09 13:58:00', 'kanal' => 'kasir', 'status' => 'selesai', 'kasir_nama' => 'Rina Nuraeni', 'pelanggan_nama' => null, 'metode' => 'qris', 'subtotal' => 76000, 'ongkir' => 0, 'potongan_poin' => 0, 'total' => 76000, 'alasan_batal' => null,
-            'detail' => [['nama_barang' => 'Beras Pandan Wangi 5 kg', 'nama_satuan' => 'Karung', 'jumlah' => 1, 'subtotal' => 76000]]],
-        ['id' => 1051, 'no_faktur' => 'SH-20261209-0051', 'created_at' => '2026-12-09 12:40:00', 'kanal' => 'kasir', 'status' => 'dibatalkan', 'kasir_nama' => 'Rina Nuraeni', 'pelanggan_nama' => null, 'metode' => 'tunai', 'subtotal' => 14000, 'ongkir' => 0, 'potongan_poin' => 0, 'total' => 14000, 'alasan_batal' => 'Salah input barang, diulang di SH-20261209-0052',
-            'detail' => [['nama_barang' => 'Sabun Cuci Piring 750 ml', 'nama_satuan' => 'Pcs', 'jumlah' => 1, 'subtotal' => 14000]]],
-        ['id' => 1044, 'no_faktur' => 'SH-20261209-0044', 'created_at' => '2026-12-09 09:12:00', 'kanal' => 'kasir', 'status' => 'selesai', 'kasir_nama' => 'Rina Nuraeni', 'pelanggan_nama' => null, 'metode' => 'transfer', 'subtotal' => 216000, 'ongkir' => 0, 'potongan_poin' => 0, 'total' => 216000, 'alasan_batal' => null,
-            'detail' => [['nama_barang' => 'Minyak Goreng 1000 ml', 'nama_satuan' => 'Dus isi 12', 'jumlah' => 1, 'subtotal' => 216000]]],
-        ['id' => 1042, 'no_faktur' => 'SH-20261209-0042', 'created_at' => '2026-12-09 08:48:00', 'kanal' => 'online', 'status' => 'selesai', 'kasir_nama' => 'Rina Nuraeni', 'pelanggan_nama' => 'Dewi Kartika', 'metode' => 'cod', 'subtotal' => 37000, 'ongkir' => 10000, 'potongan_poin' => 0, 'total' => 47000, 'alasan_batal' => null,
-            'detail' => [['nama_barang' => 'Minyak Goreng 1000 ml', 'nama_satuan' => 'Pcs', 'jumlah' => 2, 'subtotal' => 37000]]],
-        ['id' => 1040, 'no_faktur' => 'SH-20261209-0040', 'created_at' => '2026-12-09 07:35:00', 'kanal' => 'kasir', 'status' => 'selesai', 'kasir_nama' => 'Rina Nuraeni', 'pelanggan_nama' => null, 'metode' => 'tunai', 'subtotal' => 52500, 'ongkir' => 0, 'potongan_poin' => 0, 'total' => 52500, 'alasan_batal' => null,
-            'detail' => [
-                ['nama_barang' => 'Gula Pasir 1 kg', 'nama_satuan' => 'Pcs', 'jumlah' => 2, 'subtotal' => 35000],
-                ['nama_barang' => 'Mi Instan Goreng 85 g', 'nama_satuan' => 'Pcs', 'jumlah' => 5, 'subtotal' => 17500],
-            ]],
-    ];
-
-    // DUMMY: mutasi_poin jenis 'tarik' hari ini (uang tunai keluar dari laci)
-    $tunaiTukarPoin = $tunaiTukarPoin ?? 16000;
+    // Dari RiwayatController: $hariIni, $transaksi (selesai hari ini, + yang dibatalkan owner), $tunaiTukarPoin.
+    // $namaKasir dari View Composer.
 
     // ---------- Filter (?kanal=) ----------
     $kanalFilter = in_array(request('kanal'), ['kasir', 'online'], true) ? request('kanal') : '';
-    // DUMMY: penyaringan di view. Backend: whereDate(created_at, today()), whereIn(status, [selesai, dibatalkan]), filter kanal
+    // Filter kanal di view: data satu hari kecil, ringkasan tetap dihitung dari semua kanal
     $daftar = array_values(array_filter($transaksi, fn ($t) => $kanalFilter === '' || $t['kanal'] === $kanalFilter || ($kanalFilter === 'online' && $t['kanal'] === 'manual')));
 
     // ---------- Ringkasan (hanya transaksi selesai; yang dibatalkan tidak dihitung) ----------

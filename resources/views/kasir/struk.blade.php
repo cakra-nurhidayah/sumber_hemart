@@ -7,32 +7,9 @@
     [Asumsi] kertas 58 mm (merek printer belum diketahui, Hal terbuka #9). Ganti ke 80 mm cukup ubah $lebarKertas.
 --}}
 @php
-    // DUMMY: nanti diganti dari controller (Penjualan::with('detail', 'pembayaran', 'pelanggan', 'kasir')->findOrFail($id))
-    $toko = $toko ?? ['nama' => 'Sumber Hemart', 'alamat' => 'Jl. Otto Iskandardinata, Subang', 'no_hp' => '0812-2000-1234'];
-    $penjualan = $penjualan ?? [
-        'id' => (int) request()->route('id'),
-        'no_faktur' => 'SH-20261209-0053',
-        'kanal' => 'kasir',
-        'created_at' => '2026-12-09 14:32:10',
-        'kasir_nama' => 'Rina Nuraeni',
-        'pelanggan' => ['nama' => 'Siti Aminah', 'no_hp' => '0812-3456-7890', 'saldo_poin' => 16],
-        'detail' => [
-            ['nama_barang' => 'Minyak Goreng 1000 ml', 'nama_satuan' => 'Pcs', 'jumlah' => 2, 'harga' => 18500, 'subtotal' => 37000],
-            ['nama_barang' => 'Mi Instan Goreng 85 g', 'nama_satuan' => 'Renceng isi 10', 'jumlah' => 1, 'harga' => 33000, 'subtotal' => 33000],
-            ['nama_barang' => 'Gula Pasir 1 kg', 'nama_satuan' => 'Pcs', 'jumlah' => 1, 'harga' => 17500, 'subtotal' => 17500],
-            ['nama_barang' => 'Teh Botol Sosro 350 ml', 'nama_satuan' => 'Pcs', 'jumlah' => 3, 'harga' => 5000, 'subtotal' => 15000],
-        ],
-        'subtotal' => 102500,
-        'ongkir' => 0,
-        'potongan_poin' => 8000,
-        'poin_dipakai' => 8,
-        'total' => 94500,
-        'pembayaran' => ['metode' => 'tunai', 'jumlah' => 94500, 'uang_diterima' => 100000],
-        'status' => 'selesai',
-    ];
-
+    // Dari StrukController: $toko (nama, alamat, no_hp), $penjualan (snapshot detail + pembayaran), $digital.
     $lebarKertas = '58mm';
-    $digital = request()->boolean('digital'); // DUMMY: backend tentukan dari route publik bertanda tangan
+    $digital = $digital ?? false; // true hanya dari route publik bertanda tangan (struk.digital)
     $angka = fn (int $n): string => number_format($n, 0, ',', '.');
     $namaBulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     $waktu = \Illuminate\Support\Carbon::parse($penjualan['created_at']);
@@ -78,8 +55,12 @@
         <article class="kertas w-full max-w-sm bg-white rounded-md shadow-card px-5 py-6 font-mono text-[12px] leading-[1.45] text-on-surface">
             <header class="text-center flex flex-col gap-0.5 pb-2">
                 <h1 class="font-display text-[16px] font-bold tracking-wide">{{ strtoupper($toko['nama']) }}</h1>
-                <p>{{ $toko['alamat'] }}</p>
-                <p>WA {{ $toko['no_hp'] }}</p>
+                @if ($toko['alamat'])
+                    <p>{{ $toko['alamat'] }}</p>
+                @endif
+                @if ($toko['no_hp'])
+                    <p>WA {{ $toko['no_hp'] }}</p>
+                @endif
             </header>
 
             <div class="border-t border-dashed border-on-surface/60 py-2 flex flex-col">
@@ -120,7 +101,12 @@
             </div>
 
             @if ($penjualan['pelanggan'])
-                <p class="border-t border-dashed border-on-surface/60 pt-2 text-center">Sisa poin: {{ $penjualan['pelanggan']['saldo_poin'] }}<br>Tukar minyak jelantah jadi poin!</p>
+                <p class="border-t border-dashed border-on-surface/60 pt-2 text-center">
+                    @if ($penjualan['pelanggan']['saldo_poin'] !== null)
+                        Sisa poin: {{ $penjualan['pelanggan']['saldo_poin'] }}<br>
+                    @endif
+                    Tukar minyak jelantah jadi poin!
+                </p>
             @endif
 
             @if ($penjualan['status'] === 'dibatalkan')

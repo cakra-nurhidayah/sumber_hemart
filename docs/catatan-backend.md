@@ -8,7 +8,7 @@ Saat masuk MODE BACKEND, **baca bagian modul yang sedang dikerjakan saja**, tida
 - Isi file ini **saran**, bukan keputusan. Poin bertanda **[Keputusan]** harus diputuskan Cakra dulu.
 - Acuan tetap: `CLAUDE.md`, `docs/rincian-fungsi-v2.md`, migration di `database/migrations/` (skema v2).
 
-Terakhir diperbarui: 9 Desember 2026 (backend halaman owner selesai).
+Terakhir diperbarui: 11 Desember 2026 (backend Kelola Kategori + modul 3 Kasir).
 
 ## Indeks
 
@@ -25,16 +25,17 @@ Terakhir diperbarui: 9 Desember 2026 (backend halaman owner selesai).
 | [Beranda Owner](#7-beranda-owner) | `owner/dashboard` | `/owner` · `owner.dashboard` | 6. Laporan | **Backend selesai** |
 | [Laporan](#8-laporan) | `owner/laporan` | `/owner/laporan` · `owner.laporan` | 6. Laporan (+ minyak K4) | **Backend selesai** |
 | [Pengaturan Toko](#9-pengaturan-toko) | `owner/pengaturan` | `/owner/pengaturan` · `owner.pengaturan` | Pengaturan (M) + akun staf (A4) | **Backend selesai** |
+| [Kelola Kategori](#33-kelola-kategori) | `owner/kategori` | `/owner/kategori` · `owner.kategori` | 1. Produk (bagian B1) | **Backend selesai** |
 | [Supplier](#13-supplier) | `owner/supplier` | `/owner/supplier` · `owner.supplier` | 2. Stok (pemasok D5) | **Backend selesai** |
 | [Stok Keluar](#14-stok-keluar) | `owner/stok-keluar` | `/owner/stok-keluar` · `owner.stok-keluar` | 2. Stok (D7, D8) | **Backend selesai** |
 | [Banner Promosi](#15-banner-promosi) | `owner/banner` | `/owner/banner` · `owner.banner` | 7. Banner (N1, N2) | **Backend selesai** |
 | [Navigasi Owner](#10-navigasi-owner) | `layouts/owner`, `components/owner/sidebar`, `owner/partials/menu-owner.php` | semua halaman owner | Navigasi | **Backend selesai** |
-| [Layout Kasir](#16-layout-kasir) | `layouts/kasir`, `kasir/partials/menu-kasir.php` | semua halaman kasir | Navigasi + polling pesanan (F7) | Frontend selesai |
-| [Kasir POS](#17-kasir-pos) | `kasir/pos` | `/kasir` · `kasir.pos` | 3. Kasir (E1–E3, E7, J2) | Frontend selesai |
-| [Struk](#18-struk) | `kasir/struk` | `/kasir/struk/{id}` · `kasir.struk` | 3. Kasir (E4–E6) | Frontend selesai |
+| [Layout Kasir](#16-layout-kasir) | `layouts/kasir`, `kasir/partials/menu-kasir.php` | semua halaman kasir | Navigasi + polling pesanan (F7) | **Backend selesai** (polling F7 → modul 4) |
+| [Kasir POS](#17-kasir-pos) | `kasir/pos` | `/kasir` · `kasir.pos` | 3. Kasir (E1–E3, E7, J2) | **Backend selesai** |
+| [Struk](#18-struk) | `kasir/struk` | `/kasir/struk/{id}` · `kasir.struk` | 3. Kasir (E4–E6) | **Backend selesai** |
 | [Pesanan Online (kasir)](#19-pesanan-online-kasir) | `kasir/pesanan` | `/kasir/pesanan` · `kasir.pesanan` | 4. Pesanan online (G4, I1–I5) | Frontend selesai |
 | [Minyak & Poin](#20-minyak--poin) | `kasir/minyak-poin` | `/kasir/minyak-poin` · `kasir.minyak-poin` | 7. Minyak & poin (K2, J1, J2b) | Frontend selesai |
-| [Riwayat Hari Ini](#21-riwayat-hari-ini) | `kasir/riwayat` | `/kasir/riwayat` · `kasir.riwayat` | 3. Kasir (E9 sisi kasir, E6) | Frontend selesai |
+| [Riwayat Hari Ini](#21-riwayat-hari-ini) | `kasir/riwayat` | `/kasir/riwayat` · `kasir.riwayat` | 3. Kasir (E9 sisi kasir, E6) | **Backend selesai** |
 | [Layout Pelanggan](#22-layout-pelanggan) | `layouts/pelanggan`, `pelanggan/partials/*`, `components/pelanggan/kartu-produk` | semua halaman pelanggan | Navigasi + View Composer | Frontend selesai |
 | [Masuk & Daftar](#23-masuk--daftar) | `auth/masuk`, `auth/daftar`, `layouts/auth` | `/masuk` · `login`, `/daftar` · `register` | Auth (A1, A2) | Masuk + keluar selesai; daftar belum |
 | [Beranda](#24-beranda) | `pelanggan/beranda` | `/` · `pelanggan.beranda` | 4. Pesanan online (F1) + 7. Banner (N2) | Frontend selesai |
@@ -50,7 +51,7 @@ Terakhir diperbarui: 9 Desember 2026 (backend halaman owner selesai).
 Semua menu owner sudah punya halaman (tidak ada lagi label "Segera").
 Semua menu kasir juga sudah punya halaman.
 Semua halaman pelanggan (P1 + Tukar Minyak P2) dan Masuk/Daftar sudah punya tampilan.
-**Backend:** skema v2 diterapkan (lihat [0b](#0b-skema-v2-diterapkan-9-des-2026)). Semua halaman owner + masuk/keluar sudah memakai data nyata (9 Des, branch `backend-owner`). Modul berikutnya: 3. Kasir.
+**Backend:** skema v2 diterapkan (lihat [0b](#0b-skema-v2-diterapkan-9-des-2026)). Semua halaman owner + masuk/keluar sudah memakai data nyata (9 Des, branch `backend-owner`). Modul 3 Kasir (POS, struk, riwayat) selesai 11 Des. Modul berikutnya: 4. Pesanan online.
 
 ---
 
@@ -213,8 +214,9 @@ Juga masuk skema: `kategori.ikon`, `stok_keluar_detail.harga_beli`, `setoran_min
 ## 10. Navigasi Owner
 
 Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des 2026; konfirmasi ke owner masih menyusul.
-- **Laptop:** sidebar 11 menu: **Utama** (Beranda, Verifikasi, Transaksi), **Barang** (Produk, Supplier, Barang Masuk, Stok Keluar, Opname), **Lainnya** (Laporan, Banner, Pengaturan).
-- **HP & tablet:** nav bawah Beranda, Verifikasi, Produk, Laporan, Lainnya (sheet berisi 7 menu sisanya).
+- **Laptop:** sidebar 12 menu: **Utama** (Beranda, Verifikasi, Transaksi), **Barang** (Produk, Kategori, Supplier, Barang Masuk, Stok Keluar, Opname), **Lainnya** (Laporan, Banner, Pengaturan).
+- **HP & tablet:** nav bawah Beranda, Verifikasi, Produk, Laporan, Lainnya (sheet berisi 8 menu sisanya).
+- Menu Kategori ditambah 11 Des 2026 (bagian 33).
 
 **Backend selesai (9 Des 2026).** Badge Verifikasi diisi View Composer (`AppServiceProvider`, `pendingVerificationCount`). Nama & inisial user login di sidebar. Tombol Keluar di sidebar dan sheet Lainnya. Semua route owner di grup `auth` + `peran:owner`.
 
@@ -272,102 +274,41 @@ Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des
 
 ## 16. Layout Kasir
 
-Tidak ada layar Stitch (generate gagal 9 Des; prompt disimpan di `docs/prompt-stitch-kasir.md`). Dirakit dari tema owner.
-- `layouts/kasir.blade.php`: rail hijau tua `w-20` di lg+, bottom nav 4 menu di bawah lg. Section: `title`, `active_nav`, `pesanan_baru`, `content`; `@stack('styles')`/`@stack('scripts')`.
-- Menu dari `kasir/partials/menu-kasir.php` (pola sama dengan owner). Font + Vite dipindah ke `layouts/partials/aset-head.blade.php`, dipakai layout owner, kasir, dan struk.
+**Backend selesai (11 Des 2026).** Route `/kasir/*` di grup `auth` + `peran:kasir,owner` (owner boleh membuka kasir [Asumsi]); pelanggan 403, tamu → Masuk. View Composer `kasir.*` (`AppServiceProvider`) mengisi `namaKasir` (user login) dan `pesananBaru` (penjualan online/manual berstatus `baru`). Tombol Keluar → `logout`.
 
-**Data dummy → sumber**
-| Variabel | Sumber |
-|---|---|
-| `$namaKasir`, inisial | `auth()->user()->nama` |
-| `@section('pesanan_baru')` (badge Pesanan) | jumlah `penjualan` kanal online/manual berstatus `baru` → **View Composer** untuk `layouts.kasir` (sama seperti `pending_verifications` owner) |
-
-**Backend**
-- Group route `/kasir` dengan middleware peran `kasir,owner` **[Keputusan]** (owner boleh buka kasir atau tidak). Pelanggan wajib ditolak.
-- Logout: form `.form-keluar` → `POST /logout` (sekarang `#`).
-- **F7 polling:** endpoint JSON ringan mis. `GET /kasir/pesanan/ringkas` → `{baru: 3, id_terbaru: 1050}`. JS di layout (TODO) memanggil tiap ±15 detik, memperbarui `[data-badge-pesanan]`, dan berbunyi kalau `id_terbaru` naik. Browser memblokir audio sebelum ada interaksi pengguna → bunyi baru jalan setelah kasir sekali klik halaman.
+**Sisa**
+- **F7 polling** (`GET /kasir/pesanan/ringkas` tiap ±15 detik + bunyi) dikerjakan di modul 4, bersama halaman Pesanan Online.
+- Tombol Keluar hanya ada di rail (lg+); di HP/tablet portrait belum ada. Tambahkan saat MODE FRONTEND berikutnya.
+- `/kasir/pesanan` dan `/kasir/minyak-poin` masih `Route::view` (modul 4 dan 7), tapi sudah di balik login.
 
 ---
 
 ## 17. Kasir POS
 
-Tidak ada layar Stitch; isi mengikuti `docs/prompt-stitch-kasir.md`. Fungsi E1 (scan/cari), E2 (keranjang + satuan), E3 (bayar tunai/QRIS/transfer), E7 (member walk-in), J2 (pakai poin).
-Kiri: cari/scan (`#cari-produk`, autofocus, F2) + chip kategori + grid produk. Kanan (md+) / layar penuh (mobile, tombol "Lihat Keranjang"): member, keranjang, ringkasan, Bayar (F9).
-Modal: Pilih Member (+ daftar member baru), Pembayaran, Transaksi Berhasil (Cetak Struk, Kirim WA, Transaksi Baru).
+**Backend selesai (11 Des 2026).** `Kasir\PosController` (index, store), `Kasir\VarianKasirController` (JSON `?q=` / `?ids=`), `Kasir\MemberController` (cari, store), `PenjualanKasirRequest`, `MemberRequest`, `PenjualanService::buatDariKasir()` + `nomorFaktur()`, `App\Support\VarianKasir` (format data varian untuk JS). Test: `tests/Feature/Kasir/PosTest.php`, `MemberTest.php`.
+- Grid awal: 30 varian terlaris 30 hari (dilengkapi varian terbaru); varian lain lewat endpoint cari (ketik ≥ 2 huruf, atau Enter untuk barcode/SKU). Keranjang dari sessionStorage dimuat ulang lewat `?ids=` supaya stok/harga terbaru.
+- Simpan: harga, subtotal, potongan, total dihitung server; satuan wajib milik varian dan aktif; stok lewat `StokService` (ditolak seluruhnya kalau kurang); snapshot nama+ukuran, satuan, isi, harga, harga modal; poin lewat `PoinService` (minimal tukar, ≤ saldo setelah dikunci, ≤ subtotal); pembayaran langsung `lunas`; `riwayat_status` null → selesai. Faktur `SH-YYYYMMDD-NNNN` (baris terakhir hari itu dikunci; bentrok unique diulang maks 3×).
+- Submit ganda: `TokenForm` (token sekali pakai, dilepas lagi kalau gagal). Error server tampil di atas kotak scan; keranjang tetap utuh.
+- Sukses → redirect + flash `transaksiBaru` (modal Transaksi Berhasil, tautan Cetak Struk, tautan WA berisi signed URL struk digital).
+- Member walk-in disimpan **tanpa password** (kolom `password` nullable khusus A5), peran `pelanggan`, no HP dinormalisasi ke `08…`.
 
-**Route**
-- `GET /kasir` → `KasirController@index` (`kasir.pos`).
-- `GET /kasir/varian/cari?q=` → JSON varian (pakai endpoint yang sama dengan Barang Masuk/Opname, lihat bagian 0). Scan barcode: cari exact di `barcode.kode` dulu (per satuan), lalu `varian.sku`, lalu nama.
-- `GET /kasir/member/cari?no_hp=` → JSON pelanggan (min. 4 digit, limit 5).
-- `POST /kasir/member` → daftar member walk-in (`nama`, `no_hp`), balas JSON pelanggan baru.
-- `POST /kasir/penjualan` → `kasir.penjualan.store`, balas redirect/JSON berisi `id`, `no_faktur`, kembalian.
-
-**Field yang dikirim (`#form-bayar`)**
-- `item[i][varian_id]`, `item[i][satuan_id]`, `item[i][jumlah]` (dibuat JS dari keranjang).
-- `pelanggan_id` (opsional), `potongan_poin` (jumlah **poin**, bukan rupiah — server yang menghitung rupiahnya).
-- `metode` = tunai|qris|transfer; `uang_diterima` (tunai, format titik ribuan → bersihkan di `prepareForValidation`).
-- **Jangan terima harga, subtotal, atau total dari klien.** Server hitung ulang dari `satuan.harga` saat itu.
-
-**Data dummy → sumber**
-| Variabel | Sumber |
-|---|---|
-| `$varianKasir` (id, nama, ukuran, sku, kategori_id, stok, stok_minimum, satuan[id, nama, isi, harga, utama, barcode]) | awal halaman: varian terlaris/terbaru (±30) saja; sisanya lewat endpoint cari. **Jangan kirim 2.000 varian ke Blade** |
-| `$kategori` | `Kategori::orderBy('nama')` (filter chip jalan di klien untuk produk yang sudah dimuat; kalau pakai endpoint, kirim `kategori_id`) |
-| `$memberCari` | endpoint cari member |
-| `$pengaturan` (nilai_poin_rupiah, minimal_tukar_poin) | tabel `pengaturan` |
-| `$rekening` (bank, no, atas nama), QRIS | tabel `pengaturan` + file QRIS dari halaman Pengaturan |
-| `$pesananBaru`, `$hariIni` | View Composer layout + `today()` |
-| faktur sukses `SH-20261209-0053` | hasil `store` |
-
-**Service `PenjualanService::buatDariKasir()` (satu `DB::transaction`)**
-1. `lockForUpdate` semua `varian` di keranjang (urutkan `id` naik supaya dua kasir tidak deadlock).
-2. Hitung `jumlah_stok = jumlah × satuan.isi`, gabungkan per varian (satu varian bisa muncul 2 baris: Pcs + Dus). Tolak kalau total > stok → pesan per barang.
-3. Kurangi stok lewat `StokService` (tulis `kartu_stok`, `ref_tipe = penjualan`).
-4. Snapshot di `penjualan_detail`: `nama_barang` (nama + ukuran), `nama_satuan`, `isi`, `jumlah_stok`, `harga`, `harga_modal`.
-5. Poin: `lockForUpdate` `pengguna` member; validasi `minimal_tukar_poin ≤ poin ≤ saldo` dan `poin × nilai_poin_rupiah ≤ subtotal`; kurangi saldo + `mutasi_poin` jenis `pakai`; isi `penjualan.potongan_poin` (rupiah).
-6. `pembayaran`: tunai → `uang_diterima ≥ total`, status `lunas`; QRIS/transfer → status `lunas` langsung oleh kasir **[Asumsi]** (Hal terbuka #8: kasir cek dana masuk di HP toko). `kanal = kasir`, `pengambilan = di_toko`, `status = selesai`, `kasir_id = auth()->id()`.
-7. `no_faktur` `SH-YYYYMMDD-NNNN`: buat di dalam transaksi + unique index; kalau bentrok, ulangi.
-
-**Validasi (FormRequest)**
-- `item` `required|array|min:1`; `item.*.varian_id` `exists:varian,id`; `item.*.satuan_id` harus milik varian itu (cek di service); `item.*.jumlah` `integer|min:1|max:9999`.
-- `metode` `in:tunai,qris,transfer` (bukan `saldo_minyak`, akan dihapus di v2). `uang_diterima` `required_if:metode,tunai|integer`.
-- Member baru: `nama` `required|max:100`, `no_hp` `required|regex:/^(\+62|0)8[0-9]{7,12}$/|unique:pengguna,no_hp` (normalisasi `+62` → `0` dulu).
-
-**Keamanan & edge case**
-- Kasir tidak bisa mengubah harga (UI hanya label + ikon gembok; server tetap abaikan harga dari klien).
-- Keranjang disimpan di `sessionStorage` (`sh-kasir-keranjang`) supaya tidak hilang saat refresh. Isinya bisa basi (harga/stok berubah) → server yang menentukan; kalau ditolak, tampilkan pesan dan biarkan kasir menyesuaikan.
-- Submit ganda: tombol Selesaikan dikunci JS; server pakai idempotency key (hidden input UUID per keranjang) **[Keputusan]** atau cukup redirect setelah POST.
-- Scan beruntun cepat: JS menahan stok per varian lintas baris, tapi stok bisa berubah karena pesanan online di detik yang sama → server tetap penentu.
-- Barcode tidak ketemu → pesan di bawah kotak cari, fokus tetap di input.
-- Kirim WA hanya kalau no HP member valid; isinya tautan struk **signed** (bagian 18), bukan ID mentah.
-- Pesanan manual WA (F8) **ditunda**; belum ada UI.
+**Sisa / [Keputusan]**
+- QRIS/transfer di kasir langsung lunas setelah kasir mencentang "dana sudah masuk" [Asumsi, Hal terbuka #8].
+- Uji "dua transaksi bersamaan" di PHPUnit berjalan berurutan; yang paralel sungguhan dijaga `lockForUpdate` di `StokService` / `PoinService` (belum diuji dengan request paralel).
+- Gambar QRIS belum ditampilkan di modal bayar (sekarang hanya teks "minta pelanggan memindai QRIS toko di meja kasir").
+- Member walk-in yang ingin belanja online perlu password → alur "minta password lewat WA ke owner" (A5) belum ada halamannya.
 
 ---
 
 ## 18. Struk
 
-Tidak ada layar Stitch. View `kasir/struk` berdiri sendiri (tanpa layout kasir), font mono, lebar kertas **58 mm** **[Asumsi]** (Hal terbuka #9; ganti ke 80 mm cukup ubah `$lebarKertas`). Fungsi E4 (cetak), E5 (struk digital WA), E6 (cetak ulang).
-- `?cetak=1` → dialog print terbuka otomatis (dipakai tombol Cetak Struk di modal sukses POS).
-- `?digital=1` hanya simulasi tampilan pelanggan (tanpa tombol Kembali). Backend **jangan** pakai query ini untuk menentukan mode.
+**Backend selesai (11 Des 2026).** `Kasir\StrukController`: `kasir()` di `GET /kasir/struk/{penjualan}` (staf, cetak & cetak ulang) dan `digital()` di `GET /struk/{penjualan}` (`struk.digital`, middleware `signed`, tautan `URL::temporarySignedRoute` berlaku **30 hari** [Asumsi]). Kertas 58 mm [Asumsi, Hal terbuka #9].
+- Isi dari snapshot `penjualan_detail`; cap DIBATALKAN kalau dibatalkan owner.
+- Sisa poin di struk = `saldo_akhir` mutasi `pakai` transaksi itu (cetak ulang tetap sama). Transaksi tanpa pemakaian poin tidak mencetak baris sisa poin.
+- Alamat & WA toko dari `pengaturan` (`alamat_toko`, `wa_toko`); baris disembunyikan kalau masih kosong (owner belum mengisi).
 
-**Route**
-- `GET /kasir/struk/{penjualan}` → staf saja (middleware peran). Cetak ulang dari Transaksi/Riwayat juga pakai ini.
-- `GET /struk/{penjualan}` → publik, **wajib** `->middleware('signed')`; tautan dibuat dengan `URL::temporarySignedRoute('struk.digital', now()->addDays(30), ...)` **[Keputusan]** masa berlaku. View sama, kirim `$digital = true`.
-
-**Data dummy → sumber**
-| Variabel | Sumber |
-|---|---|
-| `$toko` (nama, alamat, no_hp) | tabel `pengaturan` (alamat & WA toko masih dummy) |
-| `$penjualan` (no_faktur, created_at, kasir_nama, pelanggan, detail[], subtotal, ongkir, potongan_poin, total, status) | `Penjualan::with('detail', 'pembayaran', 'pelanggan', 'kasir')` |
-| `poin_dipakai` | `mutasi_poin` jenis `pakai` untuk penjualan ini |
-| `pelanggan.saldo_poin` | saldo **setelah** transaksi. Untuk cetak ulang lama, saldo hari ini berbeda → **[Keputusan]** tampilkan saldo saat ini atau sembunyikan saat cetak ulang |
-| `pembayaran` (metode, jumlah, uang_diterima) | tabel `pembayaran`; kembalian dihitung `uang_diterima − total` |
-
-**Keamanan & edge case**
-- Rute publik hanya lewat signed URL; ID berurutan tidak boleh bisa ditebak-buka. `<meta name="robots" content="noindex">` sudah ada.
-- Struk digital menampilkan nama member; jangan tampilkan no HP lengkap.
-- Transaksi dibatalkan owner → struk tetap bisa dibuka dengan cap **DIBATALKAN**.
-- Nama barang + ukuran dari snapshot `penjualan_detail.nama_barang`, bukan dari `varian` saat ini.
+**Sisa**
+- Isi `alamat_toko` dan `wa_toko` di Pengaturan sebelum demo, supaya kepala struk lengkap.
 
 ---
 
@@ -471,32 +412,11 @@ Potongan belanja pakai poin (J2a) **tidak** di sini, tetapi di Kasir POS (bagian
 
 ## 21. Riwayat Hari Ini
 
-Tidak ada layar Stitch: dirakit dari pola owner/transaksi. Fungsi E9 sisi kasir (lihat saja) dan E6 (cetak ulang struk).
-Kartu ringkasan → filter kanal `?kanal=kasir|online` + cari no faktur/member (di klien) → daftar `<details>` (rincian barang, alasan batal, Cetak Ulang Struk) → panel per metode bayar + perkiraan tunai di laci.
-Tidak ada tombol batalkan: pembatalan transaksi hanya owner (bagian 12).
+**Backend selesai (11 Des 2026).** `Kasir\RiwayatController`: transaksi yang **selesai hari ini** (`selesai_pada`, Asia/Jakarta) kasir + online, termasuk yang kemudian dibatalkan owner (dicoret, tidak dihitung). Pesanan online yang batal sebelum selesai tidak tampil. Semua kasir terlihat dengan nama kasirnya [Asumsi]. `tunaiTukarPoin` = SUM `mutasi_poin.nilai_rupiah` jenis `tarik` hari ini. Tidak ada route batalkan di sisi kasir.
 
-**Route**
-- `GET /kasir/riwayat` → `RiwayatKasirController@index` (query `kanal`). Tanpa parameter tanggal: selalu hari ini (Asia/Jakarta), supaya kasir tidak menelusuri hari lain.
-- Cetak ulang → `kasir.struk` (bagian 18).
-
-**Data dummy → sumber**
-| Variabel | Sumber |
-|---|---|
-| `$transaksi` (id, no_faktur, created_at, kanal, status, kasir_nama, pelanggan_nama, metode, subtotal, ongkir, potongan_poin, total, alasan_batal, detail[]) | `Penjualan::with('detail', 'pembayaran', 'pelanggan', 'kasir')->whereDate('created_at', today())->whereIn('status', ['selesai','dibatalkan'])`. Pesanan online yang masih berjalan tidak tampil (ada di Pesanan) |
-| `metode` | `pembayaran.metode`. **[Catatan]** satu penjualan boleh punya beberapa pembayaran di skema; UI menganggap satu |
-| `$tunaiTukarPoin` | `SUM` rupiah `mutasi_poin` jenis `tarik` hari ini (butuh kolom rupiah, lihat bagian 20) |
-| `$perMetode`, `$ringkasan`, `$perkiraanLaci` | agregasi dari transaksi **selesai** saja |
-
-**[Keputusan]**
-- Kasir melihat semua transaksi hari ini (semua kasir, ditampilkan nama kasirnya) atau hanya miliknya? Sekarang: semua. Kalau ada 2 kasir bergantian shift, filter "hanya saya" berguna.
-- "Perkiraan tunai di laci" = tunai kasir + COD selesai − tukar poin tunai, **tanpa modal awal**. Perlu fitur buka/tutup laci (modal awal, setoran ke owner)? Itu di luar rincian fungsi sekarang (cocok P3).
-- COD dihitung masuk laci dengan asumsi pengantar menyetor uang ke kasir.
-
-**Keamanan & edge case**
-- Hanya peran kasir/owner. Pembatalan tidak tersedia di route kasir sama sekali (bukan sekadar disembunyikan di UI).
-- Transaksi yang dibatalkan owner tetap tampil (dicoret + alasan) dan tidak dihitung di total.
-- Pencarian di klien cukup karena data satu hari kecil; kalau satu hari > ±300 transaksi, pindah ke query + paginasi.
-
+**Sisa / [Keputusan]**
+- Filter "hanya transaksi saya" untuk shift bergantian (belum dibuat).
+- Perkiraan laci tanpa modal awal; buka/tutup laci di luar rincian fungsi (P3).
 
 ---
 
@@ -732,3 +652,18 @@ Saldo poin + nomor HP untuk disebut ke kasir → tarif (Rp/kg, poin per kg, mini
 **Edge case**
 - Saldo yang tampil = `pengguna.saldo_poin`; harus sama dengan `saldo_akhir` mutasi terakhir (cek di test).
 - Alasan tolak tampil apa adanya ke pelanggan (lihat bagian 20).
+
+---
+
+## 33. Kelola Kategori
+
+**Backend selesai (11 Des 2026).** `KategoriController` (index, store, update, destroy) + `KategoriRequest`: nama di-trim, `slug = Str::slug(nama)` harus unik (abaikan diri sendiri saat edit; nama yang hanya simbol ditolak), `ikon` hanya dari `KategoriRequest::OPSI_IKON`. Hapus ditolak kalau kategori masih punya produk. Bentrok index unique saat dua simpan bersamaan ditangkap jadi pesan biasa. Test: `tests/Feature/Owner/KategoriTest.php`.
+Tidak ada layar Stitch (dirakit dari pola Supplier). Menu "Kategori" di grup Barang (bagian 10).
+
+**Sisa / [Keputusan]**
+- Hapus kategori yang masih punya produk sekarang **ditolak** [Asumsi aman]. Kalau mau dipindah massal ke kategori lain, itu fitur baru.
+- Ganti nama → slug ikut berubah. CSV lama yang memakai nama lama akan membuat kategori baru saat impor (peringatan sudah tampil di form edit).
+- `opname.kategori_id` juga `nullOnDelete`: menghapus kategori kosong mengosongkan label kategori di riwayat opname-nya.
+- Urutan tampil di beranda pelanggan masih urut nama (kolom `urutan` = perubahan skema, belum diputuskan).
+- Link cepat "+ Kategori baru" di form Tambah/Edit Produk belum dibuat (bisa pakai `?tambah=1`).
+- DB `sumber_hemart_v2` per 11 Des belum berisi kategori: jalankan `php artisan db:seed --class=KategoriSeeder` (aman diulang).

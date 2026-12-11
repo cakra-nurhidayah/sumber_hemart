@@ -7,67 +7,9 @@
 --}}
 
 @php
-    // DUMMY: nanti diganti dari controller
-    $pesananBaru = $pesananBaru ?? 3;
-    $namaKasir = $namaKasir ?? 'Rina Nuraeni';
-    $hariIni = $hariIni ?? '2026-12-09';
-
-    // DUMMY: tabel pengaturan
-    $pengaturan = $pengaturan ?? ['nilai_poin_rupiah' => 1000, 'minimal_tukar_poin' => 8];
-
-    // DUMMY: Kategori::orderBy('nama')
-    $kategori = $kategori ?? [
-        ['id' => 1, 'nama' => 'Sembako'],
-        ['id' => 2, 'nama' => 'Minuman'],
-        ['id' => 3, 'nama' => 'Makanan'],
-        ['id' => 4, 'nama' => 'Kebutuhan Rumah'],
-    ];
-
-    // DUMMY: varian aktif + produk + satuan aktif + barcode. Backend: endpoint JSON pencarian (±2.000 produk),
-    // grid "produk cepat" cukup produk terlaris/favorit (mis. 24 item). Harga & stok selalu dari server.
-    $varianKasir = $varianKasir ?? [
-        ['id' => 2, 'nama' => 'Minyak Goreng', 'ukuran' => '1000 ml', 'sku' => 'SH-SMB-0012', 'kategori_id' => 1, 'stok' => 6, 'stok_minimum' => 10, 'satuan' => [
-            ['id' => 21, 'nama' => 'Pcs', 'isi' => 1, 'harga' => 18500, 'utama' => true, 'barcode' => '8992753101201'],
-            ['id' => 22, 'nama' => 'Dus isi 12', 'isi' => 12, 'harga' => 216000, 'utama' => false, 'barcode' => '8992753101218'],
-        ]],
-        ['id' => 3, 'nama' => 'Beras Pandan Wangi', 'ukuran' => '5 kg', 'sku' => 'SH-SMB-0001', 'kategori_id' => 1, 'stok' => 28, 'stok_minimum' => 5, 'satuan' => [
-            ['id' => 31, 'nama' => 'Karung', 'isi' => 1, 'harga' => 76000, 'utama' => true, 'barcode' => '8991002100015'],
-        ]],
-        ['id' => 7, 'nama' => 'Gula Pasir', 'ukuran' => '1 kg', 'sku' => 'SH-SMB-0005', 'kategori_id' => 1, 'stok' => 42, 'stok_minimum' => 10, 'satuan' => [
-            ['id' => 71, 'nama' => 'Pcs', 'isi' => 1, 'harga' => 17500, 'utama' => true, 'barcode' => '8991906101012'],
-        ]],
-        ['id' => 5, 'nama' => 'Mi Instan Goreng', 'ukuran' => '85 g', 'sku' => 'SH-MKN-0215', 'kategori_id' => 3, 'stok' => 120, 'stok_minimum' => 40, 'satuan' => [
-            ['id' => 51, 'nama' => 'Pcs', 'isi' => 1, 'harga' => 3500, 'utama' => true, 'barcode' => '8992388101015'],
-            ['id' => 52, 'nama' => 'Renceng isi 10', 'isi' => 10, 'harga' => 33000, 'utama' => false, 'barcode' => '8992388101022'],
-            ['id' => 53, 'nama' => 'Dus isi 40', 'isi' => 40, 'harga' => 128000, 'utama' => false, 'barcode' => '8992388101039'],
-        ]],
-        ['id' => 6, 'nama' => 'Teh Botol Sosro', 'ukuran' => '350 ml', 'sku' => 'SH-MIN-0041', 'kategori_id' => 2, 'stok' => 5, 'stok_minimum' => 12, 'satuan' => [
-            ['id' => 61, 'nama' => 'Pcs', 'isi' => 1, 'harga' => 5000, 'utama' => true, 'barcode' => '8996001300114'],
-        ]],
-        ['id' => 4, 'nama' => 'Kopi Bubuk Kapal Api', 'ukuran' => '165 g', 'sku' => 'SH-MIN-0088', 'kategori_id' => 2, 'stok' => 0, 'stok_minimum' => 6, 'satuan' => [
-            ['id' => 41, 'nama' => 'Pcs', 'isi' => 1, 'harga' => 15500, 'utama' => true, 'barcode' => '8991002101111'],
-        ]],
-        ['id' => 9, 'nama' => 'Susu UHT Full Cream', 'ukuran' => '1000 ml', 'sku' => 'SH-MIN-0062', 'kategori_id' => 2, 'stok' => 7, 'stok_minimum' => 6, 'satuan' => [
-            ['id' => 91, 'nama' => 'Pcs', 'isi' => 1, 'harga' => 19000, 'utama' => true, 'barcode' => '8998009010200'],
-        ]],
-        ['id' => 10, 'nama' => 'Air Mineral', 'ukuran' => '600 ml', 'sku' => 'SH-MIN-0003', 'kategori_id' => 2, 'stok' => 48, 'stok_minimum' => 24, 'satuan' => [
-            ['id' => 101, 'nama' => 'Pcs', 'isi' => 1, 'harga' => 3500, 'utama' => true, 'barcode' => '8886008101053'],
-            ['id' => 102, 'nama' => 'Dus isi 24', 'isi' => 24, 'harga' => 72000, 'utama' => false, 'barcode' => '8886008101060'],
-        ]],
-        ['id' => 8, 'nama' => 'Sabun Cuci Piring', 'ukuran' => '750 ml', 'sku' => 'SH-RMH-0033', 'kategori_id' => 4, 'stok' => 18, 'stok_minimum' => 6, 'satuan' => [
-            ['id' => 81, 'nama' => 'Pcs', 'isi' => 1, 'harga' => 14000, 'utama' => true, 'barcode' => '8999999036423'],
-        ]],
-    ];
-
-    // DUMMY: pencarian member (pengguna peran pelanggan, aktif). Backend: GET JSON ?no_hp= (minimal 4 digit), maks 5 hasil.
-    $memberCari = $memberCari ?? [
-        ['id' => 21, 'nama' => 'Siti Aminah', 'no_hp' => '0812-3456-7890', 'saldo_poin' => 24],
-        ['id' => 34, 'nama' => 'Rudi Hartono', 'no_hp' => '0857-2211-9087', 'saldo_poin' => 5],
-        ['id' => 40, 'nama' => 'Dewi Kartika', 'no_hp' => '0813-2222-1010', 'saldo_poin' => 0],
-    ];
-
-    // DUMMY: rekening toko (pengaturan) untuk metode transfer
-    $rekening = $rekening ?? ['bank' => 'BRI', 'nomor' => '0123-01-000456-30-1', 'atas_nama' => 'Prasetya (Sumber Hemart)'];
+    // Dari PosController@index: $hariIni, $kategori, $varianKasir (grid awal ±30), $pengaturan, $rekening, $tokenForm.
+    // $namaKasir & $pesananBaru dari View Composer (AppServiceProvider). Member dicari lewat endpoint JSON.
+    $transaksiBaru = session('transaksiBaru');
 
     $namaBulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     $namaHari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -100,6 +42,18 @@
                     </a>
                 @endif
             </header>
+
+            @if ($errors->any())
+                <div role="alert" class="flex items-start gap-2 rounded-md bg-danger-container text-on-danger-container px-4 py-3 text-body-md">
+                    <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">error</span>
+                    <div class="flex flex-col gap-0.5 min-w-0">
+                        <span class="font-semibold">Transaksi belum tersimpan. Keranjang masih utuh, periksa lalu bayar lagi:</span>
+                        @foreach (array_unique($errors->all()) as $pesan)
+                            <span>{{ $pesan }}</span>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
 
             {{-- Scan / cari: selalu fokus supaya scanner USB (ketik kode + Enter) langsung masuk --}}
             <div class="relative">
@@ -295,8 +249,8 @@
                     <span class="inline-flex items-center gap-2"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">person_add</span>Daftarkan member baru</span>
                     <span class="material-symbols-outlined text-[20px] transition-transform duration-state-change group-open:rotate-180" aria-hidden="true">expand_more</span>
                 </summary>
-                {{-- TODO backend: POST route('kasir.member.store') → JSON member baru --}}
-                <form id="form-member-baru" method="POST" action="#" class="px-3 pb-3 flex flex-col gap-3" novalidate>
+                {{-- POST JSON → member baru (peran pelanggan, tanpa password) --}}
+                <form id="form-member-baru" method="POST" action="{{ route('kasir.member.store') }}" class="px-3 pb-3 flex flex-col gap-3" novalidate>
                     @csrf
                     <label class="flex flex-col gap-1">
                         <span class="text-label-md text-primary-dark">Nama <span class="text-danger">*</span></span>
@@ -315,9 +269,11 @@
 
     {{-- ================= Modal bayar ================= --}}
     <div id="modal-bayar" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="judul-modal-bayar">
-        {{-- TODO backend: action="{{ route('kasir.penjualan.store') }}". Simpan lewat service: DB::transaction, lockForUpdate varian (+ saldo poin), tolak jika stok kurang, snapshot harga --}}
-        <form id="form-bayar" method="POST" action="#" class="w-full sm:max-w-lg bg-white rounded-t-lg sm:rounded-md max-h-[92dvh] overflow-y-auto p-5 shadow-header flex flex-col gap-4">
+        {{-- PenjualanService::buatDariKasir(): DB::transaction, lock varian (+ saldo poin), tolak jika stok kurang, snapshot harga --}}
+        <form id="form-bayar" method="POST" action="{{ route('kasir.penjualan.store') }}" class="w-full sm:max-w-lg bg-white rounded-t-lg sm:rounded-md max-h-[92dvh] overflow-y-auto p-5 shadow-header flex flex-col gap-4">
             @csrf
+            {{-- Token sekali pakai: klik dua kali / kirim ulang tidak membuat transaksi kedua --}}
+            <input type="hidden" name="token_form" value="{{ $tokenForm }}">
             <div id="input-tersembunyi"></div>
 
             <div class="flex items-center justify-between gap-2">
@@ -410,8 +366,8 @@
                 <dt class="text-label-lg text-primary-dark">Kembalian</dt><dd id="sukses-kembalian" class="text-right font-display text-headline-md text-primary-dark tabular-nums"></dd>
             </dl>
             <div class="w-full grid grid-cols-2 gap-2">
-                {{-- DUMMY: id penjualan 1053. Backend: route('kasir.struk', $penjualan) + tautan WA pakai signed URL struk digital --}}
-                <a href="{{ route('kasir.struk', 1053) }}?cetak=1" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-1 px-3 py-2.5 rounded border border-primary text-label-lg text-primary hover:bg-cream transition-colors duration-state-change">
+                {{-- href diisi JS dari data transaksi (route kasir.struk); tautan WA memakai signed URL struk digital --}}
+                <a id="sukses-struk" href="#" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-1 px-3 py-2.5 rounded border border-primary text-label-lg text-primary hover:bg-cream transition-colors duration-state-change">
                     <span class="material-symbols-outlined text-[20px]" aria-hidden="true">print</span>
                     Cetak Struk
                 </a>
@@ -424,7 +380,6 @@
                 <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add_shopping_cart</span>
                 Transaksi Baru
             </button>
-            <p class="text-body-sm text-on-surface-variant">Tampilan saja: transaksi belum benar-benar disimpan.</p>
         </div>
     </div>
 
@@ -465,10 +420,13 @@
 @push('scripts')
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            // DUMMY: data dari Blade. Backend: pencarian lewat endpoint JSON; stok final dicek server saat simpan.
+            // Grid awal dari server; varian lain ditambahkan dari endpoint cari. Stok & harga final tetap dicek server saat simpan.
             const VARIAN = @json($varianKasir);
-            const MEMBER = @json($memberCari);
             const ATURAN = @json($pengaturan);
+            const TRANSAKSI_BARU = @json($transaksiBaru);
+            const URL_CARI_VARIAN = @json(route('kasir.varian.cari'));
+            const URL_CARI_MEMBER = @json(route('kasir.member.cari'));
+            const CSRF = document.querySelector('#form-bayar input[name="_token"]').value;
             const KUNCI_SIMPAN = 'sh-kasir-keranjang';
 
             const $ = (id) => document.getElementById(id);
@@ -477,6 +435,48 @@
             const cariVarian = (id) => VARIAN.find((v) => v.id === id);
             const cariSatuan = (v, sid) => v.satuan.find((s) => s.id === sid);
             const satuanUtama = (v) => v.satuan.find((s) => s.utama) || v.satuan[0];
+            const punyaBarcode = (s, kode) => (s.barcodes || [s.barcode]).includes(kode);
+            const ambilJson = (url) => fetch(url, { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : []));
+
+            // Varian dari server ditambahkan ke VARIAN (data lama diganti yang terbaru) dan ke grid kalau belum ada kartunya
+            function gabungVarian(daftar) {
+                daftar.forEach((v) => {
+                    const i = VARIAN.findIndex((x) => x.id === v.id);
+                    if (i >= 0) VARIAN[i] = v; else VARIAN.push(v);
+                    if (!document.querySelector('.tombol-produk[data-varian="' + v.id + '"]')) $('grid-produk').appendChild(buatKartu(v));
+                });
+            }
+
+            // Kartu grid untuk varian hasil cari (markup sama dengan kartu Blade di atas)
+            function buatKartu(v) {
+                const u = satuanUtama(v);
+                const lain = v.satuan.filter((s) => s.id !== u.id);
+                const habis = v.stok <= 0;
+                const menipis = !habis && v.stok <= v.stok_minimum;
+                const li = document.createElement('li');
+                li.className = 'kartu-produk';
+                li.dataset.kategori = v.kategori_id ?? '';
+                li.dataset.cari = (v.nama + ' ' + v.ukuran + ' ' + v.sku).toLowerCase();
+                li.innerHTML = '<button type="button" class="tombol-produk w-full h-full text-left bg-white rounded-md shadow-card p-3 flex flex-col gap-1.5 border-2 border-transparent transition-colors duration-state-change hover:border-primary focus-visible:outline-none focus-visible:border-primary disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-transparent">'
+                    + '<span class="flex items-start justify-between gap-2"><span class="text-label-lg text-on-surface leading-snug"><span class="k-nama"></span> <span class="k-ukuran text-primary-dark"></span></span></span>'
+                    + '<span class="k-sku font-mono text-mono-sm text-on-surface-variant"></span>'
+                    + '<span class="mt-auto flex flex-col gap-0.5"><span class="text-title-md text-primary-dark tabular-nums"><span class="k-harga"></span> <span class="k-satuan text-body-sm text-on-surface-variant font-normal"></span></span><span class="k-lain text-body-sm text-on-surface-variant truncate"></span></span>'
+                    + '<span class="flex"><span class="k-stok inline-flex items-center justify-center rounded-full font-semibold tabular-nums whitespace-nowrap shrink-0 px-2 py-0.5 text-label-sm"></span></span></button>';
+                const b = li.firstElementChild;
+                b.dataset.varian = v.id;
+                b.disabled = habis;
+                b.querySelector('.k-nama').textContent = v.nama;
+                b.querySelector('.k-ukuran').textContent = v.ukuran;
+                b.querySelector('.k-sku').textContent = v.sku;
+                b.querySelector('.k-harga').textContent = rupiah(u.harga);
+                b.querySelector('.k-satuan').textContent = '/ ' + u.nama;
+                if (lain.length) b.querySelector('.k-lain').textContent = '+ ' + lain[0].nama + ' ' + rupiah(lain[0].harga) + (lain.length > 1 ? ' …' : '');
+                else b.querySelector('.k-lain').remove();
+                const st = b.querySelector('.k-stok');
+                st.textContent = habis ? 'Habis' : 'Stok ' + v.stok;
+                st.classList.add(...(habis ? ['bg-danger', 'text-white'] : menipis ? ['bg-accent', 'text-on-accent'] : ['bg-mint', 'text-primary-dark']));
+                return li;
+            }
 
             // ---------- State ----------
             let keranjang = [];   // [{varian_id, satuan_id, jumlah}]
@@ -515,7 +515,7 @@
                 let tampil = 0;
                 document.querySelectorAll('.kartu-produk').forEach((k) => {
                     const v = cariVarian(Number(k.querySelector('.tombol-produk').dataset.varian));
-                    const cocokTeks = !q || k.dataset.cari.includes(q) || v.satuan.some((s) => s.barcode === q);
+                    const cocokTeks = !q || k.dataset.cari.includes(q) || v.satuan.some((s) => punyaBarcode(s, q));
                     const cocokKat = !kategoriAktif || k.dataset.kategori === kategoriAktif;
                     k.hidden = !(cocokTeks && cocokKat);
                     if (!k.hidden) tampil++;
@@ -528,20 +528,46 @@
                 cariPesan.classList.toggle('hidden', !teks);
             }
 
-            cari.addEventListener('input', function () { tampilPesanCari(''); saringGrid(); });
+            // Ketik ≥ 2 huruf → cari juga ke server (produk yang belum ada di grid awal), jeda 300 ms
+            let timerCari = null;
+            cari.addEventListener('input', function () {
+                tampilPesanCari('');
+                saringGrid();
+                clearTimeout(timerCari);
+                const q = cari.value.trim();
+                if (q.length < 2) return;
+                timerCari = setTimeout(async () => {
+                    const hasil = await ambilJson(URL_CARI_VARIAN + '?q=' + encodeURIComponent(q));
+                    if (cari.value.trim() !== q) return; // sudah diketik ulang
+                    gabungVarian(hasil);
+                    saringGrid();
+                }, 300);
+            });
 
             // Scanner USB: kode lalu Enter. Barcode cocok → satuan sesuai barcode itu (eceran/renceng beda kode, C1).
-            cari.addEventListener('keydown', function (e) {
+            function cocokPersis(q) {
+                for (const v of VARIAN) {
+                    const s = v.satuan.find((x) => punyaBarcode(x, q));
+                    if (s) return [v, s];
+                }
+                const sku = VARIAN.find((v) => v.sku.toLowerCase() === q.toLowerCase());
+                return sku ? [sku, satuanUtama(sku)] : null;
+            }
+
+            cari.addEventListener('keydown', async function (e) {
                 if (e.key !== 'Enter') return;
                 e.preventDefault();
                 const q = cari.value.trim();
                 if (!q) return;
-                for (const v of VARIAN) {
-                    const s = v.satuan.find((x) => x.barcode === q);
-                    if (s) return tambah(v, s);
+                let persis = cocokPersis(q);
+                if (!persis) {
+                    // Barcode/SKU belum ada di grid → tanya server
+                    clearTimeout(timerCari);
+                    gabungVarian(await ambilJson(URL_CARI_VARIAN + '?q=' + encodeURIComponent(q)));
+                    saringGrid();
+                    persis = cocokPersis(q);
                 }
-                const sku = VARIAN.find((v) => v.sku.toLowerCase() === q.toLowerCase());
-                if (sku) return tambah(sku, satuanUtama(sku));
+                if (persis) return tambah(persis[0], persis[1]);
                 const terlihat = [...document.querySelectorAll('.kartu-produk:not([hidden]) .tombol-produk:not(:disabled)')];
                 if (terlihat.length === 1) return tambah(cariVarian(Number(terlihat[0].dataset.varian)));
                 tampilPesanCari(terlihat.length ? 'Ada beberapa produk cocok, klik salah satu.' : 'Barcode atau produk "' + q + '" tidak ditemukan.');
@@ -775,15 +801,21 @@
             }
 
             const hasilMember = $('hasil-member');
+            let timerMember = null;
             $('cari-member').addEventListener('input', function () {
-                const d = this.value.replace(/\D/g, '');
+                const input = this;
+                const d = input.value.replace(/\D/g, '');
+                clearTimeout(timerMember);
                 hasilMember.innerHTML = '';
                 $('member-kosong').classList.add('hidden');
                 if (d.length < 4) return;
-                const cocok = MEMBER.filter((m) => m.no_hp.replace(/\D/g, '').includes(d)).slice(0, 5);
+                timerMember = setTimeout(async () => {
+                const cocok = await ambilJson(URL_CARI_MEMBER + '?no_hp=' + encodeURIComponent(d));
+                if (input.value.replace(/\D/g, '') !== d) return; // sudah diketik ulang
+                hasilMember.innerHTML = '';
                 if (!cocok.length) {
                     $('member-kosong').classList.remove('hidden');
-                    $('member-baru-hp').value = this.value;
+                    $('member-baru-hp').value = input.value;
                     return;
                 }
                 cocok.forEach((m) => {
@@ -796,24 +828,37 @@
                     b.addEventListener('click', () => pilihMember(m));
                     hasilMember.appendChild(li);
                 });
+                }, 250);
             });
 
-            $('form-member-baru').addEventListener('submit', function (e) {
+            $('form-member-baru').addEventListener('submit', async function (e) {
                 e.preventDefault();
+                const form = this;
                 const nama = $('member-baru-nama').value.trim();
                 const hp = $('member-baru-hp').value.trim();
                 const pesan = $('member-baru-pesan');
-                let salah = '';
-                if (!nama || !hp) salah = 'Nama dan nomor HP wajib diisi.';
-                else if (!/^(\+62|0)8[0-9\-\s]{7,15}$/.test(hp)) salah = 'Nomor HP tidak valid (mulai 08 atau +62).';
-                else if (MEMBER.some((m) => m.no_hp.replace(/\D/g, '') === hp.replace(/\D/g, ''))) salah = 'Nomor ini sudah terdaftar. Cari lewat kolom di atas.';
-                pesan.textContent = salah;
-                pesan.classList.toggle('hidden', !salah);
-                if (salah) return;
-                // DUMMY: backend mengembalikan id member baru dari server
-                pilihMember({ id: null, nama, no_hp: hp, saldo_poin: 0 });
-                this.reset();
-                $('daftar-member').open = false;
+                const tampil = (t) => { pesan.textContent = t; pesan.classList.toggle('hidden', !t); };
+                if (!nama || !hp) return tampil('Nama dan nomor HP wajib diisi.');
+                if (!/^(\+62|0)8[0-9\-\s]{7,15}$/.test(hp)) return tampil('Nomor HP tidak valid (mulai 08 atau +62).');
+                tampil('');
+                const tombol = form.querySelector('button[type="submit"]');
+                tombol.disabled = true;
+                try {
+                    const r = await fetch(form.action, {
+                        method: 'POST',
+                        headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
+                        body: JSON.stringify({ nama, no_hp: hp }),
+                    });
+                    const d = await r.json();
+                    if (!r.ok) return tampil(Object.values(d.errors || {}).flat()[0] || d.message || 'Gagal menyimpan member.');
+                    pilihMember(d);
+                    form.reset();
+                    $('daftar-member').open = false;
+                } catch (err) {
+                    tampil('Koneksi gagal. Coba lagi.');
+                } finally {
+                    tombol.disabled = false;
+                }
             });
 
             $('pilih-member').addEventListener('click', () => bukaModal('modal-member', 'cari-member'));
@@ -918,31 +963,6 @@
                 if (member) tambahInput('pelanggan_id', member.id ?? '');
                 tambahInput('potongan_poin', $('pakai-poin').checked ? poinDipakai : 0);
 
-                if (formBayar.getAttribute('action') === '#') {
-                    e.preventDefault();
-                    // DUMMY: tampilkan layar sukses tanpa menyimpan
-                    const m = metodeAktif();
-                    const terima = m === 'tunai' ? angka(uang.value) : total;
-                    $('sukses-faktur').textContent = 'SH-20261209-0053';
-                    $('sukses-total').textContent = rupiah(total) + (potongan ? ' (poin −' + rupiah(potongan) + ')' : '');
-                    $('sukses-metode').textContent = { tunai: 'Tunai', qris: 'QRIS', transfer: 'Transfer' }[m];
-                    $('sukses-kembalian').textContent = rupiah(terima - total);
-                    const wa = $('sukses-wa');
-                    if (member && member.no_hp.replace(/\D/g, '').startsWith('08')) {
-                        const no = '62' + member.no_hp.replace(/\D/g, '').slice(1);
-                        // Backend: ganti URL dengan signed URL struk digital (E6)
-                        const teks = 'Terima kasih sudah belanja di Sumber Hemart. Struk belanja Anda: ' + location.origin + '/kasir/struk/1053';
-                        wa.href = 'https://wa.me/' + no + '?text=' + encodeURIComponent(teks);
-                        wa.removeAttribute('aria-disabled');
-                    } else {
-                        wa.href = '#';
-                        wa.setAttribute('aria-disabled', 'true');
-                        wa.title = 'Pilih member dengan nomor HP untuk kirim struk lewat WhatsApp';
-                    }
-                    $('modal-bayar').classList.add('hidden');
-                    bukaModal('modal-sukses', 'transaksi-baru');
-                    return;
-                }
                 $('selesaikan').disabled = true; // cegah simpan ganda (stok terpotong dua kali)
             });
 
@@ -979,10 +999,40 @@
                 if (!e.target.closest('input, select, textarea, button, a, [role="dialog"], label, details')) fokusCari();
             });
 
-            muat();
-            tampilMember();
-            render();
-            fokusCari();
+            // Transaksi baru saja tersimpan (redirect dari server) → kosongkan keranjang dan tampilkan modal sukses
+            function tampilSukses(t) {
+                sessionStorage.removeItem(KUNCI_SIMPAN);
+                $('sukses-faktur').textContent = t.no_faktur;
+                $('sukses-total').textContent = rupiah(t.total) + (t.potongan_poin ? ' (poin −' + rupiah(t.potongan_poin) + ')' : '');
+                $('sukses-metode').textContent = { tunai: 'Tunai', qris: 'QRIS', transfer: 'Transfer' }[t.metode] || t.metode;
+                $('sukses-kembalian').textContent = rupiah(t.kembalian);
+                $('sukses-struk').href = t.url_struk;
+                const wa = $('sukses-wa');
+                if (t.wa) {
+                    wa.href = t.wa;
+                    wa.removeAttribute('aria-disabled');
+                } else {
+                    wa.href = '#';
+                    wa.setAttribute('aria-disabled', 'true');
+                    wa.title = 'Pilih member dengan nomor HP untuk kirim struk lewat WhatsApp';
+                }
+                bukaModal('modal-sukses', 'transaksi-baru');
+            }
+
+            if (TRANSAKSI_BARU) tampilSukses(TRANSAKSI_BARU);
+
+            // Keranjang tersimpan bisa berisi varian di luar grid awal → ambil data terbarunya dulu
+            (async function mulai() {
+                try {
+                    const d = JSON.parse(sessionStorage.getItem(KUNCI_SIMPAN) || 'null');
+                    const ids = [...new Set((d?.keranjang || []).map((b) => b.varian_id))].filter((id) => !cariVarian(id));
+                    if (ids.length) gabungVarian(await ambilJson(URL_CARI_VARIAN + '?ids=' + ids.join(',')));
+                } catch (e) { /* data rusak dibuang di muat() */ }
+                muat();
+                tampilMember();
+                render();
+                fokusCari();
+            })();
         });
     </script>
 @endpush
