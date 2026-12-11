@@ -20,6 +20,7 @@ return [
         'judul' => 'Barang',
         'item' => [
             ['key' => 'produk', 'label' => 'Produk', 'icon' => 'inventory_2', 'href' => route('owner.produk')],
+            ['key' => 'kategori', 'label' => 'Kategori', 'icon' => 'category', 'href' => route('owner.kategori')],
             ['key' => 'supplier', 'label' => 'Supplier', 'icon' => 'handshake', 'href' => route('owner.supplier')],
             ['key' => 'barang-masuk', 'label' => 'Barang Masuk', 'icon' => 'local_shipping', 'href' => route('owner.barang-masuk')],
             ['key' => 'stok-keluar', 'label' => 'Stok Keluar', 'icon' => 'outbox', 'href' => route('owner.stok-keluar')],

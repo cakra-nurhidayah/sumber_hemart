@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Pembayaran;
+use App\Models\Penjualan;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -26,6 +27,18 @@ class AppServiceProvider extends ServiceProvider
             }
 
             $view->with('pendingVerificationCount', Pembayaran::where('status', 'menunggu_verifikasi')->count());
+        });
+
+        // Nama kasir login + badge Pesanan (pesanan online/manual berstatus "baru") di semua halaman kasir.
+        View::composer('kasir.*', function ($view) {
+            if (str_starts_with($view->name(), 'kasir.partials.') || $view->name() === 'kasir.struk') {
+                return;
+            }
+
+            $view->with([
+                'namaKasir' => auth()->user()?->nama ?? 'Kasir',
+                'pesananBaru' => Penjualan::whereIn('kanal', ['online', 'manual'])->where('status', 'baru')->count(),
+            ]);
         });
     }
 }
