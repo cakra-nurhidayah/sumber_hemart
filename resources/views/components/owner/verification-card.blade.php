@@ -75,8 +75,7 @@
 
     {{-- Aksi mobile (< lg) di bawah kartu --}}
     <div class="lg:hidden grid grid-cols-2 gap-2">
-        {{-- TODO backend: route verifikasi setujui --}}
-        <form method="POST" action="#">
+        <form method="POST" action="{{ route('owner.verifikasi.setujui') }}">
             @csrf
             <input type="hidden" name="pembayaran_id" value="{{ $pembayaran['id'] }}">
             <button

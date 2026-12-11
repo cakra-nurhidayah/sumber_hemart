@@ -23,6 +23,7 @@ class User extends Authenticatable
 
     /**
      * `saldo_poin` sengaja tidak fillable: hanya boleh berubah lewat service poin (lockForUpdate + mutasi_poin).
+     * `peran` dan `aktif` juga tidak fillable: diset manual oleh kode (cegah pelanggan/kasir jadi owner lewat mass assignment).
      *
      * @var list<string>
      */
@@ -31,8 +32,6 @@ class User extends Authenticatable
         'no_hp',
         'email',
         'password',
-        'peran',
-        'aktif',
     ];
 
     /**

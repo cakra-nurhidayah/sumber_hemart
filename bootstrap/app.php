@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Middleware\PastikanPeran;
+use App\Models\User;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -11,7 +14,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        $middleware->alias(['peran' => PastikanPeran::class]);
+
+        // Pengguna yang sudah login lalu membuka /masuk diarahkan ke halaman perannya.
+        $middleware->redirectUsersTo(fn (Request $request) => match ($request->user()?->peran) {
+            User::PERAN_OWNER => route('owner.dashboard'),
+            User::PERAN_KASIR => route('kasir.pos'),
+            default => route('pelanggan.beranda'),
+        });
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

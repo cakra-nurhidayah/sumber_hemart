@@ -25,8 +25,7 @@
             </button>
         </div>
 
-        {{-- TODO backend: route verifikasi tolak --}}
-        <form id="reject-modal-form" method="POST" action="#" class="flex flex-col gap-4">
+        <form id="reject-modal-form" method="POST" action="{{ route('owner.verifikasi.tolak') }}" class="flex flex-col gap-4">
             @csrf
             <input type="hidden" name="pembayaran_id" id="reject-pembayaran-id" value="">
 

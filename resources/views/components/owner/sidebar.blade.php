@@ -74,9 +74,15 @@
         <span class="w-9 h-9 rounded-full bg-primary text-white flex items-center justify-center text-label-md font-semibold shrink-0">
             {{ $ownerInitials }}
         </span>
-        <div class="flex flex-col min-w-0">
+        <div class="flex flex-col min-w-0 flex-1">
             <span class="text-label-md font-semibold text-white truncate">{{ $ownerName }}</span>
             <span class="text-body-sm text-primary-container truncate">{{ $ownerRole }}</span>
         </div>
+        <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <button type="submit" class="p-2 rounded-full text-primary-container hover:bg-primary hover:text-white transition-colors duration-state-change" aria-label="Keluar" title="Keluar">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span>
+            </button>
+        </form>
     </div>
 </aside>

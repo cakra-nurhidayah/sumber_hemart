@@ -105,10 +105,13 @@
     ];
 
     $orderStatusMap = [
+        'menunggu_pembayaran' => ['label' => 'Menunggu Bayar', 'variant' => 'mint'],
         'baru' => ['label' => 'Baru', 'variant' => 'accent'],
         'disiapkan' => ['label' => 'Disiapkan', 'variant' => 'cream'],
         'diantar' => ['label' => 'Diantar', 'variant' => 'primary-solid'],
+        'siap_diambil' => ['label' => 'Siap Diambil', 'variant' => 'primary-solid'],
         'selesai' => ['label' => 'Selesai', 'variant' => 'primary'],
+        'dibatalkan' => ['label' => 'Dibatalkan', 'variant' => 'danger'],
     ];
 
     // DUMMY: nanti diganti dari controller

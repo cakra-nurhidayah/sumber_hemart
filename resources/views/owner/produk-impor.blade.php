@@ -4,8 +4,7 @@
     // DUMMY: nanti diganti dari controller
     $pendingVerificationCount = $pendingVerificationCount ?? 3;
 
-    // DUMMY: langkah wizard dibaca dari query (?langkah=unggah|pratinjau|hasil) hanya untuk demo tampilan.
-    // Backend: unggah (GET) → POST file → simpan hasil parsing di session → pratinjau (GET) → POST impor → hasil (GET).
+    // Langkah ditentukan controller (pratinjau hanya kalau ada hasil periksa di session, hasil hanya setelah impor).
     $langkah = $langkah ?? request('langkah', 'unggah');
     if (! in_array($langkah, ['unggah', 'pratinjau', 'hasil'], true)) {
         $langkah = 'unggah';
@@ -18,8 +17,8 @@
         ['judul' => 'Hasil', 'keterangan' => 'Ringkasan impor'],
     ];
 
-    // Kolom CSV yang diharapkan. [Asumsi] — file produk final mitra belum dikirim (Hal terbuka #11).
-    $kolomCsv = [
+    // Kolom CSV dari controller (ImporProdukService::KOLOM). Dummy di bawah hanya cadangan tampilan.
+    $kolomCsv = $kolomCsv ?? [
         ['nama' => 'nama_produk', 'wajib' => true, 'contoh' => 'Minyak Goreng Tropical'],
         ['nama' => 'merek', 'wajib' => false, 'contoh' => 'Tropical'],
         ['nama' => 'kategori', 'wajib' => true, 'contoh' => 'Sembako'],
@@ -101,14 +100,13 @@
 
         {{-- ================= LANGKAH 1: UNGGAH ================= --}}
         @if ($langkah === 'unggah')
-            {{-- TODO backend: method POST ke route('owner.produk.impor.pratinjau'); file diparsing & divalidasi di server --}}
-            <form id="csv-upload-form" method="POST" action="#" enctype="multipart/form-data" class="flex flex-col gap-4">
+            <form id="csv-upload-form" method="POST" action="{{ route('owner.produk.impor.pratinjau') }}" enctype="multipart/form-data" class="flex flex-col gap-4">
                 @csrf
 
                 <section aria-labelledby="unggah-title" class="bg-white rounded-md p-4 sm:p-6 shadow-card flex flex-col gap-4">
                     <div class="flex flex-col gap-1">
                         <h2 id="unggah-title" class="font-display text-title-md text-primary-dark">Pilih File CSV</h2>
-                        <p class="text-body-sm text-on-surface-variant">Satu baris = satu satuan jual. Baris dengan SKU yang sama digabung menjadi satu varian.</p>
+                        <p class="text-body-sm text-on-surface-variant">Satu baris = satu satuan jual. Baris dengan SKU sama (atau nama + ukuran sama bila SKU kosong) digabung jadi satu varian. Stok tidak diimpor; isi lewat Stock Opname.</p>
                     </div>
 
                     <label
@@ -130,8 +128,7 @@
                             <h2 id="format-title" class="font-display text-title-md text-primary-dark">Format Kolom</h2>
                             <p class="text-body-sm text-on-surface-variant">Baris pertama file harus berisi nama kolom di bawah ini.</p>
                         </div>
-                        {{-- TODO backend: route unduh template CSV --}}
-                        <a href="#" class="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-white border border-primary text-primary text-label-md hover:bg-cream transition-colors duration-state-change">
+                        <a href="{{ route('owner.produk.impor.template') }}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-white border border-primary text-primary text-label-md hover:bg-cream transition-colors duration-state-change">
                             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
                             Unduh Template
                         </a>
@@ -290,8 +287,7 @@
                 </section>
             @endif
 
-            {{-- TODO backend: method POST ke route('owner.produk.impor.simpan'); impor hanya baris valid dari session --}}
-            <form id="csv-impor-form" method="POST" action="#" class="sticky bottom-16 lg:bottom-0 z-10 -mx-4 lg:mx-0">
+            <form id="csv-impor-form" method="POST" action="{{ route('owner.produk.impor.simpan') }}" class="sticky bottom-16 lg:bottom-0 z-10 -mx-4 lg:mx-0">
                 @csrf
                 <footer class="bg-white border-t border-outline-variant lg:border lg:rounded-md px-4 py-3 shadow-nav">
                     <div class="flex items-center justify-end gap-3">

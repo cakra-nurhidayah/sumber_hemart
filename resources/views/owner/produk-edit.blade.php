@@ -86,11 +86,10 @@
 @endsection
 
 @section('content')
-    {{-- TODO backend: action="{{ route('owner.produk.update', $produk['id']) }}" (PUT, multipart) --}}
     <form
         id="edit-product-form"
         method="POST"
-        action="#"
+        action="{{ route('owner.produk.update', $produk['id']) }}"
         enctype="multipart/form-data"
         class="flex flex-col gap-6 w-full lg:max-w-5xl lg:mx-auto"
     >

@@ -7,12 +7,11 @@
 --}}
 
 @php
-    // DUMMY: nanti dari tabel pengaturan
-    $waToko = $waToko ?? '0812-2000-1234';
-    $linkWa = 'https://wa.me/62' . ltrim(preg_replace('/\D/', '', $waToko), '0') . '?text=' . rawurlencode('Halo Sumber Hemart, saya lupa password akun. Nomor HP saya: ');
+    // $waToko dari MasukController (pengaturan.wa_toko). Kosong → tautan WA tidak ditampilkan.
+    $waToko = $waToko ?? '';
+    $linkWa = $waToko !== '' ? 'https://wa.me/62' . ltrim(preg_replace('/\D/', '', $waToko), '0') . '?text=' . rawurlencode('Halo Sumber Hemart, saya lupa password akun. Nomor HP saya: ') : null;
     $input = 'w-full rounded border border-outline bg-white px-3 py-2.5 text-body-md text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary';
-    // DUMMY: contoh pesan gagal → backend: $errors->first('no_hp')
-    $pesanGagal = request()->boolean('gagal') ? 'Nomor HP atau password salah.' : null;
+    $pesanGagal = $errors->first('no_hp') ?: $errors->first('password') ?: null;
 @endphp
 
 @section('title', 'Masuk — Sumber Hemart')
@@ -27,8 +26,7 @@
         <p class="rounded-md bg-danger-container text-on-danger-container px-3 py-2 text-body-md" role="alert">{{ $pesanGagal }}</p>
     @endif
 
-    {{-- TODO backend: action="{{ route('login') }}" (POST), throttle login --}}
-    <form method="POST" action="#" data-form-auth class="flex flex-col gap-4">
+    <form method="POST" action="{{ route('login') }}" data-form-auth class="flex flex-col gap-4">
         @csrf
         <label class="flex flex-col gap-1">
             <span class="text-label-md text-primary-dark">Nomor HP</span>
@@ -48,7 +46,9 @@
                 <input type="checkbox" name="ingat" value="1" class="w-4 h-4 accent-primary">
                 Ingat saya
             </label>
-            <a href="{{ $linkWa }}" target="_blank" rel="noopener" class="text-label-md text-primary hover:underline">Lupa password?</a>
+            @if ($linkWa)
+                <a href="{{ $linkWa }}" target="_blank" rel="noopener" class="text-label-md text-primary hover:underline">Lupa password?</a>
+            @endif
         </div>
         <button type="submit" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded bg-primary text-white text-label-lg hover:bg-primary-dark transition-colors duration-state-change">Masuk</button>
     </form>

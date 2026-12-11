@@ -89,14 +89,18 @@
 
     // DUMMY: nanti diganti dari paginator ($varian->total(), firstItem(), lastItem())
     $totalVarian = $totalVarian ?? 2048;
-    $halamanAwal = 1;
-    $halamanAkhir = 10;
+    $paginasi = $paginasi ?? null;
+    $q = $q ?? '';
+    $kategoriId = $kategoriId ?? null;
 
     $kategoriById = array_column($kategori, 'nama', 'id');
 
     // Status stok (D9): habis jika 0, menipis jika <= stok_minimum, selain itu aman.
     // Catatan backend: logika ini sebaiknya pindah ke accessor model Varian.
     $statusStok = function (array $v): array {
+        if (! ($v['aktif'] ?? true)) {
+            return ['label' => 'Nonaktif', 'variant' => 'cream'];
+        }
         if ($v['stok'] <= 0) {
             return ['label' => 'Habis', 'variant' => 'danger'];
         }
@@ -171,14 +175,14 @@
     </div>
 
     {{-- Pencarian & Filter Kategori --}}
-    {{-- Catatan backend: jadikan <form method="GET"> dengan name="q" dan name="kategori_id" supaya pencarian lewat query, bukan JS --}}
-    <section aria-label="Pencarian dan filter produk" class="bg-white rounded-md p-3 shadow-card flex flex-col sm:flex-row sm:items-center gap-3">
+    <form method="GET" action="{{ route('owner.produk') }}" role="search" aria-label="Pencarian dan filter produk" class="bg-white rounded-md p-3 shadow-card flex flex-col sm:flex-row sm:items-center gap-3">
         <div class="relative flex-1 min-w-0">
             <span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
             <input
                 id="product-search"
                 type="search"
                 name="q"
+                value="{{ $q }}"
                 placeholder="Cari nama produk, SKU, atau barcode..."
                 aria-label="Cari nama produk, SKU, atau barcode"
                 class="w-full pl-10 pr-3 py-2 rounded border border-outline bg-white text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
@@ -193,11 +197,12 @@
             >
                 <option value="">Semua Kategori</option>
                 @foreach ($kategori as $k)
-                    <option value="{{ $k['id'] }}">{{ $k['nama'] }}</option>
+                    <option value="{{ $k['id'] }}" @selected($kategoriId === $k['id'])>{{ $k['nama'] }}</option>
                 @endforeach
             </select>
         </div>
-    </section>
+        <button type="submit" class="sr-only">Cari</button>
+    </form>
 
     <section aria-label="Daftar produk" class="bg-white rounded-md shadow-card flex flex-col overflow-hidden">
         {{-- Tabel (Desktop) --}}
@@ -243,7 +248,6 @@
                                 <x-owner.status-badge :variant="$v['status']['variant']" size="sm">{{ $v['status']['label'] }}</x-owner.status-badge>
                             </td>
                             <td class="px-4 py-3 text-right">
-                                {{-- TODO: ganti href dengan route edit varian ketika sudah tersedia --}}
                                 <a href="{{ route('owner.produk.edit', $v['produk_id'] ?? $v['id']) }}#varian-{{ $v['id'] }}" class="text-label-md font-semibold text-primary hover:text-primary-dark">Edit</a>
                             </td>
                         </tr>
@@ -287,7 +291,6 @@
                                 Stok
                                 <span class="text-label-lg font-semibold tabular-nums {{ $v['stok'] <= 0 ? 'text-danger' : 'text-on-surface' }}">{{ number_format($v['stok'], 0, ',', '.') }}</span>
                             </span>
-                            {{-- TODO: ganti href dengan route edit varian ketika sudah tersedia --}}
                             <a href="{{ route('owner.produk.edit', $v['produk_id'] ?? $v['id']) }}#varian-{{ $v['id'] }}" class="text-label-md font-semibold text-primary hover:text-primary-dark">Edit</a>
                         </div>
                     </div>
@@ -296,59 +299,23 @@
         </ul>
 
         {{-- Hasil filter kosong --}}
-        <div id="product-empty" class="hidden px-4 py-10 flex-col items-center gap-2 text-center">
+        <div id="product-empty" class="{{ count($baris) ? 'hidden' : 'flex' }} px-4 py-10 flex-col items-center gap-2 text-center">
             <span class="material-symbols-outlined text-[32px] text-on-surface-variant" aria-hidden="true">search_off</span>
             <p class="text-body-md text-on-surface-variant">Produk tidak ditemukan. Coba kata kunci atau kategori lain.</p>
         </div>
 
         {{-- Paginasi --}}
-        {{-- Catatan backend: ganti seluruh footer ini dengan {{ $varian->links() }} atau view paginasi custom --}}
-        <footer class="border-t border-outline-variant px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <span class="text-body-sm text-on-surface-variant tabular-nums">
-                Menampilkan {{ $halamanAwal }}–{{ $halamanAkhir }} dari {{ number_format($totalVarian, 0, ',', '.') }} produk
-            </span>
-            <nav aria-label="Navigasi halaman produk" class="flex items-center gap-1 flex-wrap">
-                <button type="button" disabled class="px-2 py-1 rounded border border-outline-variant bg-mint text-on-surface-variant text-label-md font-semibold cursor-not-allowed">Sebelumnya</button>
-                <a href="#" aria-current="page" class="inline-flex items-center justify-center w-8 h-8 rounded bg-primary text-white text-label-md tabular-nums">1</a>
-                <a href="#" class="inline-flex items-center justify-center w-8 h-8 rounded border border-outline-variant text-on-surface text-label-md hover:bg-cream tabular-nums">2</a>
-                <a href="#" class="inline-flex items-center justify-center w-8 h-8 rounded border border-outline-variant text-on-surface text-label-md hover:bg-cream tabular-nums">3</a>
-                <span class="px-1 text-body-sm text-on-surface-variant">...</span>
-                <a href="#" class="inline-flex items-center justify-center w-10 h-8 rounded border border-outline-variant text-on-surface text-label-md hover:bg-cream tabular-nums">205</a>
-                <a href="#" class="px-2 py-1 rounded border border-outline-variant text-primary text-label-md font-semibold hover:bg-cream">Berikutnya</a>
-            </nav>
-        </footer>
+        @if ($paginasi)
+            <x-owner.paginasi :paginator="$paginasi" satuan="produk" label="Navigasi halaman produk" />
+        @endif
     </section>
 @endsection
 
 @push('scripts')
     <script>
-        // Filter sisi klien hanya untuk demo data dummy di halaman ini.
-        // Dengan ±2.000 produk, backend harus memfilter lewat query (?q=&kategori_id=), bukan JS.
-        document.addEventListener('DOMContentLoaded', function () {
-            const searchInput = document.getElementById('product-search');
-            const categorySelect = document.getElementById('category-filter');
-            const emptyState = document.getElementById('product-empty');
-            const rows = document.querySelectorAll('.product-row');
-
-            function applyFilters() {
-                const query = searchInput.value.trim().toLowerCase();
-                const kategori = categorySelect.value;
-                let visibleDesktop = 0;
-
-                rows.forEach(function (row) {
-                    const matchesKategori = !kategori || row.dataset.kategori === kategori;
-                    const matchesQuery = !query || (row.dataset.search || '').includes(query);
-                    const visible = matchesKategori && matchesQuery;
-                    row.classList.toggle('hidden', !visible);
-                    if (visible && row.tagName === 'TR') visibleDesktop++;
-                });
-
-                emptyState.classList.toggle('hidden', visibleDesktop > 0);
-                emptyState.classList.toggle('flex', visibleDesktop === 0);
-            }
-
-            searchInput.addEventListener('input', applyFilters);
-            categorySelect.addEventListener('change', applyFilters);
+        // Pencarian & filter lewat query (?q=&kategori_id=). Ganti kategori langsung menyaring.
+        document.getElementById('category-filter')?.addEventListener('change', function () {
+            this.form.submit();
         });
     </script>
 @endpush

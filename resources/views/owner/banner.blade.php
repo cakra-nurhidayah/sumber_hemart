@@ -67,7 +67,7 @@
         $jumlahPerStatus[$statusBanner($b)]++;
     }
 
-    // Filter (GET ?status=). DUMMY: penyaringan di view, backend pindah ke query scope.
+    // Filter (GET ?status=). Banner hanya belasan, jadi disaring di view dari data controller.
     $filterStatus = array_key_exists((string) request('status'), $infoStatus) ? request('status') : '';
     $bannerTampil = $filterStatus ? array_values(array_filter($banner, fn ($b) => $statusBanner($b) === $filterStatus)) : $banner;
 
@@ -79,6 +79,10 @@
     $labelTautan = fn (?string $t): string => $t ? ($opsiTautan[$t] ?? $t) : 'Tanpa tautan';
 
     $bukaForm = request()->boolean('tambah');
+    // Isian terakhir kalau validasi server gagal (dibuka lagi lewat JS)
+    $formLama = old('judul') !== null
+        ? \Illuminate\Support\Arr::only(old(), ['id', 'judul', 'tautan', 'urutan', 'aktif', 'mulai_tayang', 'selesai_tayang'])
+        : null;
     $urutanBerikut = count($banner) ? max(array_column($banner, 'urutan')) + 1 : 1;
     $petaUrutan = array_map(fn ($b) => ['id' => $b['id'], 'urutan' => $b['urutan'], 'judul' => $b['judul']], $banner);
 
@@ -117,10 +121,12 @@
             aria-labelledby="judul-form"
             class="{{ $bukaForm ? '' : 'hidden' }} xl:block xl:col-span-5 xl:order-2 xl:sticky xl:top-6 scroll-mt-4 bg-white rounded-md shadow-card"
         >
-            {{-- TODO backend: tambah → POST route('owner.banner.store'); edit → PUT route('owner.banner.update', id) (URL diambil JS dari data-url-update tiap kartu). --}}
-            <form id="form-banner" method="POST" action="#" data-action-tambah="#" enctype="multipart/form-data" class="p-4 lg:p-6 flex flex-col gap-4" novalidate>
+            {{-- Tambah → POST owner.banner.store; edit → PUT ke data-url-update kartu (diambil JS). --}}
+            <form id="form-banner" method="POST" action="{{ route('owner.banner.store') }}" data-action-tambah="{{ route('owner.banner.store') }}" enctype="multipart/form-data" class="p-4 lg:p-6 flex flex-col gap-4" novalidate>
                 @csrf
                 <input type="hidden" name="_method" id="form-method" value="POST">
+                {{-- Hanya untuk membuka lagi mode edit kalau validasi gagal; server memakai id dari URL --}}
+                <input type="hidden" name="id" id="banner-id" value="">
 
                 <div class="flex items-start justify-between gap-3">
                     <div class="flex flex-col gap-0.5">
@@ -251,7 +257,7 @@
                         <li
                             class="kartu-banner bg-white rounded-md shadow-card overflow-hidden flex flex-col transition-shadow duration-state-change"
                             data-banner="{{ json_encode($dataEdit) }}"
-                            data-url-update="#" {{-- TODO backend: route('owner.banner.update', $b['id']) --}}
+                            data-url-update="{{ $b['url_update'] ?? '#' }}"
                         >
                             <div class="relative aspect-[3/1] bg-mint">
                                 <img src="{{ $b['url_gambar'] }}" alt="{{ $b['judul'] }}" loading="lazy" class="w-full h-full object-cover {{ $status === 'tayang' ? '' : 'opacity-60 grayscale-[40%]' }}">
@@ -278,8 +284,7 @@
                                         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
                                         Edit
                                     </button>
-                                    {{-- TODO backend: action="{{ route('owner.banner.aktif', $b['id']) }}" (PATCH) — balik status aktif --}}
-                                    <form method="POST" action="#" class="form-aktif">
+                                    <form method="POST" action="{{ $b['url_aktif'] ?? '#' }}" class="form-aktif">
                                         @csrf
                                         @method('PATCH')
                                         <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-outline text-label-md text-on-surface hover:bg-mint transition-colors duration-state-change">
@@ -287,8 +292,8 @@
                                             {{ $b['aktif'] ? 'Nonaktifkan' : 'Aktifkan' }}
                                         </button>
                                     </form>
-                                    {{-- TODO backend: action="{{ route('owner.banner.destroy', $b['id']) }}" (DELETE) — hapus juga file gambarnya --}}
-                                    <form method="POST" action="#" class="form-hapus ml-auto" data-judul="{{ $b['judul'] }}">
+                                    {{-- Hapus permanen + file gambarnya --}}
+                                    <form method="POST" action="{{ $b['url_hapus'] ?? '#' }}" class="form-hapus ml-auto" data-judul="{{ $b['judul'] }}">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded text-label-md text-danger hover:bg-danger-container transition-colors duration-state-change">
@@ -422,6 +427,7 @@
                 method.value = 'POST';
                 form.setAttribute('action', form.dataset.actionTambah);
                 idDiedit = null;
+                document.getElementById('banner-id').value = '';
                 kartuDiedit?.classList.remove('ring-2', 'ring-primary');
                 kartuDiedit = null;
                 mulai.value = HARI_INI;
@@ -441,6 +447,7 @@
                 const d = JSON.parse(el.dataset.banner);
                 modeTambah();
                 idDiedit = d.id;
+                document.getElementById('banner-id').value = d.id;
                 kartuDiedit = el;
                 el.classList.add('ring-2', 'ring-primary');
                 method.value = 'PUT';
@@ -525,6 +532,23 @@
 
             modeTambah();
             if (@json($bukaForm)) bukaForm();
+
+            // Validasi server gagal → buka lagi form dengan isian terakhir (file gambar harus dipilih ulang)
+            const lama = @json($formLama);
+            if (lama) {
+                const el = lama.id ? [...document.querySelectorAll('.kartu-banner')].find((k) => String(JSON.parse(k.dataset.banner).id) === String(lama.id)) : null;
+                el ? modeEdit(el) : (modeTambah(), bukaForm());
+                document.getElementById('banner-judul').value = lama.judul ?? '';
+                mulai.value = lama.mulai_tayang ?? mulai.value;
+                selesai.value = lama.selesai_tayang ?? '';
+                urutan.value = lama.urutan ?? urutan.value;
+                aktif.checked = String(lama.aktif ?? '1') === '1';
+                const preset = [...tautanPilih.options].some((o) => o.value === (lama.tautan ?? '') && o.value !== '__lain');
+                tautanPilih.value = preset ? (lama.tautan ?? '') : '__lain';
+                tautan.value = lama.tautan ?? '';
+                sinkronTautan();
+                perbaruiRingkasan();
+            }
         });
     </script>
 @endpush
