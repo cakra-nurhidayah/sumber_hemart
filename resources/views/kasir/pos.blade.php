@@ -320,7 +320,12 @@
 
             {{-- QRIS --}}
             <div id="panel-qris" class="hidden flex-col gap-3">
-                <p class="rounded-md bg-mint px-3 py-2 text-body-md text-on-surface">Minta pelanggan memindai QRIS toko di meja kasir sebesar <strong id="qris-nominal" class="tabular-nums"></strong>. Cek notifikasi dana masuk di HP toko sebelum menyelesaikan.</p>
+                @if ($urlQris)
+                    <img src="{{ $urlQris }}" alt="QRIS toko" class="self-center w-48 h-48 object-contain rounded-md border border-outline-variant bg-white p-2">
+                    <p class="rounded-md bg-mint px-3 py-2 text-body-md text-on-surface">Minta pelanggan memindai QRIS di atas (atau di meja kasir) sebesar <strong id="qris-nominal" class="tabular-nums"></strong>. Cek notifikasi dana masuk di HP toko sebelum menyelesaikan.</p>
+                @else
+                    <p class="rounded-md bg-mint px-3 py-2 text-body-md text-on-surface">Minta pelanggan memindai QRIS toko di meja kasir sebesar <strong id="qris-nominal" class="tabular-nums"></strong>. Cek notifikasi dana masuk di HP toko sebelum menyelesaikan.</p>
+                @endif
                 <label class="flex items-start gap-2 text-body-md text-on-surface cursor-pointer">
                     <input type="checkbox" class="cek-dana mt-0.5 w-4 h-4 accent-primary shrink-0">
                     Dana QRIS sudah masuk sesuai nominal.

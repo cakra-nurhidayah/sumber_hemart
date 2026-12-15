@@ -11,6 +11,7 @@ use App\Models\PenjualanDetail;
 use App\Models\Varian;
 use App\Services\PenjualanService;
 use App\Support\TokenForm;
+use App\Support\Toko;
 use App\Support\VarianKasir;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\URL;
@@ -39,6 +40,8 @@ class PosController extends Controller
                 'nomor' => Pengaturan::nilai('no_rekening', '—'),
                 'atas_nama' => Pengaturan::nilai('nama_pemilik_rekening', '—'),
             ],
+            // Gambar QRIS toko dari Pengaturan (disk public); null kalau owner belum mengunggah
+            'urlQris' => Toko::pengaturan()['url_qris'],
             'tokenForm' => TokenForm::buat(),
         ]);
     }

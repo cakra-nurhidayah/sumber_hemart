@@ -296,7 +296,7 @@ Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des
 **Sisa / [Keputusan]**
 - QRIS/transfer di kasir langsung lunas setelah kasir mencentang "dana sudah masuk" [Asumsi, Hal terbuka #8].
 - Uji "dua transaksi bersamaan" di PHPUnit berjalan berurutan; yang paralel sungguhan dijaga `lockForUpdate` di `StokService` / `PoinService` (belum diuji dengan request paralel).
-- Gambar QRIS belum ditampilkan di modal bayar (sekarang hanya teks "minta pelanggan memindai QRIS toko di meja kasir").
+- Gambar QRIS di modal bayar diambil dari `pengaturan.gambar_qris` (11 Des); kalau owner belum mengunggah, tampil teks "pindai QRIS di meja kasir". Unggah QRIS di Pengaturan sebelum demo.
 - Member walk-in yang ingin belanja online perlu password → alur "minta password lewat WA ke owner" (A5) belum ada halamannya.
 
 ---
@@ -348,7 +348,7 @@ Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des
 **Backend selesai (11 Des 2026).** `Kasir\RiwayatController`: transaksi yang **selesai hari ini** (`selesai_pada`, Asia/Jakarta) kasir + online, termasuk yang kemudian dibatalkan owner (dicoret, tidak dihitung). Pesanan online yang batal sebelum selesai tidak tampil. Semua kasir terlihat dengan nama kasirnya [Asumsi]. `tunaiTukarPoin` = SUM `mutasi_poin.nilai_rupiah` jenis `tarik` hari ini. Tidak ada route batalkan di sisi kasir.
 
 **Sisa / [Keputusan]**
-- Filter "hanya transaksi saya" untuk shift bergantian (belum dibuat).
+- **[Keputusan]** Filter "hanya transaksi saya" untuk shift bergantian: pesanan online tidak punya `kasir_id`, dan uang COD dipegang pengantar. Perlu diputuskan dulu (a) online ikut kasir yang menyelesaikan atau tidak, (b) ringkasan laci ikut tersaring atau tetap seluruh toko.
 - Perkiraan laci tanpa modal awal; buka/tutup laci di luar rincian fungsi (P3).
 
 ---

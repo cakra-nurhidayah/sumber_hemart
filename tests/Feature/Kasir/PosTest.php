@@ -243,4 +243,13 @@ class PosTest extends TestCase
         $this->actingAs($this->kasir)->get(route('kasir.riwayat'))
             ->assertOk()->assertSee($hariIni->no_faktur)->assertDontSee($kemarin->no_faktur);
     }
+
+    public function test_modal_bayar_menampilkan_gambar_qris_dari_pengaturan_kalau_ada(): void
+    {
+        $this->actingAs($this->kasir)->get(route('kasir.pos'))->assertOk()->assertDontSee('alt="QRIS toko"', false);
+
+        Pengaturan::simpan(['gambar_qris' => 'qris/abc123.png']);
+        $this->actingAs($this->kasir)->get(route('kasir.pos'))->assertOk()
+            ->assertSee('alt="QRIS toko"', false)->assertSee('storage/qris/abc123.png');
+    }
 }
