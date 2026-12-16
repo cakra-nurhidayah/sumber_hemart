@@ -22,6 +22,7 @@ use App\Http\Controllers\Owner\ImporProdukController;
 use App\Http\Controllers\Owner\KategoriController;
 use App\Http\Controllers\Owner\LaporanController; 
 use App\Http\Controllers\Owner\OpnameController;
+use App\Http\Controllers\Owner\PelangganController;
 use App\Http\Controllers\Owner\PemasokController;
 use App\Http\Controllers\Owner\PengaturanController;
 use App\Http\Controllers\Owner\ProdukController;
@@ -126,6 +127,9 @@ Route::middleware(['auth', 'peran:owner'])->prefix('owner')->name('owner.')->gro
     Route::put('/pengaturan/ongkir', [PengaturanController::class, 'ongkir'])->name('pengaturan.ongkir');
     Route::put('/pengaturan/pembayaran', [PengaturanController::class, 'pembayaran'])->name('pengaturan.pembayaran');
     Route::put('/pengaturan/poin', [PengaturanController::class, 'poin'])->name('pengaturan.poin');
+    Route::get('/pelanggan', [PelangganController::class, 'index'])->name('pelanggan');
+    Route::post('/pelanggan/{pengguna}/poin', [PelangganController::class, 'koreksiPoin'])->whereNumber('pengguna')->name('pelanggan.poin');
+    Route::put('/pengguna/{pengguna}/password', [PelangganController::class, 'password'])->whereNumber('pengguna')->name('pengguna.password');
     Route::post('/staf', [PengaturanController::class, 'stafStore'])->name('staf.store');
     Route::patch('/staf/{pengguna}', [PengaturanController::class, 'stafStatus'])->whereNumber('pengguna')->name('staf.status');
 });

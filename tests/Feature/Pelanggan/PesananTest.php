@@ -57,6 +57,24 @@ class PesananTest extends TestCase
         $this->actingAs($this->pelanggan)->getJson(route('pelanggan.pesanan.status', $p->id))->assertExactJson(['status' => 'baru', 'status_bayar' => 'menunggu']);
     }
 
+    public function test_lacak_pesanan_lima_langkah_tanpa_nama_pengantar(): void
+    {
+        $lihat = fn (Penjualan $p) => $this->actingAs($this->pelanggan)->get(route('pelanggan.pesanan.detail', $p->id))->assertOk();
+
+        $transfer = $this->pesan($this->pelanggan, 'transfer', 4, ['pengambilan' => 'antar', 'alamat_id' => $this->alamatDekat->id]);
+        $lihat($transfer)->assertSeeInOrder(['Pesanan Diterima', 'Menunggu Pembayaran', 'Pesanan Dikemas', 'Pesanan Diantar', 'Pesanan Telah Sampai']);
+        $transfer->forceFill(['status' => 'diantar', 'nama_pengantar' => 'Asep Kurir'])->save();
+        foreach (['baru', 'disiapkan', 'diantar'] as $ke) {
+            $transfer->riwayatStatus()->create(['ke_status' => $ke]);
+        }
+        $lihat($transfer)->assertSeeInOrder(['Pesanan Diterima', 'Pembayaran Berhasil', 'Pesanan Dikemas', 'Pesanan Diantar', 'Pesanan Telah Sampai'])
+            ->assertDontSee('Asep Kurir');
+
+        // COD ambil di toko: tanpa langkah pembayaran
+        $lihat($this->pesan($this->pelanggan))->assertSeeInOrder(['Pesanan Diterima', 'Pesanan Dikemas', 'Siap Diambil', 'Sudah Diambil'])
+            ->assertDontSee('Pembayaran Berhasil');
+    }
+
     public function test_batal_mengembalikan_stok_dan_poin_hanya_di_status_awal(): void
     {
         $this->pelanggan->forceFill(['saldo_poin' => 20])->save();

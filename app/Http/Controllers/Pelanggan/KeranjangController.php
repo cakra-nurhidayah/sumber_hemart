@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Pelanggan;
 
 use App\Http\Controllers\Controller;
-use App\Models\Kategori;
 use App\Support\Keranjang;
 use App\Support\Toko;
 use Illuminate\Http\JsonResponse;
@@ -27,7 +26,6 @@ class KeranjangController extends Controller
         return view('pelanggan.keranjang', [
             'baris' => $baris,
             'pengaturan' => Toko::pengaturan(),
-            'ikonKategori' => Kategori::pluck('ikon', 'id')->filter()->all(),
         ]);
     }
 

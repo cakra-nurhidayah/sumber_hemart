@@ -8,59 +8,6 @@
 --}}
 
 @php
-    // DUMMY: nanti diganti dari controller
-    $pendingVerificationCount = $pendingVerificationCount ?? 3;
-
-    // DUMMY: nanti diganti dari controller (Kategori::orderBy('nama')->get())
-    $kategori = $kategori ?? [
-        ['id' => 1, 'nama' => 'Sembako'],
-        ['id' => 2, 'nama' => 'Minuman'],
-        ['id' => 3, 'nama' => 'Makanan Ringan'],
-        ['id' => 4, 'nama' => 'Kebutuhan Rumah'],
-    ];
-
-    // DUMMY: pilihan nilai satuan.nama (sama dengan Tambah Produk)
-    $opsiSatuan = $opsiSatuan ?? ['eceran', 'rencengan'];
-
-    // DUMMY: nanti diganti dari controller (Produk::with('varian.satuan.barcode')->findOrFail($produk))
-    // Barcode diratakan ke satuan (satu kode per satuan di form, C1).
-    $produk = $produk ?? [
-        'id' => 4,
-        'nama' => 'Kopi Bubuk Kapal Api',
-        'merek' => 'Kapal Api',
-        'kategori_id' => 2,
-        'foto' => null,
-        'aktif' => 1,
-        'varian' => [
-            [
-                'id' => 4, 'ukuran' => '165 g', 'sku' => 'SH-MIN-0088', 'stok' => 0, 'stok_minimum' => 10,
-                'berat_gram' => 170, 'harga_beli' => 13800, 'aktif' => 1,
-                'satuan' => [
-                    ['id' => 7, 'nama' => 'eceran', 'isi' => 1, 'harga' => 15200, 'utama' => 1, 'aktif' => 1, 'barcode' => '8991002101111'],
-                    ['id' => 8, 'nama' => 'rencengan', 'isi' => 10, 'harga' => 148000, 'utama' => 0, 'aktif' => 1, 'barcode' => '8991002101128'],
-                ],
-            ],
-            [
-                'id' => 12, 'ukuran' => '25 g', 'sku' => 'SH-MIN-0089', 'stok' => 64, 'stok_minimum' => 20,
-                'berat_gram' => 27, 'harga_beli' => 1450, 'aktif' => 1,
-                'satuan' => [
-                    ['id' => 21, 'nama' => 'eceran', 'isi' => 1, 'harga' => 1700, 'utama' => 1, 'aktif' => 1, 'barcode' => '8991002105010'],
-                    ['id' => 22, 'nama' => 'rencengan', 'isi' => 10, 'harga' => 16500, 'utama' => 0, 'aktif' => 1, 'barcode' => '8991002105027'],
-                ],
-            ],
-            [
-                'id' => 13, 'ukuran' => '380 g', 'sku' => 'SH-MIN-0090', 'stok' => 0, 'stok_minimum' => 0,
-                'berat_gram' => 390, 'harga_beli' => null, 'aktif' => 0,
-                'satuan' => [
-                    ['id' => 23, 'nama' => 'eceran', 'isi' => 1, 'harga' => 32500, 'utama' => 1, 'aktif' => 1, 'barcode' => '8991002103801'],
-                ],
-            ],
-        ],
-    ];
-
-    // DUMMY: URL foto (Storage::url($produk->foto)); null = belum ada foto
-    $urlFoto = $urlFoto ?? null;
-
     $label = 'text-label-md text-primary-dark';
     $input = 'w-full rounded border border-outline bg-white px-3 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary';
 @endphp
@@ -72,7 +19,7 @@
 @section('header')
     <header class="bg-primary-dark text-white px-4 pt-6 pb-6 rounded-b-lg shadow-header lg:bg-transparent lg:text-on-surface lg:px-0 lg:pt-0 lg:pb-0 lg:rounded-none lg:shadow-none lg:max-w-5xl lg:w-full lg:mx-auto">
         <div class="flex flex-col gap-1">
-            <a href="{{ route('owner.produk') }}" class="inline-flex items-center gap-1 w-fit text-label-md text-mint lg:text-primary-dark hover:underline">
+            <a href="{{ route('owner.produk') }}" class="inline-flex items-center gap-1 w-fit py-2 -my-2 text-label-md text-mint lg:text-primary-dark hover:underline">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
                 Kembali ke Kelola Produk
             </a>
@@ -430,11 +377,6 @@
                 const daftar = perubahanHarga();
                 if (daftar.length && !confirm('Simpan ' + daftar.length + ' perubahan harga? Harga baru langsung dipakai di kasir dan toko online.')) {
                     e.preventDefault();
-                    return;
-                }
-                if (form.getAttribute('action') === '#') {
-                    e.preventDefault();
-                    alert('Tampilan saja: penyimpanan perubahan produk dibuat di MODE BACKEND.');
                     return;
                 }
                 sedangSubmit = true;

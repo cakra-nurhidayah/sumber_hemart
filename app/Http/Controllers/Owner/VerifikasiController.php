@@ -34,8 +34,8 @@ class VerifikasiController extends Controller
                     'id' => $b->id, 'penjualan_id' => $b->penjualan_id, 'metode' => $b->metode, 'jumlah' => $b->jumlah,
                     'status' => $b->status, 'dibayar_pada' => $waktu->toDateTimeString(), 'alasan_tolak' => $b->alasan_tolak,
                 ],
-                // URL lewat route owner (file bukti tidak publik)
-                'bukti_bayar' => ['file' => $bukti ? route('owner.verifikasi.bukti', $bukti) : asset('images/dummy/bukti-qris-1.svg')],
+                // URL lewat route owner (file bukti tidak publik). null = tidak ada file, view menampilkan peringatan
+                'bukti_bayar' => ['file' => $bukti ? route('owner.verifikasi.bukti', $bukti) : null],
                 'penjualan' => [
                     'no_faktur' => $p->no_faktur, 'pengambilan' => $p->pengambilan,
                     'nama_penerima' => $p->nama_penerima ?? $p->pelanggan?->nama, 'no_hp_penerima' => $p->no_hp_penerima ?? $p->pelanggan?->no_hp,

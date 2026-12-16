@@ -25,7 +25,7 @@
 
 @section('content')
     <div class="max-w-3xl mx-auto flex flex-col gap-4">
-        <h1 class="font-display text-headline-lg text-primary-dark">Pesanan Saya</h1>
+        <h1 class="font-display text-headline-lg text-on-surface">Pesanan Saya</h1>
 
         <nav aria-label="Jenis pesanan" class="p-1 rounded-md bg-white shadow-card flex gap-1">
             <a href="{{ request()->fullUrlWithQuery(['tab' => null]) }}" @if ($tabAktif === 'berjalan') aria-current="page" @endif class="{{ $kelasTab($tabAktif === 'berjalan') }}">
@@ -39,8 +39,8 @@
 
         @if (count($pesanan) === 0)
             <div class="bg-white rounded-md shadow-card px-4 py-12 flex flex-col items-center gap-3 text-center">
-                <span class="material-symbols-outlined text-[48px] text-on-surface-variant/50" aria-hidden="true">receipt_long</span>
-                <p class="text-body-md text-on-surface-variant">{{ $tabAktif === 'berjalan' ? 'Tidak ada pesanan yang sedang berjalan.' : 'Belum ada riwayat pesanan.' }}</p>
+                <span class="w-24 h-24 rounded-full bg-cream text-primary-dark flex items-center justify-center"><span class="material-symbols-outlined text-[48px]" aria-hidden="true">receipt_long</span></span>
+                <p class="text-title-md text-on-surface">{{ $tabAktif === 'berjalan' ? 'Tidak ada pesanan yang sedang berjalan' : 'Belum ada riwayat pesanan' }}</p>
                 <a href="{{ route('pelanggan.produk') }}" class="px-5 py-2.5 rounded bg-primary text-white text-label-lg hover:bg-primary-dark">Mulai Belanja</a>
             </div>
         @else
@@ -58,10 +58,10 @@
                                     <span class="font-mono text-mono-sm text-on-surface-variant">{{ $p['no_faktur'] }}</span>
                                     <span class="text-body-sm text-on-surface-variant">{{ $tanggal($p['created_at']) }} · {{ $p['pengambilan'] === 'antar' ? 'Diantar' : 'Ambil di toko' }}</span>
                                 </span>
-                                <x-owner.status-badge :variant="$label['badge'][$p['status']]" size="md">{{ $label['nama'][$p['status']] }}</x-owner.status-badge>
+                                <x-owner.status-badge :variant="$label['badge'][$p['status']]" size="md">{{ $label['nama']($p) }}</x-owner.status-badge>
                             </span>
                             <span class="mt-3 flex items-center gap-3">
-                                <span class="w-12 h-12 rounded bg-mint text-primary flex items-center justify-center shrink-0">
+                                <span class="w-12 h-12 rounded-md bg-mint text-primary flex items-center justify-center shrink-0">
                                     <span class="material-symbols-outlined text-[24px]" aria-hidden="true">{{ $label['ikon'][$p['status']] }}</span>
                                 </span>
                                 <span class="flex-1 min-w-0 flex flex-col">
@@ -72,6 +72,10 @@
                                     <span class="text-body-sm text-on-surface-variant">{{ $label['metode'][$p['pembayaran']['metode']] }}</span>
                                     <span class="text-title-md text-primary-dark tabular-nums">{{ $rupiah($p['total']) }}</span>
                                 </span>
+                            </span>
+                            <span class="mt-3 pt-3 border-t border-outline-variant flex items-center justify-between text-label-lg text-primary">
+                                {{ $tabAktif === 'berjalan' ? 'Lacak Pesanan' : 'Lihat Detail' }}
+                                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_right</span>
                             </span>
                         </a>
                         @if ($perluBayar)

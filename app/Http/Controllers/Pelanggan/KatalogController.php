@@ -81,7 +81,7 @@ class KatalogController extends Controller
 
         return view('pelanggan.produk-detail', [
             'produk' => KatalogPelanggan::format($produk),
-            'kategori' => $produk->kategori_id ? Kategori::find($produk->kategori_id, ['id', 'nama'])?->toArray() : null,
+            'kategori' => $produk->kategori_id ? Kategori::find($produk->kategori_id, ['id', 'nama', 'ikon'])?->toArray() : null,
         ]);
     }
 

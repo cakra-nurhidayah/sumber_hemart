@@ -5,46 +5,10 @@
     Tidak ada layar Stitch: dirakit dari pola Supplier (daftar + form kanan di xl) dan unggah QRIS di Pengaturan.
     Tabel `banner` belum ada di SQL lama (rancangan v2): id, judul, gambar, tautan, urutan, aktif,
     mulai_tayang, selesai_tayang (boleh kosong), dibuat_oleh, timestamps.
-    [Asumsi] rasio gambar 3:1 (disarankan 1200×400 px) — belum ada desain beranda pelanggan.
+    Rasio gambar 16:9 (disarankan 1280×720 px), sama dengan banner di beranda pelanggan (keputusan 16 Des 2026).
 --}}
 
 @php
-    // DUMMY: nanti diganti dari controller
-    $pendingVerificationCount = $pendingVerificationCount ?? 3;
-
-    // DUMMY: hari ini (controller: today() Asia/Jakarta)
-    $hariIni = $hariIni ?? '2026-12-09';
-
-    // DUMMY: nanti diganti dari controller (Banner::with('pembuat')->orderBy('urutan')->orderBy('id'))
-    // url_gambar = Storage::url($banner->gambar)
-    $banner = $banner ?? [
-        [
-            'id' => 1, 'judul' => 'Tukar Minyak Jelantah Jadi Poin', 'gambar' => 'banner/7f3a9c1e.svg', 'url_gambar' => asset('images/dummy/banner-minyak.svg'),
-            'tautan' => '/tukar-minyak', 'urutan' => 1, 'aktif' => true, 'mulai_tayang' => '2026-12-01', 'selesai_tayang' => null,
-            'dibuat_oleh_nama' => 'Kak Prasetya', 'updated_at' => '2026-12-08 19:12:00',
-        ],
-        [
-            'id' => 2, 'judul' => 'Antar ke Rumah se-Subang', 'gambar' => 'banner/b21d44f0.svg', 'url_gambar' => asset('images/dummy/banner-ongkir.svg'),
-            'tautan' => '/produk', 'urutan' => 2, 'aktif' => true, 'mulai_tayang' => '2026-12-05', 'selesai_tayang' => '2026-12-31',
-            'dibuat_oleh_nama' => 'Kak Prasetya', 'updated_at' => '2026-12-05 08:30:00',
-        ],
-        [
-            'id' => 4, 'judul' => 'Belanja Hemat Akhir Tahun', 'gambar' => 'banner/c90e1a77.svg', 'url_gambar' => asset('images/dummy/banner-akhir-tahun.svg'),
-            'tautan' => '/produk', 'urutan' => 3, 'aktif' => true, 'mulai_tayang' => '2026-12-20', 'selesai_tayang' => '2027-01-05',
-            'dibuat_oleh_nama' => 'Kak Prasetya', 'updated_at' => '2026-12-09 07:45:00',
-        ],
-        [
-            'id' => 3, 'judul' => 'Promo Gajian November', 'gambar' => 'banner/5e6b2d10.svg', 'url_gambar' => asset('images/dummy/banner-akhir-tahun.svg'),
-            'tautan' => null, 'urutan' => 4, 'aktif' => true, 'mulai_tayang' => '2026-11-25', 'selesai_tayang' => '2026-11-30',
-            'dibuat_oleh_nama' => 'Kak Prasetya', 'updated_at' => '2026-11-24 20:05:00',
-        ],
-        [
-            'id' => 5, 'judul' => 'Setor Minyak Dobel Poin', 'gambar' => 'banner/0ad4f8e3.svg', 'url_gambar' => asset('images/dummy/banner-minyak.svg'),
-            'tautan' => '/tukar-minyak', 'urutan' => 5, 'aktif' => false, 'mulai_tayang' => '2026-12-01', 'selesai_tayang' => null,
-            'dibuat_oleh_nama' => 'Kak Prasetya', 'updated_at' => '2026-12-02 10:00:00',
-        ],
-    ];
-
     // Pilihan tautan internal. [Asumsi] path halaman pelanggan (belum dibuat).
     $opsiTautan = ['' => 'Tanpa tautan', '/tukar-minyak' => 'Halaman Tukar Minyak', '/produk' => 'Semua Produk'];
 
@@ -142,12 +106,12 @@
                 <div class="flex flex-col gap-1">
                     <span class="{{ $label }}">Gambar Banner <span id="tanda-wajib-gambar" class="text-danger">*</span></span>
                     <label for="banner-gambar" class="relative rounded-md border-2 border-dashed border-outline bg-cream overflow-hidden cursor-pointer transition-colors duration-state-change hover:border-primary focus-within:border-primary">
-                        <span class="block aspect-[3/1] w-full">
+                        <span class="block aspect-video w-full">
                             <img id="pratinjau-gambar" src="" alt="Pratinjau gambar banner" class="hidden w-full h-full object-cover">
                             <span id="kosong-gambar" class="w-full h-full flex flex-col items-center justify-center gap-1 text-center px-4">
                                 <span class="material-symbols-outlined text-[36px] text-primary-dark" aria-hidden="true">add_photo_alternate</span>
                                 <span class="text-label-md text-primary-dark">Pilih gambar</span>
-                                <span class="text-body-sm text-on-surface-variant">PNG, JPG, atau WebP · maks. 2 MB · disarankan 1200×400 px</span>
+                                <span class="text-body-sm text-on-surface-variant">PNG, JPG, atau WebP · maks. 2 MB · disarankan 1280×720 px (16:9)</span>
                             </span>
                         </span>
                         <input id="banner-gambar" type="file" name="gambar" accept="image/png,image/jpeg,image/webp" class="sr-only">
@@ -259,7 +223,7 @@
                             data-banner="{{ json_encode($dataEdit) }}"
                             data-url-update="{{ $b['url_update'] ?? '#' }}"
                         >
-                            <div class="relative aspect-[3/1] bg-mint">
+                            <div class="relative aspect-video bg-mint">
                                 <img src="{{ $b['url_gambar'] }}" alt="{{ $b['judul'] }}" loading="lazy" class="w-full h-full object-cover {{ $status === 'tayang' ? '' : 'opacity-60 grayscale-[40%]' }}">
                                 <span class="absolute top-2 left-2"><x-owner.status-badge :variant="$s['badge']">{{ $s['label'] }}</x-owner.status-badge></span>
                                 <span class="absolute top-2 right-2 inline-flex items-center justify-center min-w-7 h-7 px-1.5 rounded-full bg-white/90 text-label-md text-primary-dark tabular-nums shadow-card" title="Urutan tayang">#{{ $b['urutan'] }}</span>
@@ -372,11 +336,11 @@
                 if (urlObjek) URL.revokeObjectURL(urlObjek);
                 urlObjek = URL.createObjectURL(file);
                 tampilGambar(urlObjek, file.name + ' · ' + (file.size / 1024 / 1024).toFixed(2).replace('.', ',') + ' MB');
-                // Peringatan kalau rasio jauh dari 3:1 (gambar akan terpotong). Hanya saran, tidak menolak.
+                // Peringatan kalau rasio jauh dari 16:9 (gambar akan terpotong). Hanya saran, tidak menolak.
                 pratinjau.onload = function () {
                     const rasio = pratinjau.naturalWidth / pratinjau.naturalHeight;
-                    if (rasio < 2.5 || rasio > 3.5) {
-                        peringatanRasio.textContent = 'Ukuran gambar ' + pratinjau.naturalWidth + '×' + pratinjau.naturalHeight + ' px bukan 3:1, sebagian gambar akan terpotong di beranda.';
+                    if (rasio < 1.6 || rasio > 1.95) {
+                        peringatanRasio.textContent = 'Ukuran gambar ' + pratinjau.naturalWidth + '×' + pratinjau.naturalHeight + ' px bukan 16:9, sebagian gambar akan terpotong di beranda.';
                         peringatanRasio.classList.remove('hidden');
                     }
                 };
@@ -500,32 +464,15 @@
                     return;
                 }
                 pesan.classList.add('hidden');
-                if (form.getAttribute('action') === '#') {
-                    e.preventDefault();
-                    alert('Tampilan saja: penyimpanan banner dibuat di MODE BACKEND.');
-                    return;
-                }
                 document.getElementById('tombol-simpan').disabled = true;
             });
 
             // ---------- Aktif / hapus ----------
-            document.querySelectorAll('.form-aktif').forEach(function (f) {
-                f.addEventListener('submit', function (e) {
-                    if (f.getAttribute('action') === '#') {
-                        e.preventDefault();
-                        alert('Tampilan saja: ubah status banner dibuat di MODE BACKEND.');
-                    }
-                });
-            });
             document.querySelectorAll('.form-hapus').forEach(function (f) {
                 f.addEventListener('submit', function (e) {
                     if (!confirm('Hapus banner "' + f.dataset.judul + '" beserta gambarnya? Tidak bisa dikembalikan. Kalau hanya ingin berhenti menayangkan, pakai Nonaktifkan.')) {
                         e.preventDefault();
                         return;
-                    }
-                    if (f.getAttribute('action') === '#') {
-                        e.preventDefault();
-                        alert('Tampilan saja: hapus banner dibuat di MODE BACKEND.');
                     }
                 });
             });

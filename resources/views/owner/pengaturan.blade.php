@@ -1,49 +1,6 @@
 @extends('layouts.owner')
 
 @php
-    // DUMMY: nanti diganti dari controller
-    $pendingVerificationCount = $pendingVerificationCount ?? 3;
-
-    // DUMMY: tabel pengaturan (key-value) → dikirim controller sebagai array kunci => nilai (Pengaturan::semua()).
-    $pengaturan = $pengaturan ?? [
-        // M1 Info toko
-        'nama_toko' => 'Sumber Hemart',
-        'wa_toko' => '081220001001',
-        'alamat_toko' => 'Jl. Otto Iskandardinata No. 48, Kel. Karanganyar, Kec. Subang, Kab. Subang',
-        'jam_buka' => '07:00',
-        'jam_tutup' => '21:00',
-        'jam_pesan_terakhir' => '20:00',
-        // M1 Titik toko (v2: titik toko asli)
-        'lat_toko' => '-6.5538989',
-        'lng_toko' => '107.7679556',
-        // M2 Ongkir
-        'tarif_ongkir_per_km' => 5000,
-        'tarif_ongkir_per_kg' => 1000,   // [Asumsi] angka belum dari mitra (Hal terbuka #1)
-        'minimal_order' => 50000,
-        'jarak_maks_km' => 10,
-        // M1 Pembayaran
-        'nama_bank' => 'Bank Central Asia (BCA)',
-        'no_rekening' => '0548-1122-390',
-        'nama_pemilik_rekening' => 'Prasetya',
-        'gambar_qris' => 'QRIS_SumberHemart.png',
-        // M3 Tukar minyak & poin
-        'tarif_minyak_per_kg' => 8000,
-        'nilai_poin_rupiah' => 1000,
-        'minimal_tukar_poin' => 8,
-    ];
-
-    // DUMMY: URL gambar QRIS. Backend: route berotorisasi atau Storage::url (QRIS memang tampil ke pelanggan). null = tampil ikon.
-    $urlQris = $urlQris ?? null;
-
-    // DUMMY: pengguna dengan peran owner/kasir (tanpa password). Pengantar tidak punya akun.
-    $staf = $staf ?? [
-        ['id' => 1, 'nama' => 'Kak Prasetya', 'no_hp' => '0812-2000-1001', 'peran' => 'owner', 'aktif' => true],
-        ['id' => 2, 'nama' => 'Dewi Anggraeni', 'no_hp' => '0813-2200-4512', 'peran' => 'kasir', 'aktif' => true],
-        ['id' => 3, 'nama' => 'Asep Hidayat', 'no_hp' => '0852-2311-7788', 'peran' => 'kasir', 'aktif' => true],
-        ['id' => 5, 'nama' => 'Yudi Pratama', 'no_hp' => '0857-2240-3091', 'peran' => 'kasir', 'aktif' => false],
-    ];
-    $penggunaLoginId = $penggunaLoginId ?? 1; // DUMMY: auth()->id()
-
     $subMenu = [
         ['id' => 'info-toko', 'label' => 'Info Toko', 'ikon' => 'storefront'],
         ['id' => 'ongkir', 'label' => 'Ongkir', 'ikon' => 'local_shipping'],
@@ -193,7 +150,7 @@
                             </div>
                         </div>
                         <p id="pesan-koordinat" class="hidden text-body-sm text-danger" role="alert"></p>
-                        <a id="link-peta" href="https://www.openstreetmap.org/?mlat={{ $pengaturan['lat_toko'] }}&mlon={{ $pengaturan['lng_toko'] }}#map=18/{{ $pengaturan['lat_toko'] }}/{{ $pengaturan['lng_toko'] }}" target="_blank" rel="noopener noreferrer" class="self-start inline-flex items-center gap-1 text-label-md text-primary hover:text-primary-dark">
+                        <a id="link-peta" href="https://www.openstreetmap.org/?mlat={{ $pengaturan['lat_toko'] }}&mlon={{ $pengaturan['lng_toko'] }}#map=18/{{ $pengaturan['lat_toko'] }}/{{ $pengaturan['lng_toko'] }}" target="_blank" rel="noopener noreferrer" class="self-start inline-flex items-center gap-1 py-2 text-label-md text-primary hover:text-primary-dark">
                             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">map</span>
                             Cek titik di OpenStreetMap
                         </a>
@@ -337,10 +294,11 @@
                                 </span>
                                 <span class="text-body-sm text-on-surface-variant tabular-nums">{{ $s['no_hp'] }}</span>
                             </div>
-                            <div class="flex items-center gap-2 ml-auto">
+                            <div class="flex flex-wrap items-center justify-end gap-2 ml-auto">
                                 <x-owner.status-badge :variant="$s['peran'] === 'owner' ? 'primary-solid' : 'mint'">{{ $s['peran'] === 'owner' ? 'Owner' : 'Kasir' }}</x-owner.status-badge>
                                 <x-owner.status-badge :variant="$s['aktif'] ? 'primary' : 'cream'">{{ $s['aktif'] ? 'Aktif' : 'Nonaktif' }}</x-owner.status-badge>
                                 @if ($s['peran'] === 'kasir')
+                                    <button type="button" class="tombol-password px-3 py-1.5 rounded border border-primary text-label-md text-primary hover:bg-mint transition-colors duration-state-change" data-id="{{ $s['id'] }}" data-nama="{{ $s['nama'] }}" data-hp="{{ $s['no_hp'] }}" data-url="{{ route('owner.pengguna.password', $s['id']) }}">Atur Password</button>
                                     {{-- Nonaktif = tidak bisa login & sesi diputus, data transaksi tetap --}}
                                     <form method="POST" action="{{ route('owner.staf.status', $s['id']) }}" class="form-status-staf" data-nama="{{ $s['nama'] }}" data-aktif="{{ $s['aktif'] ? '1' : '0' }}">
                                         @csrf
@@ -358,6 +316,8 @@
             </section>
         </div>
     </div>
+
+    @include('owner.partials.modal-password')
 @endsection
 
 @push('scripts')
@@ -414,11 +374,6 @@
                     if (!form.checkValidity() || form.dataset.tidakValid === '1') {
                         e.preventDefault();
                         form.reportValidity();
-                        return;
-                    }
-                    if (form.getAttribute('action') === '#') {
-                        e.preventDefault();
-                        alert('Tampilan saja: penyimpanan pengaturan dibuat di MODE BACKEND.');
                         return;
                     }
                     sedangSubmit = true;
@@ -545,10 +500,6 @@
                     pesanKasir.classList.remove('hidden');
                     return;
                 }
-                if (formKasir.getAttribute('action') === '#') {
-                    e.preventDefault();
-                    alert('Tampilan saja: pembuatan akun kasir dibuat di MODE BACKEND.');
-                }
             });
 
             document.querySelectorAll('.form-status-staf').forEach(function (f) {
@@ -558,10 +509,6 @@
                         ? 'Nonaktifkan akun ' + f.dataset.nama + '? Kasir ini tidak bisa login lagi sampai diaktifkan.'
                         : 'Aktifkan kembali akun ' + f.dataset.nama + '?';
                     if (!confirm(teks)) { e.preventDefault(); return; }
-                    if (f.getAttribute('action') === '#') {
-                        e.preventDefault();
-                        alert('Tampilan saja: ubah status akun dibuat di MODE BACKEND.');
-                    }
                 });
             });
 

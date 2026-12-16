@@ -1,7 +1,8 @@
 @extends('layouts.pelanggan')
 
 {{--
-    Detail pesanan pelanggan (F6, I3, F9). Timeline status tanpa peta live.
+    Lacak / detail pesanan pelanggan (F6, I3, F9). Timeline status tanpa peta dan tanpa nama pengantar (keputusan 16 Des 2026).
+    Langkah timeline dan namanya ada di partials/label-status.php. Status diubah kasir; pembayaran diverifikasi owner.
     Policy: hanya pemilik pesanan (pelanggan_id = auth()->id()); selain itu 404, jangan 403 (tidak membocorkan bahwa ID ada).
     Batalkan (F9, P2) hanya saat status menunggu_pembayaran / baru [Asumsi, kebijakan mitra belum dijawab, Hal terbuka #4].
 --}}
@@ -15,19 +16,17 @@
         $antar = $p['pengambilan'] === 'antar';
         $cod = $p['pembayaran']['metode'] === 'cod';
         $batal = $p['status'] === 'dibatalkan';
-        $langkah = array_values(array_filter([$cod ? null : 'menunggu_pembayaran', 'baru', 'disiapkan', $antar ? 'diantar' : 'siap_diambil', 'selesai']));
-        $waktuStatus = collect($p['riwayat_status'])->keyBy('ke_status');
-        $posisi = $batal ? -1 : array_search($p['status'], $langkah, true);
+        $langkah = $label['langkah']($p);
         // Transfer/QRIS yang sudah lunas tidak bisa dibatalkan sendiri (pengembalian uang lewat toko)
         $bisaBatal = in_array($p['status'], ['menunggu_pembayaran', 'baru'], true) && !(!$cod && $p['pembayaran']['status'] === 'lunas');
         $perluBayar = $p['status'] === 'menunggu_pembayaran' && in_array($p['pembayaran']['status'], ['menunggu', 'ditolak'], true);
         $pesanStatus = [
             'menunggu_pembayaran' => $p['pembayaran']['status'] === 'menunggu_verifikasi' ? 'Bukti bayarmu sedang dicek toko.' : 'Selesaikan pembayaran lalu unggah buktinya.',
-            'baru' => 'Pesananmu sudah masuk dan akan segera disiapkan.',
-            'disiapkan' => 'Toko sedang menyiapkan barang pesananmu.',
-            'diantar' => 'Pesanan sedang dalam perjalanan' . ($p['nama_pengantar'] ? ' bersama ' . $p['nama_pengantar'] : '') . '.',
+            'baru' => 'Pesananmu sudah masuk dan akan segera dikemas.',
+            'disiapkan' => 'Toko sedang mengemas barang pesananmu.',
+            'diantar' => 'Pesananmu sedang dalam perjalanan. Pastikan nomor HP-mu aktif.',
             'siap_diambil' => 'Pesanan sudah dikemas. Silakan ambil di toko sebelum pukul ' . str_replace(':', '.', $pengaturan['jam_tutup']) . '.',
-            'selesai' => 'Pesanan selesai. Terima kasih sudah belanja!',
+            'selesai' => 'Terima kasih sudah belanja di ' . $pengaturan['nama_toko'] . '!',
             'dibatalkan' => 'Pesanan dibatalkan' . ($p['alasan_batal'] ? ': ' . $p['alasan_batal'] : '') . '.',
         ][$p['status']];
         $teksBayar = match ($p['pembayaran']['status']) {
@@ -41,7 +40,7 @@
     $namaBulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     $tanggal = function (string $t) use ($namaBulan): string {
         $c = \Illuminate\Support\Carbon::parse($t);
-        return $c->day . ' ' . $namaBulan[$c->month - 1] . ' ' . $c->format('H.i');
+        return $c->day . ' ' . $namaBulan[$c->month - 1] . ' ' . $c->format('Y, H.i');
     };
     $rupiah = fn (int $n): string => 'Rp ' . number_format($n, 0, ',', '.');
     $linkWa = $pengaturan['wa_toko'] ? 'https://wa.me/62' . ltrim(preg_replace('/\D/', '', $pengaturan['wa_toko']), '0') . '?text=' . rawurlencode('Halo Sumber Hemart, saya mau tanya pesanan ' . ($p['no_faktur'] ?? '')) : null;
@@ -50,7 +49,7 @@
 @section('title', ($p ? 'Pesanan ' . $p['no_faktur'] : 'Pesanan tidak ditemukan') . ' — Sumber Hemart')
 @section('active_nav', 'pesanan')
 @section('header', 'sub')
-@section('judul_sub', 'Detail Pesanan')
+@section('judul_sub', 'Lacak Pesanan')
 @section('kembali', route('pelanggan.pesanan'))
 
 @section('content')
@@ -61,24 +60,70 @@
             <a href="{{ route('pelanggan.pesanan') }}" class="px-4 py-2 rounded bg-primary text-white text-label-lg hover:bg-primary-dark">Pesanan Saya</a>
         </div>
     @else
-        <div class="max-w-3xl mx-auto flex flex-col gap-4">
-            <a href="{{ route('pelanggan.pesanan') }}" class="hidden lg:inline-flex items-center gap-1 text-label-lg text-primary hover:underline self-start">
-                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span> Pesanan Saya
-            </a>
+        <div class="max-w-5xl mx-auto flex flex-col gap-4 lg:gap-6">
+            <div class="hidden lg:flex flex-col gap-1">
+                <a href="{{ route('pelanggan.pesanan') }}" class="inline-flex items-center gap-1 text-label-lg text-primary hover:underline self-start">
+                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span> Pesanan Saya
+                </a>
+                <h1 class="font-display text-headline-lg text-on-surface">Lacak Pesanan</h1>
+            </div>
 
-            {{-- Status --}}
-            <section class="bg-white rounded-md shadow-card p-4 flex flex-col gap-4">
-                <div class="flex items-start justify-between gap-2">
-                    <div class="flex flex-col">
-                        <span class="font-mono text-mono-sm text-on-surface-variant">{{ $p['no_faktur'] }}</span>
-                        <h1 class="font-display text-headline-lg {{ $batal ? 'text-danger' : 'text-primary-dark' }}">{{ $label['nama'][$p['status']] }}</h1>
-                        <p class="text-body-md text-on-surface-variant">{{ $pesanStatus }}</p>
+            {{-- Nomor + total --}}
+            <section aria-label="Ringkasan pesanan" class="bg-white rounded-md shadow-card p-4 flex flex-wrap items-center gap-3">
+                <span class="w-12 h-12 rounded-md bg-mint text-primary flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-[28px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">package_2</span>
+                </span>
+                <span class="flex-1 min-w-fit flex flex-col">
+                    <span class="text-body-sm text-on-surface-variant">No. Pesanan</span>
+                    <span class="font-mono text-label-lg text-on-surface whitespace-nowrap">{{ $p['no_faktur'] }}</span>
+                </span>
+                <span class="ml-auto flex flex-col items-end shrink-0">
+                    <span class="text-body-sm text-on-surface-variant">Total Pembayaran</span>
+                    <span class="font-display text-headline-md text-primary-dark tabular-nums">{{ $rupiah($p['total']) }}</span>
+                </span>
+            </section>
+
+            <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-4 lg:gap-6 items-start">
+            {{-- Timeline (I3) --}}
+            <section aria-labelledby="judul-status" class="bg-white rounded-md shadow-card p-4 lg:p-6 flex flex-col gap-5 lg:sticky lg:top-26">
+                <div class="flex items-start gap-3 rounded-md px-4 py-3 {{ $batal ? 'bg-danger-container text-on-danger-container' : ($p['status'] === 'menunggu_pembayaran' ? 'bg-cream text-on-surface' : 'bg-mint text-on-surface') }}">
+                    <span class="material-symbols-outlined text-[26px] shrink-0 {{ $batal ? 'text-danger' : 'text-primary-dark' }}" aria-hidden="true">{{ $label['ikon'][$p['status']] }}</span>
+                    <div class="flex flex-col gap-0.5">
+                        <h2 id="judul-status" class="text-title-md {{ $batal ? '' : 'text-primary-dark' }}">{{ $label['nama']($p) }}</h2>
+                        <p class="text-body-md">{{ $pesanStatus }}{{ $batal && $p['potongan_poin'] > 0 ? ' Poin yang dipakai sudah dikembalikan.' : '' }}</p>
                     </div>
-                    <span class="inline-flex items-center gap-1 text-body-sm text-on-surface-variant shrink-0" title="Halaman ini diperbarui otomatis">
-                        <span class="w-2 h-2 rounded-full {{ $batal || $p['status'] === 'selesai' ? 'bg-outline' : 'bg-primary animate-pulse' }}" aria-hidden="true"></span>
-                        <span class="hidden sm:inline">{{ $batal || $p['status'] === 'selesai' ? 'Final' : 'Diperbarui otomatis' }}</span>
-                    </span>
                 </div>
+
+                <ol class="flex flex-col" aria-label="Riwayat status">
+                    @foreach ($langkah as $l)
+                        @php
+                            $k = $l['keadaan'];
+                            $bulat = [
+                                'selesai' => 'bg-primary text-white',
+                                'kini' => 'bg-white text-primary-dark border-2 border-accent ring-4 ring-cream',
+                                'batal' => 'bg-danger text-white',
+                                'nanti' => 'bg-white text-on-surface-variant border-2 border-outline-variant',
+                            ][$k];
+                        @endphp
+                        <li class="relative flex gap-4 pb-6 last:pb-0" @if ($k === 'kini') aria-current="step" @endif>
+                            @unless ($loop->last)
+                                <span class="absolute left-4 top-8 bottom-0 w-0.5 -translate-x-1/2 {{ $k === 'selesai' && $langkah[$loop->index + 1]['keadaan'] !== 'nanti' ? 'bg-primary' : 'bg-outline-variant' }}" aria-hidden="true"></span>
+                            @endunless
+                            <span class="relative w-8 h-8 rounded-full flex items-center justify-center shrink-0 {{ $bulat }}">
+                                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{ $k === 'selesai' ? 'check' : $l['ikon'] }}</span>
+                            </span>
+                            <span class="flex-1 min-w-0 pt-1 flex flex-col gap-0.5">
+                                <span class="text-title-md {{ $k === 'nanti' ? 'text-on-surface-variant font-normal' : ($k === 'batal' ? 'text-danger' : 'text-on-surface') }}">{{ $l['nama'] }}</span>
+                                @if ($l['waktu'])
+                                    <span class="text-body-sm text-on-surface-variant tabular-nums">{{ $tanggal($l['waktu']) }}</span>
+                                @endif
+                                @if ($k !== 'nanti')
+                                    <span class="text-body-sm text-on-surface-variant">{{ $l['ket'] }}</span>
+                                @endif
+                            </span>
+                        </li>
+                    @endforeach
+                </ol>
 
                 @if ($perluBayar)
                     <a href="{{ route('pelanggan.bayar', $p['id']) }}" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded bg-primary text-white text-label-lg hover:bg-primary-dark transition-colors duration-state-change">
@@ -86,42 +131,17 @@
                         {{ $p['pembayaran']['status'] === 'ditolak' ? 'Unggah Ulang Bukti Bayar' : 'Bayar Sekarang' }}
                     </a>
                 @endif
-
-                {{-- Timeline (I3) --}}
-                @unless ($batal)
-                    <ol class="flex flex-col" aria-label="Riwayat status">
-                        @foreach ($langkah as $i => $l)
-                            @php
-                                $lewat = $posisi !== false && $i <= $posisi;
-                                $kini = $i === $posisi;
-                                $w = $waktuStatus->get($l);
-                            @endphp
-                            <li class="relative flex gap-3 pb-4 last:pb-0" @if ($kini) aria-current="step" @endif>
-                                @unless ($loop->last)
-                                    <span class="absolute left-3.5 top-7 bottom-0 w-0.5 -translate-x-1/2 {{ $i < $posisi ? 'bg-primary' : 'bg-outline-variant' }}" aria-hidden="true"></span>
-                                @endunless
-                                <span class="relative w-7 h-7 rounded-full flex items-center justify-center shrink-0 {{ $lewat ? 'bg-primary text-white' : 'bg-mint text-on-surface-variant' }} {{ $kini ? 'ring-4 ring-primary-container' : '' }}">
-                                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">{{ $lewat ? 'check' : $label['ikon'][$l] }}</span>
-                                </span>
-                                <span class="flex-1 flex items-baseline justify-between gap-2 pt-1">
-                                    <span class="text-label-lg {{ $lewat ? 'text-on-surface' : 'text-on-surface-variant' }}">{{ $label['nama'][$l] }}</span>
-                                    @if ($w)
-                                        <span class="text-body-sm text-on-surface-variant tabular-nums">{{ $tanggal($w['created_at']) }}</span>
-                                    @endif
-                                </span>
-                            </li>
-                        @endforeach
-                    </ol>
-                @else
-                    <p class="rounded-md bg-danger-container text-on-danger-container px-3 py-2 text-body-sm">
-                        Dibatalkan {{ $tanggal(collect($p['riwayat_status'])->last()['created_at']) }}.{{ $p['potongan_poin'] > 0 ? ' Poin yang dipakai sudah dikembalikan.' : '' }}
+                @unless ($batal || $p['status'] === 'selesai')
+                    <p class="inline-flex items-center gap-2 text-body-sm text-on-surface-variant">
+                        <span class="w-2 h-2 rounded-full bg-primary animate-pulse" aria-hidden="true"></span>Status diperbarui otomatis
                     </p>
                 @endunless
             </section>
 
+            <div class="min-w-0 flex flex-col gap-4">
             {{-- Barang --}}
             <section aria-labelledby="judul-barang" class="bg-white rounded-md shadow-card">
-                <h2 id="judul-barang" class="px-4 pt-4 pb-2 text-title-md text-primary-dark">Barang ({{ count($p['detail']) }})</h2>
+                <h2 id="judul-barang" class="px-4 pt-4 pb-2 text-title-md text-on-surface">Barang ({{ count($p['detail']) }})</h2>
                 <ul class="divide-y divide-outline-variant">
                     @foreach ($p['detail'] as $d)
                         <li class="px-4 py-3 flex items-center justify-between gap-3">
@@ -138,16 +158,13 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
                 {{-- Pengiriman --}}
                 <section aria-labelledby="judul-kirim" class="bg-white rounded-md shadow-card p-4 flex flex-col gap-2 text-body-md">
-                    <h2 id="judul-kirim" class="text-title-md text-primary-dark">{{ $antar ? 'Pengantaran' : 'Ambil di Toko' }}</h2>
+                    <h2 id="judul-kirim" class="text-title-md text-on-surface">{{ $antar ? 'Pengantaran' : 'Ambil di Toko' }}</h2>
                     @if ($antar)
                         <p class="text-label-lg">{{ $p['nama_penerima'] }} · <span class="tabular-nums font-normal">{{ $p['no_hp_penerima'] }}</span></p>
                         <p class="text-on-surface-variant">{{ $p['alamat_antar'] }}</p>
                         <p class="text-body-sm text-on-surface-variant">{{ number_format($p['jarak_km'], 1, ',', '.') }} km dari toko</p>
-                        @if ($p['nama_pengantar'])
-                            <p class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">two_wheeler</span>Pengantar: <strong>{{ $p['nama_pengantar'] }}</strong></p>
-                        @endif
                     @else
-                        <p class="text-on-surface-variant">{{ $pengaturan['nama_toko'] }}, {{ $pengaturan['alamat_toko'] }}</p>
+                        <p class="text-on-surface-variant">{{ implode(', ', array_filter([$pengaturan['nama_toko'], $pengaturan['alamat_toko']])) }}</p>
                     @endif
                     @if ($p['catatan'])
                         <p class="rounded-md bg-cream px-3 py-2 text-body-sm"><strong>Catatan:</strong> {{ $p['catatan'] }}</p>
@@ -156,7 +173,7 @@
 
                 {{-- Pembayaran --}}
                 <section aria-labelledby="judul-bayar" class="bg-white rounded-md shadow-card p-4 flex flex-col gap-1.5 text-body-md">
-                    <h2 id="judul-bayar" class="text-title-md text-primary-dark pb-1">Pembayaran</h2>
+                    <h2 id="judul-bayar" class="text-title-md text-on-surface pb-1">Pembayaran</h2>
                     <p class="flex justify-between"><span class="text-on-surface-variant">Subtotal</span><span class="tabular-nums">{{ $rupiah($p['subtotal']) }}</span></p>
                     @if ($antar)
                         <p class="flex justify-between"><span class="text-on-surface-variant">Ongkir</span><span class="tabular-nums">{{ $rupiah($p['ongkir']) }}</span></p>
@@ -191,8 +208,10 @@
                     </a>
                 @endif
                 @if ($bisaBatal)
-                    <button type="button" id="tombol-batal" class="ml-auto text-label-lg text-danger hover:underline">Batalkan Pesanan</button>
+                    <button type="button" id="tombol-batal" class="ml-auto py-3 -my-3 text-label-lg text-danger hover:underline">Batalkan Pesanan</button>
                 @endif
+            </div>
+            </div>
             </div>
         </div>
 

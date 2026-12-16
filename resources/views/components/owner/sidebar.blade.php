@@ -13,15 +13,9 @@
 >
     <div class="flex flex-col gap-6 min-h-0 overflow-y-auto">
         {{-- Brand --}}
-        <div class="flex items-center gap-3 px-2 pt-1">
-            <span class="w-10 h-10 rounded-md bg-accent text-on-accent flex items-center justify-center shrink-0">
-                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">storefront</span>
-            </span>
-            <div class="flex flex-col">
-                <span class="font-display text-title-md font-semibold text-white">Sumber Hemart</span>
-                <span class="text-body-sm text-primary-container">Subang • Grosir &amp; Minimarket</span>
-            </div>
-        </div>
+        <a href="{{ route('owner.dashboard') }}" class="shrink-0 rounded-md bg-white px-4 py-2 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <img src="{{ asset('images/logo-sumber-hemart.png') }}" alt="Sumber Hemart" width="480" height="182" class="h-14 w-auto">
+        </a>
 
         {{-- Sidebar Navigation --}}
         <nav aria-label="Menu utama" class="flex flex-col gap-4">

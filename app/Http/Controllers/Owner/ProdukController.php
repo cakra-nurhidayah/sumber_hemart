@@ -55,7 +55,8 @@ class ProdukController extends Controller
                 'barcode' => $v->barcode->pluck('kode')->all(),
             ])->all(),
             'paginasi' => $paginasi,
-            'totalVarian' => $paginasi->total(),
+            'jumlahProduk' => Produk::count(),
+            'jumlahVarian' => Varian::count(),
             'q' => $q,
             'kategoriId' => $kategoriId,
         ]);

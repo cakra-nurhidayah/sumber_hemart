@@ -1,25 +1,8 @@
 @extends('layouts.owner')
 
 @php
-    // DUMMY: nanti diganti dari controller
-    $pendingVerificationCount = $pendingVerificationCount ?? 3;
-
-    // DUMMY: nanti diganti dari controller (Kategori::orderBy('nama')->get())
-    $kategori = $kategori ?? [
-        ['id' => 1, 'nama' => 'Sembako'],
-        ['id' => 2, 'nama' => 'Minuman'],
-        ['id' => 3, 'nama' => 'Makanan Ringan'],
-        ['id' => 4, 'nama' => 'Kebutuhan Rumah'],
-    ];
-
-    // DUMMY: pilihan nilai satuan.nama (skema: eceran, rencengan, dus). Stitch hanya menampilkan dua ini.
-    $opsiSatuan = $opsiSatuan ?? ['eceran', 'rencengan'];
-
     // Form tambah dimulai dengan satu varian berisi satu satuan eceran.
     // Diisi controller dari old input kalau validasi gagal (supaya owner tidak mengetik ulang).
-    $varianAwal = $varianAwal ?? [
-        ['ukuran' => '', 'sku' => '', 'stok_minimum' => '', 'berat_gram' => '', 'satuan' => [['nama' => 'eceran', 'isi' => 1]]],
-    ];
 
     $label = 'text-label-md text-primary-dark';
     $input = 'w-full rounded border border-outline bg-white px-3 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary';
@@ -32,7 +15,7 @@
 @section('header')
     <header class="bg-primary-dark text-white px-4 pt-6 pb-6 rounded-b-lg shadow-header lg:bg-transparent lg:text-on-surface lg:px-0 lg:pt-0 lg:pb-0 lg:rounded-none lg:shadow-none lg:max-w-5xl lg:w-full lg:mx-auto">
         <div class="flex flex-col gap-1">
-            <a href="{{ route('owner.produk') }}" class="inline-flex items-center gap-1 w-fit text-label-md text-mint lg:text-primary-dark hover:underline">
+            <a href="{{ route('owner.produk') }}" class="inline-flex items-center gap-1 w-fit py-2 -my-2 text-label-md text-mint lg:text-primary-dark hover:underline">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
                 Kembali ke Kelola Produk
             </a>

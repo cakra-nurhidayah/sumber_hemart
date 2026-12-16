@@ -7,7 +7,7 @@
     $pembayaran = $item['pembayaran'];
     $penjualan = $item['penjualan'];
     $pelanggan = $item['pengguna'];
-    $buktiUrl = asset($item['bukti_bayar']['file']);
+    $buktiUrl = $item['bukti_bayar']['file'];
     $metodeKey = strtolower($pembayaran['metode']);
     $metodeLabel = $metodeKey === 'qris' ? 'QRIS' : 'Transfer';
     $badgeVariant = $metodeKey === 'qris' ? 'accent' : 'cream';
@@ -58,6 +58,9 @@
         </div>
 
         {{-- Thumbnail bukti hanya untuk mobile (< lg) --}}
+        @if (! $buktiUrl)
+            <span class="lg:hidden shrink-0 w-20 rounded bg-danger-container text-on-danger-container px-2 py-2 text-center text-label-sm">Bukti tidak ada</span>
+        @else
         <button
             type="button"
             class="js-open-lightbox lg:hidden shrink-0 w-16 h-16 rounded overflow-hidden border border-outline-variant bg-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
@@ -71,6 +74,7 @@
                 class="w-full h-full object-cover"
             >
         </button>
+        @endif
     </article>
 
     {{-- Aksi mobile (< lg) di bawah kartu --}}

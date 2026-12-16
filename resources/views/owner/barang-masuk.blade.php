@@ -1,54 +1,6 @@
 @extends('layouts.owner')
 
 @php
-    // DUMMY: nanti diganti dari controller
-    $pendingVerificationCount = $pendingVerificationCount ?? 3;
-
-    // DUMMY: nanti diganti dari controller (Pemasok::orderBy('nama')->get())
-    $pemasok = $pemasok ?? [
-        ['id' => 1, 'nama' => 'PT Sumber Makmur Abadi', 'kontak' => 'Pak Hendra Wijaya', 'no_hp' => '0812-2345-6789'],
-        ['id' => 2, 'nama' => 'CV Jaya Pangan Subang', 'kontak' => 'Bu Dewi Lestari', 'no_hp' => '0813-9876-5432'],
-        ['id' => 3, 'nama' => 'Distributor Sembako Pantura', 'kontak' => 'Pak Agus Santoso', 'no_hp' => '0852-1122-3344'],
-    ];
-
-    // DUMMY: daftar varian untuk pencarian/scan. Backend sebaiknya pakai endpoint pencarian (JSON) karena ±2.000 produk.
-    // harga_beli = harga beli terakhir per satuan terkecil (B7), dipakai sebagai nilai awal.
-    $varianCari = $varianCari ?? [
-        ['id' => 2, 'nama' => 'Minyak Goreng', 'ukuran' => '1000 ml', 'sku' => 'SH-SMB-0012', 'barcode' => ['8992753101201'], 'stok' => 6, 'harga_beli' => 16200],
-        ['id' => 3, 'nama' => 'Beras Pandan Wangi', 'ukuran' => '5 kg', 'sku' => 'SH-SMB-0001', 'barcode' => ['8991002100015'], 'stok' => 28, 'harga_beli' => 68000],
-        ['id' => 7, 'nama' => 'Gula Pasir', 'ukuran' => '1 kg', 'sku' => 'SH-SMB-0005', 'barcode' => ['8991906101012'], 'stok' => 42, 'harga_beli' => 15500],
-        ['id' => 4, 'nama' => 'Kopi Bubuk Kapal Api', 'ukuran' => '165 g', 'sku' => 'SH-MIN-0088', 'barcode' => ['8991002101111'], 'stok' => 0, 'harga_beli' => 13800],
-        ['id' => 5, 'nama' => 'Mi Instan Goreng', 'ukuran' => '85 g', 'sku' => 'SH-MKN-0215', 'barcode' => ['8992388101015'], 'stok' => 120, 'harga_beli' => 2600],
-        ['id' => 6, 'nama' => 'Teh Botol Sosro', 'ukuran' => '350 ml', 'sku' => 'SH-MIN-0041', 'barcode' => ['8996001300114'], 'stok' => 5, 'harga_beli' => 3700],
-        ['id' => 9, 'nama' => 'Susu UHT Full Cream', 'ukuran' => '1000 ml', 'sku' => 'SH-MIN-0062', 'barcode' => ['8998009010200'], 'stok' => 7, 'harga_beli' => null],
-        ['id' => 8, 'nama' => 'Sabun Cuci Piring', 'ukuran' => '750 ml', 'sku' => 'SH-RMH-0033', 'barcode' => ['8999999036423'], 'stok' => 0, 'harga_beli' => 11900],
-    ];
-
-    // DUMMY: riwayat barang masuk terbaru (barang_masuk join pemasok, pengguna, barang_masuk_detail, varian, produk)
-    $riwayatBarangMasuk = $riwayatBarangMasuk ?? [
-        [
-            'id' => 12, 'tanggal' => '2026-12-07', 'pemasok_nama' => 'PT Sumber Makmur Abadi', 'dibuat_oleh_nama' => 'Kak Prasetya', 'catatan' => 'Faktur SMA-0912',
-            'detail' => [
-                ['nama' => 'Minyak Goreng', 'ukuran' => '1000 ml', 'jumlah' => 40, 'harga_beli' => 16200],
-                ['nama' => 'Gula Pasir', 'ukuran' => '1 kg', 'jumlah' => 30, 'harga_beli' => 15500],
-            ],
-        ],
-        [
-            'id' => 11, 'tanggal' => '2026-12-05', 'pemasok_nama' => 'CV Jaya Pangan Subang', 'dibuat_oleh_nama' => 'Kak Prasetya', 'catatan' => null,
-            'detail' => [
-                ['nama' => 'Mi Instan Goreng', 'ukuran' => '85 g', 'jumlah' => 200, 'harga_beli' => 2600],
-                ['nama' => 'Teh Botol Sosro', 'ukuran' => '350 ml', 'jumlah' => 48, 'harga_beli' => 3700],
-                ['nama' => 'Kopi Bubuk Kapal Api', 'ukuran' => '165 g', 'jumlah' => 20, 'harga_beli' => 13800],
-            ],
-        ],
-        [
-            'id' => 10, 'tanggal' => '2026-12-01', 'pemasok_nama' => 'Distributor Sembako Pantura', 'dibuat_oleh_nama' => 'Kak Prasetya', 'catatan' => 'Stok awal',
-            'detail' => [
-                ['nama' => 'Beras Pandan Wangi', 'ukuran' => '5 kg', 'jumlah' => 25, 'harga_beli' => 68000],
-            ],
-        ],
-    ];
-
     $angka = fn (int $n): string => number_format($n, 0, ',', '.');
     $rupiah = fn (int $n): string => 'Rp ' . number_format($n, 0, ',', '.');
     $tanggalId = fn (string $tgl): string => \Illuminate\Support\Carbon::parse($tgl)->locale('id')->translatedFormat('j M Y');
@@ -86,7 +38,7 @@
                 <div class="sm:col-span-2 flex flex-col gap-1">
                     <div class="flex items-center justify-between gap-2">
                         <label for="pemasok-id" class="{{ $label }}">Supplier <span class="text-danger">*</span></label>
-                        <a href="{{ route('owner.supplier', ['tambah' => 1]) }}" class="text-label-md text-primary hover:underline">+ Supplier baru</a>
+                        <a href="{{ route('owner.supplier', ['tambah' => 1]) }}" class="px-2 py-2 -mx-2 -my-2 text-label-md text-primary hover:underline">+ Supplier baru</a>
                     </div>
                     <select id="pemasok-id" name="pemasok_id" required class="{{ $input }}">
                         @foreach ($pemasok as $p)
@@ -468,11 +420,6 @@
             });
 
             form.addEventListener('submit', function (e) {
-                if (form.getAttribute('action') === '#') {
-                    e.preventDefault();
-                    alert('Tampilan saja: penyimpanan barang masuk dibuat di MODE BACKEND.');
-                    return;
-                }
                 simpanBtn.disabled = true; // cegah simpan ganda (stok bertambah dua kali)
             });
 

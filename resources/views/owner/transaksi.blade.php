@@ -8,15 +8,6 @@
 --}}
 
 @php
-    // DUMMY: nanti diganti dari controller
-    $pendingVerificationCount = $pendingVerificationCount ?? 3;
-
-    // DUMMY: tanggal hari ini (controller: today() dengan timezone Asia/Jakarta)
-    $hariIni = $hariIni ?? '2026-12-09';
-
-    // DUMMY: nilai 1 poin dalam rupiah (tabel pengaturan) — untuk menghitung poin yang dikembalikan saat dibatalkan owner
-    $nilaiPoinRupiah = $nilaiPoinRupiah ?? 1000;
-
     // ---------- Filter dari query string ----------
     $rentang = in_array(request('rentang'), ['hari_ini', 'kemarin', '7_hari', 'kustom'], true) ? request('rentang') : 'hari_ini';
     $kanalFilter = in_array(request('kanal'), ['kasir', 'online', 'manual'], true) ? request('kanal') : '';
@@ -36,174 +27,8 @@
         default => [$tglHariIni->copy(), $tglHariIni->copy()],
     };
 
-    // DUMMY: nanti diganti dari controller
-    // Penjualan::with(['detail', 'pembayaran', 'pelanggan', 'kasir'])->whereBetween(created_at)->...->paginate(20)
-    // Satu baris = satu penjualan. Nama barang & harga di detail = snapshot saat transaksi.
-    $semuaTransaksi = $transaksi ?? [
-        [
-            'id' => 1052, 'no_faktur' => 'SH-20261209-0052', 'kanal' => 'kasir', 'pengambilan' => 'di_toko', 'status' => 'selesai',
-            'created_at' => '2026-12-09 14:21:08', 'selesai_pada' => '2026-12-09 14:21:08',
-            'pelanggan_nama' => null, 'pelanggan_no_hp' => null, 'kasir_nama' => 'Dewi Anggraeni',
-            'subtotal' => 61500, 'ongkir' => 0, 'potongan_poin' => 0, 'total' => 61500,
-            'detail' => [
-                ['nama_barang' => 'Minyak Goreng Bimoli 1000 ml', 'nama_satuan' => 'eceran', 'jumlah' => 2, 'isi' => 1, 'jumlah_stok' => 2, 'harga' => 18500, 'subtotal' => 37000],
-                ['nama_barang' => 'Mi Instan Goreng Indomie 85 g', 'nama_satuan' => 'eceran', 'jumlah' => 5, 'isi' => 1, 'jumlah_stok' => 5, 'harga' => 3100, 'subtotal' => 15500],
-                ['nama_barang' => 'Teh Botol Sosro 350 ml', 'nama_satuan' => 'eceran', 'jumlah' => 2, 'isi' => 1, 'jumlah_stok' => 2, 'harga' => 4500, 'subtotal' => 9000],
-            ],
-            'pembayaran' => [['metode' => 'tunai', 'jumlah' => 61500, 'uang_diterima' => 70000, 'status' => 'lunas']],
-            'riwayat_status' => [['ke_status' => 'selesai', 'created_at' => '2026-12-09 14:21:08', 'oleh' => 'Dewi Anggraeni', 'catatan' => null]],
-        ],
-        [
-            'id' => 1051, 'no_faktur' => 'SH-20261209-0051', 'kanal' => 'online', 'pengambilan' => 'antar', 'status' => 'diantar',
-            'created_at' => '2026-12-09 13:40:15', 'selesai_pada' => null,
-            'pelanggan_nama' => 'Rina Marlina', 'pelanggan_no_hp' => '0812-2045-7781', 'kasir_nama' => 'Asep Hidayat',
-            'alamat_antar' => 'Jl. Arief Rahman Hakim No. 12, Cigadung, Subang', 'jarak_km' => 1.84, 'nama_pengantar' => 'Yudi',
-            'subtotal' => 95600, 'ongkir' => 10000, 'potongan_poin' => 8000, 'total' => 97600,
-            'detail' => [
-                ['nama_barang' => 'Beras Pandan Wangi 5 kg', 'nama_satuan' => 'eceran', 'jumlah' => 1, 'isi' => 1, 'jumlah_stok' => 1, 'harga' => 74000, 'subtotal' => 74000],
-                ['nama_barang' => 'Kopi Bubuk Kapal Api 25 g', 'nama_satuan' => 'rencengan', 'jumlah' => 1, 'isi' => 10, 'jumlah_stok' => 10, 'harga' => 16500, 'subtotal' => 16500],
-                ['nama_barang' => 'Kopi Bubuk Kapal Api 25 g', 'nama_satuan' => 'eceran', 'jumlah' => 3, 'isi' => 1, 'jumlah_stok' => 3, 'harga' => 1700, 'subtotal' => 5100],
-            ],
-            'pembayaran' => [['metode' => 'transfer', 'jumlah' => 97600, 'uang_diterima' => null, 'status' => 'lunas']],
-            'riwayat_status' => [
-                ['ke_status' => 'menunggu_pembayaran', 'created_at' => '2026-12-09 13:40:15', 'oleh' => 'Rina Marlina', 'catatan' => null],
-                ['ke_status' => 'baru', 'created_at' => '2026-12-09 13:52:40', 'oleh' => 'Kak Prasetya', 'catatan' => 'Bukti transfer disetujui'],
-                ['ke_status' => 'disiapkan', 'created_at' => '2026-12-09 13:58:02', 'oleh' => 'Asep Hidayat', 'catatan' => null],
-                ['ke_status' => 'diantar', 'created_at' => '2026-12-09 14:12:31', 'oleh' => 'Asep Hidayat', 'catatan' => 'Pengantar: Yudi'],
-            ],
-        ],
-        [
-            'id' => 1050, 'no_faktur' => 'SH-20261209-0050', 'kanal' => 'kasir', 'pengambilan' => 'di_toko', 'status' => 'selesai',
-            'created_at' => '2026-12-09 12:05:44', 'selesai_pada' => '2026-12-09 12:05:44',
-            'pelanggan_nama' => 'Ibu Sumiati', 'pelanggan_no_hp' => '0857-2213-0456', 'kasir_nama' => 'Dewi Anggraeni',
-            'subtotal' => 165500, 'ongkir' => 0, 'potongan_poin' => 16000, 'total' => 149500,
-            'detail' => [
-                ['nama_barang' => 'Kopi Bubuk Kapal Api 165 g', 'nama_satuan' => 'rencengan', 'jumlah' => 1, 'isi' => 10, 'jumlah_stok' => 10, 'harga' => 148000, 'subtotal' => 148000],
-                ['nama_barang' => 'Gula Pasir Gulaku 1 kg', 'nama_satuan' => 'eceran', 'jumlah' => 1, 'isi' => 1, 'jumlah_stok' => 1, 'harga' => 17500, 'subtotal' => 17500],
-            ],
-            'pembayaran' => [['metode' => 'qris', 'jumlah' => 149500, 'uang_diterima' => null, 'status' => 'lunas']],
-            'riwayat_status' => [['ke_status' => 'selesai', 'created_at' => '2026-12-09 12:05:44', 'oleh' => 'Dewi Anggraeni', 'catatan' => 'Tukar 16 poin']],
-        ],
-        [
-            'id' => 1049, 'no_faktur' => 'SH-20261209-0049', 'kanal' => 'online', 'pengambilan' => 'ambil', 'status' => 'menunggu_pembayaran',
-            'created_at' => '2026-12-09 11:52:10', 'selesai_pada' => null,
-            'pelanggan_nama' => 'Dedi Kurniawan', 'pelanggan_no_hp' => '0813-9920-1145', 'kasir_nama' => null,
-            'subtotal' => 45800, 'ongkir' => 0, 'potongan_poin' => 0, 'total' => 45800,
-            'detail' => [
-                ['nama_barang' => 'Susu UHT Full Cream Ultra 1000 ml', 'nama_satuan' => 'eceran', 'jumlah' => 1, 'isi' => 1, 'jumlah_stok' => 1, 'harga' => 19800, 'subtotal' => 19800],
-                ['nama_barang' => 'Deterjen Bubuk Rinso 770 g', 'nama_satuan' => 'eceran', 'jumlah' => 1, 'isi' => 1, 'jumlah_stok' => 1, 'harga' => 21500, 'subtotal' => 21500],
-                ['nama_barang' => 'Teh Botol Sosro 350 ml', 'nama_satuan' => 'eceran', 'jumlah' => 1, 'isi' => 1, 'jumlah_stok' => 1, 'harga' => 4500, 'subtotal' => 4500],
-            ],
-            'pembayaran' => [['metode' => 'qris', 'jumlah' => 45800, 'uang_diterima' => null, 'status' => 'menunggu_verifikasi']],
-            'riwayat_status' => [['ke_status' => 'menunggu_pembayaran', 'created_at' => '2026-12-09 11:52:10', 'oleh' => 'Dedi Kurniawan', 'catatan' => null]],
-        ],
-        [
-            'id' => 1048, 'no_faktur' => 'SH-20261209-0048', 'kanal' => 'kasir', 'pengambilan' => 'di_toko', 'status' => 'dibatalkan',
-            'created_at' => '2026-12-09 10:30:22', 'selesai_pada' => '2026-12-09 10:30:22',
-            'dibatalkan_pada' => '2026-12-09 11:02:09', 'dibatalkan_oleh_nama' => 'Kak Prasetya',
-            'alasan_batal' => 'Kasir salah scan Minyak Goreng 2x, transaksi diulang dengan jumlah yang benar.',
-            'pelanggan_nama' => null, 'pelanggan_no_hp' => null, 'kasir_nama' => 'Asep Hidayat',
-            'subtotal' => 55500, 'ongkir' => 0, 'potongan_poin' => 0, 'total' => 55500,
-            'detail' => [
-                ['nama_barang' => 'Minyak Goreng Bimoli 1000 ml', 'nama_satuan' => 'eceran', 'jumlah' => 3, 'isi' => 1, 'jumlah_stok' => 3, 'harga' => 18500, 'subtotal' => 55500],
-            ],
-            'pembayaran' => [['metode' => 'tunai', 'jumlah' => 55500, 'uang_diterima' => 60000, 'status' => 'lunas']],
-            'riwayat_status' => [
-                ['ke_status' => 'selesai', 'created_at' => '2026-12-09 10:30:22', 'oleh' => 'Asep Hidayat', 'catatan' => null],
-                ['ke_status' => 'dibatalkan', 'created_at' => '2026-12-09 11:02:09', 'oleh' => 'Kak Prasetya', 'catatan' => 'Dibatalkan owner'],
-            ],
-        ],
-        [
-            'id' => 1047, 'no_faktur' => 'SH-20261209-0047', 'kanal' => 'online', 'pengambilan' => 'antar', 'status' => 'selesai',
-            'created_at' => '2026-12-09 09:15:37', 'selesai_pada' => '2026-12-09 10:02:50',
-            'pelanggan_nama' => 'Hendra Saputra', 'pelanggan_no_hp' => '0821-1180-3392', 'kasir_nama' => 'Dewi Anggraeni',
-            'alamat_antar' => 'Perum Bukit Indah Blok C-7, Sukamelang, Subang', 'jarak_km' => 2.95, 'nama_pengantar' => 'Yudi',
-            'subtotal' => 127000, 'ongkir' => 15000, 'potongan_poin' => 0, 'total' => 142000,
-            'detail' => [
-                ['nama_barang' => 'Beras Pandan Wangi 5 kg', 'nama_satuan' => 'eceran', 'jumlah' => 1, 'isi' => 1, 'jumlah_stok' => 1, 'harga' => 74000, 'subtotal' => 74000],
-                ['nama_barang' => 'Sabun Cuci Piring Sunlight 750 ml', 'nama_satuan' => 'eceran', 'jumlah' => 1, 'isi' => 1, 'jumlah_stok' => 1, 'harga' => 14000, 'subtotal' => 14000],
-                ['nama_barang' => 'Mi Instan Goreng Indomie 85 g', 'nama_satuan' => 'rencengan', 'jumlah' => 1, 'isi' => 10, 'jumlah_stok' => 10, 'harga' => 30000, 'subtotal' => 30000],
-                ['nama_barang' => 'Teh Botol Sosro 350 ml', 'nama_satuan' => 'eceran', 'jumlah' => 2, 'isi' => 1, 'jumlah_stok' => 2, 'harga' => 4500, 'subtotal' => 9000],
-            ],
-            'pembayaran' => [['metode' => 'cod', 'jumlah' => 142000, 'uang_diterima' => 150000, 'status' => 'lunas']],
-            'riwayat_status' => [
-                ['ke_status' => 'baru', 'created_at' => '2026-12-09 09:15:37', 'oleh' => 'Hendra Saputra', 'catatan' => 'COD'],
-                ['ke_status' => 'disiapkan', 'created_at' => '2026-12-09 09:20:11', 'oleh' => 'Dewi Anggraeni', 'catatan' => null],
-                ['ke_status' => 'diantar', 'created_at' => '2026-12-09 09:41:05', 'oleh' => 'Dewi Anggraeni', 'catatan' => 'Pengantar: Yudi'],
-                ['ke_status' => 'selesai', 'created_at' => '2026-12-09 10:02:50', 'oleh' => 'Dewi Anggraeni', 'catatan' => 'Uang COD diterima'],
-            ],
-        ],
-        [
-            'id' => 1046, 'no_faktur' => 'SH-20261209-0046', 'kanal' => 'manual', 'pengambilan' => 'antar', 'status' => 'disiapkan',
-            'created_at' => '2026-12-09 08:50:03', 'selesai_pada' => null,
-            'pelanggan_nama' => 'Bu Nining (WA)', 'pelanggan_no_hp' => '0852-2390-1187', 'kasir_nama' => 'Dewi Anggraeni',
-            'alamat_antar' => 'Jl. Otista Gg. Melati No. 4, Karanganyar, Subang', 'jarak_km' => 0.72, 'nama_pengantar' => null,
-            'subtotal' => 37000, 'ongkir' => 5000, 'potongan_poin' => 0, 'total' => 42000,
-            'detail' => [
-                ['nama_barang' => 'Minyak Goreng Bimoli 1000 ml', 'nama_satuan' => 'eceran', 'jumlah' => 2, 'isi' => 1, 'jumlah_stok' => 2, 'harga' => 18500, 'subtotal' => 37000],
-            ],
-            'pembayaran' => [['metode' => 'cod', 'jumlah' => 42000, 'uang_diterima' => null, 'status' => 'menunggu']],
-            'riwayat_status' => [
-                ['ke_status' => 'baru', 'created_at' => '2026-12-09 08:50:03', 'oleh' => 'Dewi Anggraeni', 'catatan' => 'Pesanan lewat WhatsApp'],
-                ['ke_status' => 'disiapkan', 'created_at' => '2026-12-09 08:55:47', 'oleh' => 'Dewi Anggraeni', 'catatan' => null],
-            ],
-        ],
-        [
-            'id' => 1045, 'no_faktur' => 'SH-20261209-0045', 'kanal' => 'online', 'pengambilan' => 'antar', 'status' => 'dibatalkan',
-            'created_at' => '2026-12-09 06:05:51', 'selesai_pada' => null,
-            'dibatalkan_pada' => '2026-12-09 08:05:51', 'dibatalkan_oleh_nama' => null,
-            'alasan_batal' => 'Melewati batas waktu pembayaran (2 jam).',
-            'pelanggan_nama' => 'Yogi Pratama', 'pelanggan_no_hp' => '0896-1102-7754', 'kasir_nama' => null,
-            'alamat_antar' => 'Jl. Mayjen Sutoyo No. 88, Soklat, Subang', 'jarak_km' => 1.21, 'nama_pengantar' => null,
-            'subtotal' => 35000, 'ongkir' => 10000, 'potongan_poin' => 0, 'total' => 45000,
-            'detail' => [
-                ['nama_barang' => 'Gula Pasir Gulaku 1 kg', 'nama_satuan' => 'eceran', 'jumlah' => 2, 'isi' => 1, 'jumlah_stok' => 2, 'harga' => 17500, 'subtotal' => 35000],
-            ],
-            'pembayaran' => [['metode' => 'transfer', 'jumlah' => 45000, 'uang_diterima' => null, 'status' => 'menunggu']],
-            'riwayat_status' => [
-                ['ke_status' => 'menunggu_pembayaran', 'created_at' => '2026-12-09 06:05:51', 'oleh' => 'Yogi Pratama', 'catatan' => null],
-                ['ke_status' => 'dibatalkan', 'created_at' => '2026-12-09 08:05:51', 'oleh' => null, 'catatan' => 'Batas waktu bayar habis'],
-            ],
-        ],
-        [
-            'id' => 1044, 'no_faktur' => 'SH-20261209-0044', 'kanal' => 'kasir', 'pengambilan' => 'di_toko', 'status' => 'selesai',
-            'created_at' => '2026-12-09 07:32:18', 'selesai_pada' => '2026-12-09 07:32:18',
-            'pelanggan_nama' => null, 'pelanggan_no_hp' => null, 'kasir_nama' => 'Asep Hidayat',
-            'subtotal' => 22300, 'ongkir' => 0, 'potongan_poin' => 0, 'total' => 22300,
-            'detail' => [
-                ['nama_barang' => 'Sari Roti 250 ml', 'nama_satuan' => 'eceran', 'jumlah' => 2, 'isi' => 1, 'jumlah_stok' => 2, 'harga' => 6500, 'subtotal' => 13000],
-                ['nama_barang' => 'Mi Instan Goreng Indomie 85 g', 'nama_satuan' => 'eceran', 'jumlah' => 3, 'isi' => 1, 'jumlah_stok' => 3, 'harga' => 3100, 'subtotal' => 9300],
-            ],
-            'pembayaran' => [['metode' => 'tunai', 'jumlah' => 22300, 'uang_diterima' => 25000, 'status' => 'lunas']],
-            'riwayat_status' => [['ke_status' => 'selesai', 'created_at' => '2026-12-09 07:32:18', 'oleh' => 'Asep Hidayat', 'catatan' => null]],
-        ],
-    ];
-
-    // Data dari controller sudah tersaring (query). Penyaringan array di bawah hanya untuk data dummy.
-    $grupStatus = [
-        'selesai' => ['selesai'],
-        'berjalan' => ['menunggu_pembayaran', 'baru', 'disiapkan', 'diantar', 'siap_diambil'],
-        'dibatalkan' => ['dibatalkan'],
-    ];
-    $daftar = isset($paginasi) ? $semuaTransaksi : array_values(array_filter($semuaTransaksi, function ($t) use ($dari, $sampai, $kanalFilter, $statusFilter, $grupStatus, $q) {
-        $tgl = substr($t['created_at'], 0, 10);
-        if ($tgl < $dari->toDateString() || $tgl > $sampai->toDateString()) return false;
-        if ($kanalFilter && $t['kanal'] !== $kanalFilter) return false;
-        if ($statusFilter && !in_array($t['status'], $grupStatus[$statusFilter], true)) return false;
-        if ($q !== '' && !str_contains(strtolower($t['no_faktur'] . ' ' . ($t['pelanggan_nama'] ?? '')), strtolower($q))) return false;
-        return true;
-    }));
-    $selesai = array_filter($daftar, fn ($t) => $t['status'] === 'selesai');
-    $ringkasan = $ringkasan ?? [
-        'total_selesai' => array_sum(array_column($selesai, 'total')),
-        'jumlah_selesai' => count($selesai),
-        'jumlah_batal' => count(array_filter($daftar, fn ($t) => $t['status'] === 'dibatalkan')),
-        'jumlah_berjalan' => count(array_filter($daftar, fn ($t) => in_array($t['status'], $grupStatus['berjalan'], true))),
-    ];
-
-    // DUMMY: transaksi yang dibuka (controller: Penjualan::with(...)->find(request('detail')))
-    $detailId = (int) request('detail');
-    $dipilih = isset($paginasi) ? ($dipilih ?? null) : collect($semuaTransaksi)->firstWhere('id', $detailId);
+    // Dari TransaksiController@index (sudah disaring di query): $transaksi, $paginasi, $ringkasan, $dipilih (null = belum ada yang dibuka)
+    $daftar = $transaksi;
 
     // ---------- Helper tampilan ----------
     $rupiah = fn (int $n): string => 'Rp ' . number_format($n, 0, ',', '.');
@@ -336,6 +161,10 @@
         <x-owner.summary-card title="Masih Berjalan" :value="$ringkasan['jumlah_berjalan']" icon="pending_actions" icon-color="text-accent" />
         <x-owner.summary-card class="col-span-2 lg:col-span-1" title="Dibatalkan" :value="$ringkasan['jumlah_batal']" icon="block" icon-color="text-danger" />
     </section>
+
+    @if ($ringkasan['ongkir_selesai'] > 0 || $ringkasan['potongan_selesai'] > 0)
+        <p class="-mt-2 text-body-sm text-on-surface-variant">Total penjualan = harga barang saja. Ongkir {{ $rupiah($ringkasan['ongkir_selesai']) }}, potongan poin {{ $rupiah($ringkasan['potongan_selesai']) }}.</p>
+    @endif
 
     {{-- ================= Daftar + detail ================= --}}
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 xl:gap-6">
@@ -684,11 +513,6 @@
             konfirmasi.addEventListener('change', cekSiap);
 
             form.addEventListener('submit', function (e) {
-                if (form.getAttribute('action') === '#') {
-                    e.preventDefault();
-                    alert('Tampilan saja: pembatalan transaksi dibuat di MODE BACKEND.');
-                    return;
-                }
                 kirim.disabled = true; // cegah submit ganda (server tetap wajib menolak pembatalan kedua)
             });
         });

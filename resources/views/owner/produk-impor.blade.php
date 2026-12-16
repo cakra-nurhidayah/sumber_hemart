@@ -1,9 +1,6 @@
 @extends('layouts.owner')
 
 @php
-    // DUMMY: nanti diganti dari controller
-    $pendingVerificationCount = $pendingVerificationCount ?? 3;
-
     // Langkah ditentukan controller (pratinjau hanya kalau ada hasil periksa di session, hasil hanya setelah impor).
     $langkah = $langkah ?? request('langkah', 'unggah');
     if (! in_array($langkah, ['unggah', 'pratinjau', 'hasil'], true)) {
@@ -15,61 +12,6 @@
         ['judul' => 'Unggah', 'keterangan' => $langkahAktif > 1 ? 'File CSV dipilih' : 'Pilih file CSV'],
         ['judul' => 'Pratinjau', 'keterangan' => 'Periksa data & galat'],
         ['judul' => 'Hasil', 'keterangan' => 'Ringkasan impor'],
-    ];
-
-    // Kolom CSV dari controller (ImporProdukService::KOLOM). Dummy di bawah hanya cadangan tampilan.
-    $kolomCsv = $kolomCsv ?? [
-        ['nama' => 'nama_produk', 'wajib' => true, 'contoh' => 'Minyak Goreng Tropical'],
-        ['nama' => 'merek', 'wajib' => false, 'contoh' => 'Tropical'],
-        ['nama' => 'kategori', 'wajib' => true, 'contoh' => 'Sembako'],
-        ['nama' => 'ukuran', 'wajib' => true, 'contoh' => '1000 ml'],
-        ['nama' => 'sku', 'wajib' => true, 'contoh' => 'SH-SMB-0012'],
-        ['nama' => 'satuan', 'wajib' => true, 'contoh' => 'eceran'],
-        ['nama' => 'isi', 'wajib' => true, 'contoh' => '1'],
-        ['nama' => 'harga', 'wajib' => true, 'contoh' => '18500'],
-        ['nama' => 'barcode', 'wajib' => false, 'contoh' => '8992753101201'],
-        ['nama' => 'berat_gram', 'wajib' => false, 'contoh' => '1020'],
-        ['nama' => 'stok_minimum', 'wajib' => false, 'contoh' => '8'],
-    ];
-
-    // DUMMY: nanti diganti dari hasil parsing file (disimpan di session)
-    $ringkasan = $ringkasan ?? [
-        'nama_file' => 'katalog_sumber_hemart_des2026.csv',
-        'total' => 2000,
-        'valid' => 1984,
-        'bermasalah' => 16,
-    ];
-
-    // DUMMY: 10 baris pertama file
-    $pratinjau = $pratinjau ?? [
-        ['baris' => 1, 'nama_produk' => 'Beras Pandan Wangi', 'ukuran' => '5 kg', 'sku' => 'SH-SMB-0001', 'satuan' => 'eceran', 'harga' => 74000, 'barcode' => '8991002100015', 'valid' => true],
-        ['baris' => 2, 'nama_produk' => 'Minyak Goreng', 'ukuran' => '1000 ml', 'sku' => 'SH-SMB-0012', 'satuan' => 'eceran', 'harga' => 18500, 'barcode' => '8992753101201', 'valid' => true],
-        ['baris' => 3, 'nama_produk' => 'Gula Pasir', 'ukuran' => '1 kg', 'sku' => 'SH-SMB-0005', 'satuan' => 'eceran', 'harga' => 17500, 'barcode' => '8991906101012', 'valid' => true],
-        ['baris' => 4, 'nama_produk' => 'Sari Roti', 'ukuran' => '250 ml', 'sku' => 'SH-ROT-0104', 'satuan' => 'eceran', 'harga' => 6500, 'barcode' => '8992761110012', 'valid' => true],
-        ['baris' => 5, 'nama_produk' => 'Teh Botol Sosro', 'ukuran' => '350 ml', 'sku' => 'SH-MIN-0041', 'satuan' => 'eceran', 'harga' => 4500, 'barcode' => '8996001300114', 'valid' => true],
-        ['baris' => 6, 'nama_produk' => 'Mi Instan Goreng', 'ukuran' => '85 g', 'sku' => 'SH-MKN-0215', 'satuan' => 'eceran', 'harga' => 3100, 'barcode' => '8992388101015', 'valid' => true],
-        ['baris' => 7, 'nama_produk' => 'Kopi Bubuk Kapal Api', 'ukuran' => '165 g', 'sku' => 'SH-MIN-0088', 'satuan' => 'rencengan', 'harga' => 15200, 'barcode' => '8991002101111', 'valid' => true],
-        ['baris' => 8, 'nama_produk' => 'Susu UHT Full Cream', 'ukuran' => '1000 ml', 'sku' => 'SH-MIN-0062', 'satuan' => 'eceran', 'harga' => 19800, 'barcode' => '8998009010200', 'valid' => true],
-        ['baris' => 9, 'nama_produk' => 'Sabun Cuci Piring', 'ukuran' => '750 ml', 'sku' => 'SH-RMH-0033', 'satuan' => 'eceran', 'harga' => 14000, 'barcode' => '8999999036423', 'valid' => true],
-        ['baris' => 10, 'nama_produk' => 'Kecap Manis Bango', 'ukuran' => '550 ml', 'sku' => 'SH-SMB-0049', 'satuan' => 'eceran', 'harga' => 23500, 'barcode' => '8999999051211', 'valid' => true],
-    ];
-
-    // DUMMY: baris yang gagal validasi
-    $bermasalah = $bermasalah ?? [
-        ['baris' => 47, 'nama_produk' => 'Susu Kental Manis', 'ukuran' => '370 g', 'sku' => 'SH-MIN-0109', 'alasan' => 'Barcode duplikat'],
-        ['baris' => 112, 'nama_produk' => 'Tepung Terigu Segitiga', 'ukuran' => '1 kg', 'sku' => 'SH-SMB-0074', 'alasan' => 'Harga kosong'],
-        ['baris' => 389, 'nama_produk' => 'Saus Sambal ABC', 'ukuran' => null, 'sku' => 'SH-SMB-0192', 'alasan' => 'Ukuran belum diisi'],
-        ['baris' => 504, 'nama_produk' => 'Air Mineral Aqua', 'ukuran' => '600 ml', 'sku' => 'AQUA 600', 'alasan' => 'Format SKU tidak sesuai'],
-        ['baris' => 1203, 'nama_produk' => 'Deterjen Cair', 'ukuran' => '700 ml', 'sku' => 'SH-RMH-0118', 'alasan' => 'Barcode duplikat'],
-    ];
-
-    // DUMMY: hasil setelah impor dijalankan
-    $hasil = $hasil ?? [
-        'nama_file' => $ringkasan['nama_file'],
-        'berhasil' => 1984,
-        'dilewati' => 16,
-        'produk_baru' => 1312,
-        'varian_baru' => 1984,
     ];
 
     $angka = fn (int $n): string => number_format($n, 0, ',', '.');
@@ -85,7 +27,7 @@
 @section('header')
     <header class="bg-primary-dark text-white px-4 pt-6 pb-6 rounded-b-lg shadow-header lg:bg-transparent lg:text-on-surface lg:px-0 lg:pt-0 lg:pb-0 lg:rounded-none lg:shadow-none lg:max-w-6xl lg:w-full lg:mx-auto">
         <div class="flex flex-col gap-1">
-            <a href="{{ route('owner.produk') }}" class="inline-flex items-center gap-1 w-fit text-label-md text-mint lg:text-primary-dark hover:underline">
+            <a href="{{ route('owner.produk') }}" class="inline-flex items-center gap-1 w-fit py-2 -my-2 text-label-md text-mint lg:text-primary-dark hover:underline">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
                 Kembali ke Kelola Produk
             </a>
@@ -400,13 +342,6 @@
                     pilihFile(file);
                 });
 
-                // Sementara (belum ada backend): lompat ke tampilan pratinjau dummy
-                uploadForm.addEventListener('submit', function (e) {
-                    if (uploadForm.getAttribute('action') === '#') {
-                        e.preventDefault();
-                        window.location.href = @json($urlLangkah('pratinjau'));
-                    }
-                });
             }
 
             // ---------- Langkah 2: konfirmasi impor ----------
@@ -414,11 +349,6 @@
             if (imporForm) {
                 imporForm.addEventListener('submit', function (e) {
                     const btn = imporForm.querySelector('button[type="submit"]');
-                    if (imporForm.getAttribute('action') === '#') {
-                        e.preventDefault();
-                        window.location.href = @json($urlLangkah('hasil'));
-                        return;
-                    }
                     // Cegah klik ganda yang bisa mengimpor dua kali
                     btn.disabled = true;
                     btn.textContent = 'Mengimpor...';

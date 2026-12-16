@@ -38,7 +38,7 @@ class TransaksiController extends Controller
         };
 
         $ringkasanStatus = Penjualan::query()->tap($filter)
-            ->selectRaw('status, COUNT(*) as jumlah, SUM(total) as nilai')->groupBy('status')->get()->keyBy('status');
+            ->selectRaw('status, COUNT(*) as jumlah, SUM(subtotal) as nilai, SUM(ongkir) as ongkir, SUM(potongan_poin) as potongan')->groupBy('status')->get()->keyBy('status');
 
         $paginasi = Penjualan::query()->tap($filter)
             ->when($status, fn ($w) => $w->whereIn('status', self::GRUP_STATUS[$status]))
@@ -59,10 +59,13 @@ class TransaksiController extends Controller
             'transaksi' => $paginasi->getCollection()->map(fn ($p) => $this->keArray($p))->all(),
             'paginasi' => $paginasi,
             'ringkasan' => [
+                // Sama dengan Beranda & Laporan: harga barang saja, ongkir & potongan poin disebut terpisah
                 'total_selesai' => (int) ($ringkasanStatus['selesai']->nilai ?? 0),
+                'ongkir_selesai' => (int) ($ringkasanStatus['selesai']->ongkir ?? 0),
+                'potongan_selesai' => (int) ($ringkasanStatus['selesai']->potongan ?? 0),
                 'jumlah_selesai' => (int) ($ringkasanStatus['selesai']->jumlah ?? 0),
                 'jumlah_batal' => (int) ($ringkasanStatus['dibatalkan']->jumlah ?? 0),
-                'jumlah_berjalan' => (int) $ringkasanStatus->only(self::GRUP_STATUS['berjalan'])->sum('jumlah'),
+                'jumlah_berjalan' => (int) $ringkasanStatus->whereIn('status', self::GRUP_STATUS['berjalan'])->sum('jumlah'),
             ],
             'dipilih' => $dipilih,
         ]);

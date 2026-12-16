@@ -30,8 +30,8 @@
 @section('active_nav', 'tukar-minyak')
 
 @section('content')
-    <div class="max-w-3xl mx-auto flex flex-col gap-4">
-        <h1 class="font-display text-headline-lg text-primary-dark">Tukar Minyak Jelantah</h1>
+    <div class="{{ $pelangganLogin ? 'max-w-5xl' : 'max-w-3xl' }} mx-auto flex flex-col gap-4">
+        <h1 class="font-display text-headline-lg text-on-surface">Tukar Minyak Jelantah</h1>
 
         {{-- ===== Saldo / ajakan masuk ===== --}}
         @if ($pelangganLogin)
@@ -41,7 +41,7 @@
                     <span class="font-display text-display-md tabular-nums">{{ $pelangganLogin['saldo_poin'] }} <span class="text-headline-md">poin</span></span>
                     <span class="text-body-sm text-white/80">Senilai {{ $rupiah($pelangganLogin['saldo_poin'] * $pengaturan['nilai_poin_rupiah']) }}</span>
                 </div>
-                <div class="rounded-md bg-white/15 px-4 py-3 flex flex-col gap-0.5 text-body-sm">
+                <div class="rounded-md bg-white/15 border border-white/25 px-4 py-3 flex flex-col gap-0.5 text-body-sm">
                     <span class="text-label-md">Saat setor, sebutkan nomor HP:</span>
                     <span class="font-display text-headline-md tabular-nums">{{ $pelangganLogin['no_hp'] }}</span>
                 </div>
@@ -58,33 +58,36 @@
 
         {{-- ===== Tarif ===== --}}
         <section aria-label="Tarif" class="grid grid-cols-3 gap-2">
-            <div class="bg-white rounded-md shadow-card px-3 py-3 flex flex-col items-center text-center gap-0.5">
+            <div class="bg-white rounded-md shadow-card px-2 sm:px-3 py-3 flex flex-col items-center text-center gap-0.5">
                 <span class="text-body-sm text-on-surface-variant">Tarif minyak</span>
-                <span class="font-display text-headline-md text-primary-dark tabular-nums">{{ $rupiah($pengaturan['tarif_minyak_per_kg']) }}</span>
+                <span class="font-display text-title-md sm:text-headline-md text-primary-dark tabular-nums whitespace-nowrap">{{ $rupiah($pengaturan['tarif_minyak_per_kg']) }}</span>
                 <span class="text-body-sm text-on-surface-variant">per kg</span>
             </div>
-            <div class="bg-white rounded-md shadow-card px-3 py-3 flex flex-col items-center text-center gap-0.5">
+            <div class="bg-white rounded-md shadow-card px-2 sm:px-3 py-3 flex flex-col items-center text-center gap-0.5">
                 <span class="text-body-sm text-on-surface-variant">1 kg minyak</span>
-                <span class="font-display text-headline-md text-primary-dark tabular-nums">{{ $poinPerKg }} poin</span>
+                <span class="font-display text-title-md sm:text-headline-md text-primary-dark tabular-nums whitespace-nowrap">{{ $poinPerKg }} poin</span>
                 <span class="text-body-sm text-on-surface-variant">1 poin = {{ $rupiah($pengaturan['nilai_poin_rupiah']) }}</span>
             </div>
-            <div class="bg-white rounded-md shadow-card px-3 py-3 flex flex-col items-center text-center gap-0.5">
+            <div class="bg-white rounded-md shadow-card px-2 sm:px-3 py-3 flex flex-col items-center text-center gap-0.5">
                 <span class="text-body-sm text-on-surface-variant">Minimal tukar</span>
-                <span class="font-display text-headline-md text-primary-dark tabular-nums">{{ $pengaturan['minimal_tukar_poin'] }} poin</span>
+                <span class="font-display text-title-md sm:text-headline-md text-primary-dark tabular-nums whitespace-nowrap">{{ $pengaturan['minimal_tukar_poin'] }} poin</span>
                 <span class="text-body-sm text-on-surface-variant">sekali tukar</span>
             </div>
         </section>
 
+        {{-- Laptop + sudah masuk: info di kiri, riwayat di kanan --}}
+        <div class="grid grid-cols-1 {{ $pelangganLogin ? 'lg:grid-cols-2' : '' }} gap-4 lg:gap-6 items-start">
+        <div class="min-w-0 flex flex-col gap-4">
         {{-- ===== Cara ===== --}}
         <section aria-labelledby="judul-cara" class="bg-white rounded-md shadow-card p-4 flex flex-col gap-4">
-            <h2 id="judul-cara" class="text-title-md text-primary-dark">Cara Setor</h2>
-            <ol class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <h2 id="judul-cara" class="text-title-md text-on-surface">Cara Setor</h2>
+            <ol class="grid grid-cols-1 sm:grid-cols-3 {{ $pelangganLogin ? 'lg:grid-cols-1' : '' }} gap-3">
                 @foreach ([
                     ['filter_alt', 'Saring dulu', 'Minyak wajib disaring: tanpa sisa makanan, endapan, atau air.'],
                     ['propane_tank', 'Bawa ke toko', 'Pakai botol / jeriken tertutup. Sebutkan nomor HP-mu ke kasir.'],
                     ['scale', 'Ditimbang', 'Kasir menimbang dan memeriksa. Poin langsung masuk ke akunmu.'],
                 ] as $i => [$ikon, $judul, $teks])
-                    <li class="flex sm:flex-col items-start gap-3 rounded-md bg-mint p-3">
+                    <li class="flex sm:flex-col {{ $pelangganLogin ? 'lg:flex-row' : '' }} items-start gap-3 rounded-md bg-mint p-3">
                         <span class="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center shrink-0 relative">
                             <span class="material-symbols-outlined text-[22px]" aria-hidden="true">{{ $ikon }}</span>
                             <span class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-accent text-on-accent text-label-sm flex items-center justify-center">{{ $i + 1 }}</span>
@@ -103,23 +106,25 @@
 
         {{-- ===== Pakai poin ===== --}}
         <section aria-labelledby="judul-pakai" class="bg-white rounded-md shadow-card p-4 flex flex-col gap-3">
-            <h2 id="judul-pakai" class="text-title-md text-primary-dark">Pakai Poinmu</h2>
+            <h2 id="judul-pakai" class="text-title-md text-on-surface">Pakai Poinmu</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div class="flex items-start gap-3">
-                    <span class="material-symbols-outlined text-[24px] text-primary" aria-hidden="true">shopping_bag</span>
+                    <span class="material-symbols-outlined text-[24px] text-primary shrink-0" aria-hidden="true">shopping_bag</span>
                     <p class="text-body-md"><strong>Potongan belanja</strong> saat checkout online atau di kasir toko.</p>
                 </div>
                 <div class="flex items-start gap-3">
-                    <span class="material-symbols-outlined text-[24px] text-primary" aria-hidden="true">payments</span>
+                    <span class="material-symbols-outlined text-[24px] text-primary shrink-0" aria-hidden="true">payments</span>
                     <p class="text-body-md"><strong>Uang tunai</strong> di kasir toko, minimal {{ $pengaturan['minimal_tukar_poin'] }} poin.</p>
                 </div>
             </div>
         </section>
 
+        </div>
+
         {{-- ===== Riwayat (J3) ===== --}}
         @if ($pelangganLogin)
-            <section aria-labelledby="judul-riwayat" class="flex flex-col gap-3">
-                <h2 id="judul-riwayat" class="font-display text-headline-md text-primary-dark">Riwayat</h2>
+            <section aria-labelledby="judul-riwayat" class="min-w-0 flex flex-col gap-3">
+                <h2 id="judul-riwayat" class="font-display text-headline-md text-on-surface">Riwayat</h2>
                 <nav aria-label="Jenis riwayat" class="p-1 rounded-md bg-white shadow-card flex gap-1">
                     <a href="{{ request()->fullUrlWithQuery(['riwayat' => null]) }}" @if ($tabRiwayat === 'setoran') aria-current="page" @endif class="{{ $kelasTab($tabRiwayat === 'setoran') }}">Setoran Minyak</a>
                     <a href="{{ request()->fullUrlWithQuery(['riwayat' => 'poin']) }}" @if ($tabRiwayat === 'poin') aria-current="page" @endif class="{{ $kelasTab($tabRiwayat === 'poin') }}">Mutasi Poin</a>
@@ -176,5 +181,6 @@
                 @endif
             </section>
         @endif
+        </div>
     </div>
 @endsection

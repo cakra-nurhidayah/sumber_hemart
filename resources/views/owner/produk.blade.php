@@ -1,97 +1,7 @@
 @extends('layouts.owner')
 
 @php
-    // DUMMY: nanti diganti dari controller
-    $storeLocation = $storeLocation ?? 'Sumber Hemart • Subang';
-    $pendingVerificationCount = $pendingVerificationCount ?? 3;
-
-    // DUMMY: nanti diganti dari controller (Kategori::orderBy('nama')->get())
-    $kategori = $kategori ?? [
-        ['id' => 1, 'nama' => 'Sembako'],
-        ['id' => 2, 'nama' => 'Minuman'],
-        ['id' => 3, 'nama' => 'Makanan Ringan'],
-        ['id' => 4, 'nama' => 'Kebutuhan Rumah'],
-    ];
-
-    // DUMMY: nanti diganti dari controller (varian join produk, kategori, satuan, barcode; dipaginasi 10 per halaman)
-    // Satu baris = satu varian (B2). Stok dalam satuan terkecil (D1). Harga yang tampil = harga satuan utama.
-    $varian = $varian ?? [
-        [
-            'id' => 1, 'sku' => 'SH-ROT-0104', 'ukuran' => '250 ml', 'stok' => 34, 'stok_minimum' => 10,
-            'produk' => ['nama' => 'Sari Roti', 'merek' => 'Sari Roti', 'kategori_id' => 3],
-            'satuan' => [['nama' => 'eceran', 'isi' => 1, 'harga' => 6500, 'utama' => 1]],
-            'barcode' => ['8992761110012'],
-        ],
-        [
-            'id' => 2, 'sku' => 'SH-SMB-0012', 'ukuran' => '1000 ml', 'stok' => 6, 'stok_minimum' => 10,
-            'produk' => ['nama' => 'Minyak Goreng', 'merek' => 'Bimoli', 'kategori_id' => 1],
-            'satuan' => [['nama' => 'eceran', 'isi' => 1, 'harga' => 18500, 'utama' => 1]],
-            'barcode' => ['8992753101201'],
-        ],
-        [
-            'id' => 3, 'sku' => 'SH-SMB-0001', 'ukuran' => '5 kg', 'stok' => 28, 'stok_minimum' => 5,
-            'produk' => ['nama' => 'Beras Pandan Wangi', 'merek' => null, 'kategori_id' => 1],
-            'satuan' => [['nama' => 'eceran', 'isi' => 1, 'harga' => 74000, 'utama' => 1]],
-            'barcode' => ['8991002100015'],
-        ],
-        [
-            'id' => 4, 'sku' => 'SH-MIN-0088', 'ukuran' => '165 g', 'stok' => 0, 'stok_minimum' => 10,
-            'produk' => ['nama' => 'Kopi Bubuk Kapal Api', 'merek' => 'Kapal Api', 'kategori_id' => 2],
-            'satuan' => [
-                ['nama' => 'eceran', 'isi' => 1, 'harga' => 15200, 'utama' => 1],
-                ['nama' => 'rencengan', 'isi' => 10, 'harga' => 148000, 'utama' => 0],
-            ],
-            'barcode' => ['8991002101111'],
-        ],
-        [
-            'id' => 5, 'sku' => 'SH-MKN-0215', 'ukuran' => '85 g', 'stok' => 120, 'stok_minimum' => 40,
-            'produk' => ['nama' => 'Mi Instan Goreng', 'merek' => 'Indomie', 'kategori_id' => 3],
-            'satuan' => [
-                ['nama' => 'eceran', 'isi' => 1, 'harga' => 3100, 'utama' => 1],
-                ['nama' => 'rencengan', 'isi' => 10, 'harga' => 30000, 'utama' => 0],
-            ],
-            'barcode' => ['8992388101015'],
-        ],
-        [
-            'id' => 6, 'sku' => 'SH-MIN-0041', 'ukuran' => '350 ml', 'stok' => 5, 'stok_minimum' => 12,
-            'produk' => ['nama' => 'Teh Botol Sosro', 'merek' => 'Sosro', 'kategori_id' => 2],
-            'satuan' => [['nama' => 'eceran', 'isi' => 1, 'harga' => 4500, 'utama' => 1]],
-            'barcode' => ['8996001300114'],
-        ],
-        [
-            'id' => 7, 'sku' => 'SH-SMB-0005', 'ukuran' => '1 kg', 'stok' => 42, 'stok_minimum' => 10,
-            'produk' => ['nama' => 'Gula Pasir', 'merek' => 'Gulaku', 'kategori_id' => 1],
-            'satuan' => [['nama' => 'eceran', 'isi' => 1, 'harga' => 17500, 'utama' => 1]],
-            'barcode' => ['8991906101012'],
-        ],
-        [
-            'id' => 8, 'sku' => 'SH-RMH-0033', 'ukuran' => '750 ml', 'stok' => 0, 'stok_minimum' => 6,
-            'produk' => ['nama' => 'Sabun Cuci Piring', 'merek' => 'Sunlight', 'kategori_id' => 4],
-            'satuan' => [['nama' => 'eceran', 'isi' => 1, 'harga' => 14000, 'utama' => 1]],
-            'barcode' => ['8999999036423'],
-        ],
-        [
-            'id' => 9, 'sku' => 'SH-MIN-0062', 'ukuran' => '1000 ml', 'stok' => 7, 'stok_minimum' => 12,
-            'produk' => ['nama' => 'Susu UHT Full Cream', 'merek' => 'Ultra', 'kategori_id' => 2],
-            'satuan' => [['nama' => 'eceran', 'isi' => 1, 'harga' => 19800, 'utama' => 1]],
-            'barcode' => ['8998009010200'],
-        ],
-        [
-            'id' => 10, 'sku' => 'SH-RMH-0019', 'ukuran' => '770 g', 'stok' => 19, 'stok_minimum' => 6,
-            'produk' => ['nama' => 'Deterjen Bubuk', 'merek' => 'Rinso', 'kategori_id' => 4],
-            'satuan' => [
-                ['nama' => 'eceran', 'isi' => 1, 'harga' => 21500, 'utama' => 1],
-                ['nama' => 'rencengan', 'isi' => 6, 'harga' => 126000, 'utama' => 0],
-            ],
-            'barcode' => ['8999999521011'],
-        ],
-    ];
-
-    // DUMMY: nanti diganti dari paginator ($varian->total(), firstItem(), lastItem())
-    $totalVarian = $totalVarian ?? 2048;
-    $paginasi = $paginasi ?? null;
-    $q = $q ?? '';
-    $kategoriId = $kategoriId ?? null;
+    $storeLocation = 'Sumber Hemart • Subang';
 
     $kategoriById = array_column($kategori, 'nama', 'id');
 
@@ -119,7 +29,6 @@
             'status' => $statusStok($v),
             'harga_utama' => $satuanUtama['harga'],
             'kategori_nama' => $kategoriById[$v['produk']['kategori_id']] ?? '-',
-            // Teks pencarian sisi klien (hanya untuk tampilan dummy; backend nanti cari lewat query)
             'search' => strtolower(implode(' ', array_filter([
                 $v['produk']['nama'], $v['produk']['merek'], $v['ukuran'], $v['sku'], ...$v['barcode'],
             ]))),
@@ -145,7 +54,7 @@
                     Kelola Produk
                 </h1>
                 <p class="text-body-md text-mint lg:text-on-surface-variant">
-                    Total <span class="tabular-nums">{{ number_format($totalVarian, 0, ',', '.') }}</span> produk terdaftar di katalog grosir dan minimarket
+                    {{ number_format($jumlahProduk, 0, ',', '.') }} produk, {{ number_format($jumlahVarian, 0, ',', '.') }} varian ukuran. Satu baris di bawah = satu ukuran.
                 </p>
             </div>
 
@@ -248,7 +157,7 @@
                                 <x-owner.status-badge :variant="$v['status']['variant']" size="sm">{{ $v['status']['label'] }}</x-owner.status-badge>
                             </td>
                             <td class="px-4 py-3 text-right">
-                                <a href="{{ route('owner.produk.edit', $v['produk_id'] ?? $v['id']) }}#varian-{{ $v['id'] }}" class="text-label-md font-semibold text-primary hover:text-primary-dark">Edit</a>
+                                <a href="{{ route('owner.produk.edit', $v['produk_id']) }}#varian-{{ $v['id'] }}" class="inline-flex px-3 py-1.5 -my-1.5 rounded border border-primary text-label-md text-primary hover:bg-cream">Edit</a>
                             </td>
                         </tr>
                     @endforeach
@@ -291,7 +200,7 @@
                                 Stok
                                 <span class="text-label-lg font-semibold tabular-nums {{ $v['stok'] <= 0 ? 'text-danger' : 'text-on-surface' }}">{{ number_format($v['stok'], 0, ',', '.') }}</span>
                             </span>
-                            <a href="{{ route('owner.produk.edit', $v['produk_id'] ?? $v['id']) }}#varian-{{ $v['id'] }}" class="text-label-md font-semibold text-primary hover:text-primary-dark">Edit</a>
+                            <a href="{{ route('owner.produk.edit', $v['produk_id']) }}#varian-{{ $v['id'] }}" class="inline-flex items-center px-4 py-2 rounded border border-primary text-label-md text-primary hover:bg-cream">Edit</a>
                         </div>
                     </div>
                 </li>
@@ -300,13 +209,18 @@
 
         {{-- Hasil filter kosong --}}
         <div id="product-empty" class="{{ count($baris) ? 'hidden' : 'flex' }} px-4 py-10 flex-col items-center gap-2 text-center">
-            <span class="material-symbols-outlined text-[32px] text-on-surface-variant" aria-hidden="true">search_off</span>
-            <p class="text-body-md text-on-surface-variant">Produk tidak ditemukan. Coba kata kunci atau kategori lain.</p>
+            @if ($jumlahVarian === 0)
+                <span class="material-symbols-outlined text-[32px] text-on-surface-variant" aria-hidden="true">inventory_2</span>
+                <p class="text-body-md text-on-surface-variant">Belum ada produk. Mulai dengan Tambah Produk, atau Impor CSV untuk banyak produk sekaligus.</p>
+            @else
+                <span class="material-symbols-outlined text-[32px] text-on-surface-variant" aria-hidden="true">search_off</span>
+                <p class="text-body-md text-on-surface-variant">Produk tidak ditemukan. Coba kata kunci atau kategori lain.</p>
+            @endif
         </div>
 
         {{-- Paginasi --}}
         @if ($paginasi)
-            <x-owner.paginasi :paginator="$paginasi" satuan="produk" label="Navigasi halaman produk" />
+            <x-owner.paginasi :paginator="$paginasi" satuan="varian" label="Navigasi halaman produk" />
         @endif
     </section>
 @endsection

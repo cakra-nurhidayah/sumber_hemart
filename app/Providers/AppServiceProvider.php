@@ -43,12 +43,15 @@ class AppServiceProvider extends ServiceProvider
             ]);
         });
 
-        // Layout pelanggan: user login (hanya peran pelanggan; staf dianggap tamu di sini), badge keranjang, info toko.
+        // Layout pelanggan: user login (hanya peran pelanggan; staf dianggap tamu di sini), alamat utama, badge keranjang, info toko.
         View::composer('layouts.pelanggan', function ($view) {
             $user = auth()->user();
             $view->with([
                 'pelangganLogin' => $user?->isPelanggan()
                     ? ['id' => $user->id, 'nama' => $user->nama, 'no_hp' => $user->no_hp, 'saldo_poin' => $user->saldo_poin]
+                    : null,
+                'alamatUtama' => $user?->isPelanggan()
+                    ? $user->alamat()->orderByDesc('utama')->orderBy('id')->value('alamat_lengkap')
                     : null,
                 'jumlahKeranjang' => Keranjang::jumlahBaris(),
                 'toko' => Toko::pengaturan(),

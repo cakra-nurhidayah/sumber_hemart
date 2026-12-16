@@ -1,72 +1,6 @@
 @extends('layouts.owner')
 
 @php
-    // DUMMY: nanti diganti dari controller
-    $pendingVerificationCount = $pendingVerificationCount ?? 3;
-
-    // DUMMY: nanti diganti dari controller (Kategori::orderBy('nama')->get())
-    $kategori = $kategori ?? [
-        ['id' => 1, 'nama' => 'Sembako'],
-        ['id' => 2, 'nama' => 'Minuman'],
-        ['id' => 3, 'nama' => 'Makanan Ringan'],
-        ['id' => 4, 'nama' => 'Kebutuhan Rumah'],
-    ];
-
-    // DUMMY: sesi opname berstatus "draf" (maksimal satu). null = belum ada sesi → tampil form "Mulai Sesi".
-    // Buka ?sesi=kosong untuk melihat tampilan tanpa sesi draf.
-    $sesiAktif = $sesiAktif ?? (request('sesi') === 'kosong' ? null : [
-        'id' => 4,
-        'kategori_id' => null,           // null = seluruh toko
-        'kategori_nama' => null,
-        'status' => 'draf',
-        'dibuat_oleh_nama' => 'Kak Prasetya',
-        'catatan' => 'Opname akhir minggu',
-        'created_at' => '2026-12-08 08:15:00',
-    ]);
-
-    // DUMMY: opname_detail join varian, produk, kategori, barcode. stok_sistem = snapshot saat sesi dibuat (satuan terkecil).
-    // stok_fisik null = belum dihitung.
-    $detailOpname = $detailOpname ?? [
-        ['id' => 31, 'varian_id' => 3, 'nama' => 'Beras Pandan Wangi', 'ukuran' => '5 kg', 'sku' => 'SH-SMB-0001', 'barcode' => ['8991002100015'], 'kategori_id' => 1, 'stok_sistem' => 28, 'stok_fisik' => 28, 'alasan' => null],
-        ['id' => 32, 'varian_id' => 2, 'nama' => 'Minyak Goreng', 'ukuran' => '1000 ml', 'sku' => 'SH-SMB-0012', 'barcode' => ['8992753101201'], 'kategori_id' => 1, 'stok_sistem' => 40, 'stok_fisik' => 38, 'alasan' => 'Kemasan bocor di rak belakang'],
-        ['id' => 33, 'varian_id' => 5, 'nama' => 'Mi Instan Goreng', 'ukuran' => '85 g', 'sku' => 'SH-MKN-0215', 'barcode' => ['8992388101015'], 'kategori_id' => 3, 'stok_sistem' => 120, 'stok_fisik' => 112, 'alasan' => 'Salah hitung satuan rencengan saat masuk'],
-        ['id' => 34, 'varian_id' => 7, 'nama' => 'Gula Pasir', 'ukuran' => '1 kg', 'sku' => 'SH-SMB-0005', 'barcode' => ['8991906101012'], 'kategori_id' => 1, 'stok_sistem' => 42, 'stok_fisik' => 42, 'alasan' => null],
-        ['id' => 35, 'varian_id' => 6, 'nama' => 'Teh Botol Sosro', 'ukuran' => '350 ml', 'sku' => 'SH-MIN-0041', 'barcode' => ['8996001300114'], 'kategori_id' => 2, 'stok_sistem' => 24, 'stok_fisik' => 25, 'alasan' => 'Stok retur belum tercatat'],
-        ['id' => 36, 'varian_id' => 8, 'nama' => 'Sabun Cuci Piring', 'ukuran' => '750 ml', 'sku' => 'SH-RMH-0033', 'barcode' => ['8999999036423'], 'kategori_id' => 4, 'stok_sistem' => 30, 'stok_fisik' => 24, 'alasan' => null],
-        ['id' => 37, 'varian_id' => 4, 'nama' => 'Kopi Bubuk Kapal Api', 'ukuran' => '165 g', 'sku' => 'SH-MIN-0088', 'barcode' => ['8991002101111'], 'kategori_id' => 2, 'stok_sistem' => 20, 'stok_fisik' => null, 'alasan' => null],
-        ['id' => 38, 'varian_id' => 9, 'nama' => 'Susu UHT Full Cream', 'ukuran' => '1000 ml', 'sku' => 'SH-MIN-0062', 'barcode' => ['8998009010200'], 'kategori_id' => 2, 'stok_sistem' => 7, 'stok_fisik' => null, 'alasan' => null],
-        ['id' => 39, 'varian_id' => 10, 'nama' => 'Keripik Singkong Balado', 'ukuran' => '200 g', 'sku' => 'SH-MKN-0102', 'barcode' => ['8997011930012'], 'kategori_id' => 3, 'stok_sistem' => 15, 'stok_fisik' => null, 'alasan' => null],
-        ['id' => 40, 'varian_id' => 11, 'nama' => 'Deterjen Bubuk', 'ukuran' => '800 g', 'sku' => 'SH-RMH-0011', 'barcode' => ['8998866200301'], 'kategori_id' => 4, 'stok_sistem' => 18, 'stok_fisik' => null, 'alasan' => null],
-        ['id' => 41, 'varian_id' => 12, 'nama' => 'Kecap Manis', 'ukuran' => '520 ml', 'sku' => 'SH-SMB-0031', 'barcode' => ['8992696404416'], 'kategori_id' => 1, 'stok_sistem' => 22, 'stok_fisik' => null, 'alasan' => null],
-        ['id' => 42, 'varian_id' => 13, 'nama' => 'Air Mineral', 'ukuran' => '600 ml', 'sku' => 'SH-MIN-0002', 'barcode' => ['8886008101053'], 'kategori_id' => 2, 'stok_sistem' => 96, 'stok_fisik' => null, 'alasan' => null],
-    ];
-
-    // DUMMY: riwayat sesi selain draf (opname + pengguna + kategori). "selisih" = opname_detail yang stok_fisik ≠ stok_sistem.
-    $riwayatOpname = $riwayatOpname ?? [
-        [
-            'id' => 3, 'kategori_nama' => 'Sembako', 'status' => 'disetujui', 'catatan' => null,
-            'dibuat_oleh_nama' => 'Kak Prasetya', 'created_at' => '2026-12-01 07:30:00',
-            'disetujui_oleh_nama' => 'Kak Prasetya', 'disetujui_pada' => '2026-12-01 10:05:00',
-            'jumlah_item' => 48, 'selisih' => [],
-        ],
-        [
-            'id' => 2, 'kategori_nama' => 'Minuman', 'status' => 'disetujui', 'catatan' => 'Cek minuman sebelum promo',
-            'dibuat_oleh_nama' => 'Kak Prasetya', 'created_at' => '2026-11-30 15:05:00',
-            'disetujui_oleh_nama' => 'Kak Prasetya', 'disetujui_pada' => '2026-11-30 17:20:00',
-            'jumlah_item' => 34,
-            'selisih' => [
-                ['nama' => 'Teh Botol Sosro', 'ukuran' => '350 ml', 'stok_sistem' => 30, 'stok_fisik' => 28, 'alasan' => '2 botol pecah saat bongkar muat'],
-                ['nama' => 'Air Mineral', 'ukuran' => '600 ml', 'stok_sistem' => 120, 'stok_fisik' => 126, 'alasan' => 'Barang masuk 25 Nov belum dicatat'],
-            ],
-        ],
-        [
-            'id' => 1, 'kategori_nama' => null, 'status' => 'batal', 'catatan' => 'Sesi uji coba',
-            'dibuat_oleh_nama' => 'Kak Prasetya', 'created_at' => '2026-11-15 08:00:00',
-            'disetujui_oleh_nama' => null, 'disetujui_pada' => null,
-            'jumlah_item' => 200, 'selisih' => [],
-        ],
-    ];
-
     // Ambang warna selisih dari layar Stitch: 0 hijau, ±1–3 kuning, lebih dari itu merah. [Asumsi] bisa dipindah ke pengaturan.
     $ambangSelisihKecil = 3;
 
@@ -517,10 +451,6 @@
                         kategoriSelect.focus();
                         return;
                     }
-                    if (mulaiForm.getAttribute('action') === '#') {
-                        e.preventDefault();
-                        alert('Tampilan saja: pembuatan sesi opname dibuat di MODE BACKEND.');
-                    }
                 });
             }
 
@@ -748,13 +678,6 @@
                     tutupModal();
                     return;
                 }
-                if (form.getAttribute('action') === '#') {
-                    e.preventDefault();
-                    alert(aksi === 'setujui'
-                        ? 'Tampilan saja: penyesuaian stok dibuat di MODE BACKEND.'
-                        : 'Tampilan saja: simpan draf dibuat di MODE BACKEND.');
-                    return;
-                }
                 // Kumpulkan semua hasil hitung jadi satu JSON, lalu matikan input per baris supaya tidak ikut terkirim
                 const detail = {};
                 form.querySelectorAll('input[name^="detail["]').forEach(function (inp) {
@@ -776,11 +699,6 @@
             document.getElementById('batal-form').addEventListener('submit', function (e) {
                 if (!confirm('Batalkan sesi opname ini? Hasil hitung tidak akan dipakai dan stok tidak diubah.')) {
                     e.preventDefault();
-                    return;
-                }
-                if (this.getAttribute('action') === '#') {
-                    e.preventDefault();
-                    alert('Tampilan saja: pembatalan sesi dibuat di MODE BACKEND.');
                     return;
                 }
                 sedangSubmit = true;

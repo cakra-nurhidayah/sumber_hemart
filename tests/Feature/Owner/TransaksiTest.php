@@ -98,11 +98,14 @@ class TransaksiTest extends TestCase
     {
         $p = $this->penjualanSelesai();
         Penjualan::forceCreate(['no_faktur' => 'SH-20261201-0001', 'kanal' => 'online', 'status' => 'selesai', 'total' => 50000, 'created_at' => now()->subDays(8)]);
+        foreach (['menunggu_pembayaran', 'diantar'] as $i => $status) {
+            Penjualan::forceCreate(['no_faktur' => "SH-JALAN-{$i}", 'kanal' => 'online', 'status' => $status, 'subtotal' => 1000, 'total' => 1000]);
+        }
 
         $this->actingAs($this->owner)->get(route('owner.transaksi', ['detail' => $p->id]))
             ->assertOk()
-            ->assertViewHas('ringkasan', fn ($r) => $r['total_selesai'] === 11900 && $r['jumlah_selesai'] === 1)
-            ->assertViewHas('transaksi', fn ($t) => count($t) === 1)
+            ->assertViewHas('ringkasan', fn ($r) => $r['total_selesai'] === 19900 && $r['potongan_selesai'] === 8000 && $r['jumlah_selesai'] === 1 && $r['jumlah_berjalan'] === 2)
+            ->assertViewHas('transaksi', fn ($t) => count($t) === 3)
             ->assertViewHas('dipilih', fn ($d) => $d['no_faktur'] === 'SH-20261209-0001' && count($d['detail']) === 2);
     }
 
@@ -125,6 +128,16 @@ class TransaksiTest extends TestCase
         $this->actingAs($this->owner)->post(route('owner.verifikasi.tolak'), ['pembayaran_id' => $bayar->id, 'alasan_tolak' => 'Nominal kurang'])
             ->assertSessionHasErrors('pembayaran');
         $this->assertSame('lunas', $bayar->fresh()->status);
+    }
+
+    public function test_bukti_yang_filenya_tidak_ada_diberi_peringatan_bukan_gambar_contoh(): void
+    {
+        $p = Penjualan::forceCreate(['no_faktur' => 'SH-TANPA-BUKTI', 'kanal' => 'online', 'pengambilan' => 'ambil', 'status' => 'menunggu_pembayaran',
+            'pelanggan_id' => $this->pelanggan->id, 'subtotal' => 5000, 'total' => 5000]);
+        $p->pembayaran()->create(['metode' => 'qris', 'jumlah' => 5000, 'status' => 'menunggu_verifikasi']);
+
+        $this->actingAs($this->owner)->get(route('owner.verifikasi'))->assertOk()
+            ->assertSee('File bukti bayar tidak ditemukan')->assertDontSee('images/dummy');
     }
 
     public function test_tolak_wajib_alasan_dan_pesanan_tetap_menunggu_pembayaran(): void

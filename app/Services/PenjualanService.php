@@ -317,7 +317,7 @@ class PenjualanService
      *
      * @param  array<int, string>  $statusBoleh  status asal yang boleh dibatalkan
      * @param  array<int, string>  $statusBayarDitolak  status pembayaran transfer/QRIS yang membuat pembatalan ditolak
-     *                                                 (uangnya sudah masuk → diurus owner), mis. ['lunas']
+     *                                                  (uangnya sudah masuk → diurus owner), mis. ['lunas']
      */
     public function batalkan(Penjualan $penjualan, ?int $olehId, string $alasan, array $statusBoleh, string $catatanRiwayat, array $statusBayarDitolak = []): Penjualan
     {

@@ -45,7 +45,7 @@
         @if ($tersimpan)
             <button
                 type="button"
-                class="toggle-aktif-varian inline-flex items-center gap-1 px-2 py-1 rounded text-label-md text-on-surface-variant hover:bg-mint transition-colors duration-state-change"
+                class="toggle-aktif-varian inline-flex items-center gap-1 px-2 py-2 rounded text-label-md text-on-surface-variant hover:bg-mint transition-colors duration-state-change"
                 title="Varian yang sudah tersimpan dinonaktifkan, tidak dihapus (riwayat transaksi tetap ada)"
             >
                 <span class="ikon-toggle material-symbols-outlined text-[18px]" aria-hidden="true">{{ $aktif ? 'block' : 'undo' }}</span>
@@ -54,7 +54,7 @@
         @else
         <button
             type="button"
-            class="remove-variant-btn inline-flex items-center gap-1 px-2 py-1 rounded text-label-md text-danger hover:bg-danger-container transition-colors duration-state-change disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+            class="remove-variant-btn inline-flex items-center gap-1 px-2 py-2 rounded text-label-md text-danger hover:bg-danger-container transition-colors duration-state-change disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
             aria-label="Hapus varian"
         >
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
@@ -150,7 +150,7 @@
         <div>
             <button
                 type="button"
-                class="add-satuan-btn inline-flex items-center gap-1 px-3 py-1 rounded bg-white border border-primary text-primary text-label-md hover:bg-cream transition-colors duration-state-change"
+                class="add-satuan-btn inline-flex items-center gap-1 px-3 py-2 rounded bg-white border border-primary text-primary text-label-md hover:bg-cream transition-colors duration-state-change"
             >
                 + Tambah Satuan
             </button>

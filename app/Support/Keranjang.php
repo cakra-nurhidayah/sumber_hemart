@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Satuan;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Keranjang online di session (keputusan 9 Des: tanpa tabel). Isi session hanya [satuan_id => jumlah];
@@ -45,7 +46,7 @@ class Keranjang
     public static function querySatuan()
     {
         return Satuan::query()
-            ->with(['varian:id,produk_id,ukuran,stok,aktif', 'varian.produk:id,nama,merek,kategori_id,aktif'])
+            ->with(['varian:id,produk_id,ukuran,stok,aktif', 'varian.produk:id,nama,merek,kategori_id,foto,aktif', 'varian.produk.kategori:id,ikon'])
             ->where('aktif', true)
             ->whereHas('varian', fn ($q) => $q->where('aktif', true)->whereHas('produk', fn ($p) => $p->where('aktif', true)));
     }
@@ -79,6 +80,8 @@ class Keranjang
                 'brand' => $v->produk->merek,
                 'ukuran' => $v->ukuran,
                 'kategori_id' => $v->produk->kategori_id,
+                'foto' => $v->produk->foto ? Storage::disk('public')->url($v->produk->foto) : null,
+                'ikon' => $v->produk->kategori?->ikon ?: 'shopping_basket',
                 'nama_satuan' => $s->nama,
                 'isi' => $s->isi,
                 'harga' => $s->harga,

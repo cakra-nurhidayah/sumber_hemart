@@ -42,6 +42,8 @@ class CheckoutController extends Controller
             'sudahTutup' => Toko::sudahTutup(),
             'item' => array_map(fn ($b) => [
                 'nama' => trim($b['nama'].' '.$b['ukuran']),
+                'foto' => $b['foto'],
+                'ikon' => $b['ikon'],
                 'nama_satuan' => $b['nama_satuan'],
                 'jumlah' => $b['jumlah'],
                 'subtotal' => $b['jumlah'] * $b['harga'],

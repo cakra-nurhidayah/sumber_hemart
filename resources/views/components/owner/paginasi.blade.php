@@ -10,7 +10,7 @@
     // Halaman yang ditampilkan: 1, 2 di sekitar halaman aktif, dan halaman terakhir; sisanya "..."
     $halaman = collect([1, $sekarang - 1, $sekarang, $sekarang + 1, $akhir])
         ->filter(fn ($h) => $h >= 1 && $h <= $akhir)->unique()->sort()->values();
-    $angka = 'inline-flex items-center justify-center min-w-8 h-8 px-2 rounded text-label-md tabular-nums';
+    $angka = 'inline-flex items-center justify-center min-w-9 h-9 px-2 rounded text-label-md tabular-nums';
 @endphp
 
 <footer {{ $attributes->merge(['class' => 'border-t border-outline-variant px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3']) }}>
@@ -24,9 +24,9 @@
     @if ($akhir > 1)
         <nav aria-label="{{ $label }}" class="flex items-center gap-1 flex-wrap">
             @if ($paginator->onFirstPage())
-                <span class="px-2 py-1 rounded border border-outline-variant bg-mint text-on-surface-variant text-label-md font-semibold cursor-not-allowed">Sebelumnya</span>
+                <span class="inline-flex items-center h-9 px-2.5 rounded border border-outline-variant bg-mint text-on-surface-variant text-label-md font-semibold cursor-not-allowed">Sebelumnya</span>
             @else
-                <a href="{{ $paginator->previousPageUrl() }}" rel="prev" class="px-2 py-1 rounded border border-outline-variant text-primary text-label-md font-semibold hover:bg-cream">Sebelumnya</a>
+                <a href="{{ $paginator->previousPageUrl() }}" rel="prev" class="inline-flex items-center h-9 px-2.5 rounded border border-outline-variant text-primary text-label-md font-semibold hover:bg-cream">Sebelumnya</a>
             @endif
 
             @foreach ($halaman as $i => $h)
@@ -41,9 +41,9 @@
             @endforeach
 
             @if ($paginator->hasMorePages())
-                <a href="{{ $paginator->nextPageUrl() }}" rel="next" class="px-2 py-1 rounded border border-outline-variant text-primary text-label-md font-semibold hover:bg-cream">Berikutnya</a>
+                <a href="{{ $paginator->nextPageUrl() }}" rel="next" class="inline-flex items-center h-9 px-2.5 rounded border border-outline-variant text-primary text-label-md font-semibold hover:bg-cream">Berikutnya</a>
             @else
-                <span class="px-2 py-1 rounded border border-outline-variant bg-mint text-on-surface-variant text-label-md font-semibold cursor-not-allowed">Berikutnya</span>
+                <span class="inline-flex items-center h-9 px-2.5 rounded border border-outline-variant bg-mint text-on-surface-variant text-label-md font-semibold cursor-not-allowed">Berikutnya</span>
             @endif
         </nav>
     @endif

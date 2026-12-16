@@ -1,109 +1,6 @@
 @extends('layouts.owner')
 
 @php
-    // DUMMY: nanti diganti dari controller
-    $storeLocation = $storeLocation ?? 'Sumber Hemart • Subang';
-    $ownerName = $ownerName ?? 'Kak Prasetya';
-    $tanggalHariIni = $tanggalHariIni ?? 'Jumat, 4 Desember 2026';
-    $hasUnreadNotifications = $hasUnreadNotifications ?? true;
-    $pendingVerificationCount = $pendingVerificationCount ?? 3;
-
-    // DUMMY: nanti diganti dari controller (agregasi penjualan, stok produk menipis)
-    $summaryCards = $summaryCards ?? [
-        [
-            'judul' => 'Penjualan Hari Ini',
-            'nilai' => 'Rp 3.450.000',
-            'ikon' => 'payments',
-            'is_peringatan' => false,
-            'badge_label' => null,
-            'badge_variant' => null,
-        ],
-        [
-            'judul' => 'Transaksi',
-            'nilai' => '42',
-            'ikon' => 'receipt_long',
-            'is_peringatan' => false,
-            'badge_label' => null,
-            'badge_variant' => null,
-        ],
-        [
-            'judul' => 'Pesanan Online Berjalan',
-            'nilai' => '5',
-            'ikon' => 'local_shipping',
-            'is_peringatan' => false,
-            'badge_label' => null,
-            'badge_variant' => null,
-        ],
-        [
-            'judul' => 'Stok Menipis',
-            'nilai' => '8',
-            'ikon' => 'inventory_2',
-            'is_peringatan' => true,
-            'badge_label' => 'Perlu Cek',
-            'badge_variant' => 'accent',
-        ],
-    ];
-
-    // DUMMY: nanti diganti dari controller (rekap penjualan 7 hari terakhir)
-    $totalPenjualan7Hari = $totalPenjualan7Hari ?? 22350000;
-    $weeklySales = $weeklySales ?? [
-        ['hari' => 'Sab', 'total_juta' => '2,4', 'persentase_tinggi' => 58, 'is_puncak' => false, 'is_hari_ini' => false],
-        ['hari' => 'Min', 'total_juta' => '4,1', 'persentase_tinggi' => 100, 'is_puncak' => true, 'is_hari_ini' => false],
-        ['hari' => 'Sen', 'total_juta' => '2,6', 'persentase_tinggi' => 63, 'is_puncak' => false, 'is_hari_ini' => false],
-        ['hari' => 'Sel', 'total_juta' => '3,1', 'persentase_tinggi' => 75, 'is_puncak' => false, 'is_hari_ini' => false],
-        ['hari' => 'Rab', 'total_juta' => '2,9', 'persentase_tinggi' => 70, 'is_puncak' => false, 'is_hari_ini' => false],
-        ['hari' => 'Kam', 'total_juta' => '3,8', 'persentase_tinggi' => 92, 'is_puncak' => true, 'is_hari_ini' => false],
-        ['hari' => 'Jum', 'total_juta' => '3,45', 'persentase_tinggi' => 84, 'is_puncak' => false, 'is_hari_ini' => true],
-    ];
-
-    // DUMMY: nanti diganti dari controller (penjualan_detail.nama_barang + SUM qty)
-    $topProducts = $topProducts ?? [
-        ['nama_barang' => 'Minyak Goreng 1000 ml', 'total_terjual' => 38],
-        ['nama_barang' => 'Beras Pandan Wangi 5 kg', 'total_terjual' => 24],
-        ['nama_barang' => 'Gula Pasir 1 kg', 'total_terjual' => 21],
-        ['nama_barang' => 'Mi Instan Goreng 85 g', 'total_terjual' => 19],
-        ['nama_barang' => 'Kopi Bubuk Kapal Api 165 g', 'total_terjual' => 15],
-    ];
-
-    // DUMMY: nanti diganti dari controller (tabel penjualan kanal = 'online' join pengguna.nama)
-    $recentOnlineOrders = $recentOnlineOrders ?? [
-        [
-            'no_faktur' => 'SH-20261204-0018',
-            'pelanggan_nama' => 'Bu Siti Aminah',
-            'total' => 285000,
-            'status' => 'baru',
-            'created_at' => '5 menit lalu',
-        ],
-        [
-            'no_faktur' => 'SH-20261204-0017',
-            'pelanggan_nama' => 'Pak Dedi Kurniawan',
-            'total' => 640000,
-            'status' => 'disiapkan',
-            'created_at' => '18 menit lalu',
-        ],
-        [
-            'no_faktur' => 'SH-20261204-0016',
-            'pelanggan_nama' => 'Warung Mba Rina',
-            'total' => 415500,
-            'status' => 'diantar',
-            'created_at' => '34 menit lalu',
-        ],
-        [
-            'no_faktur' => 'SH-20261204-0015',
-            'pelanggan_nama' => 'Bu Yanti',
-            'total' => 198000,
-            'status' => 'selesai',
-            'created_at' => '1 jam lalu',
-        ],
-        [
-            'no_faktur' => 'SH-20261204-0014',
-            'pelanggan_nama' => 'Toko Berkah Jaya',
-            'total' => 870000,
-            'status' => 'selesai',
-            'created_at' => '2 jam lalu',
-        ],
-    ];
-
     $orderStatusMap = [
         'menunggu_pembayaran' => ['label' => 'Menunggu Bayar', 'variant' => 'mint'],
         'baru' => ['label' => 'Baru', 'variant' => 'accent'],
@@ -114,12 +11,6 @@
         'dibatalkan' => ['label' => 'Dibatalkan', 'variant' => 'danger'],
     ];
 
-    // DUMMY: nanti diganti dari controller
-    $notifications = $notifications ?? [
-        ['judul' => '3 bukti pembayaran menunggu verifikasi', 'created_at' => 'Baru saja'],
-        ['judul' => 'Stok Minyak Goreng 1000 ml tersisa 6 pcs', 'created_at' => '18 menit lalu'],
-        ['judul' => 'Pesanan online baru dari Bu Siti Aminah', 'created_at' => '5 menit lalu'],
-    ];
 @endphp
 
 @section('title', 'Beranda Owner — Sumber Hemart')
@@ -289,11 +180,14 @@
                     <h2 class="font-display text-title-md font-semibold text-primary-dark">
                         Produk Terlaris Hari Ini
                     </h2>
-                    <a href="{{ route('owner.laporan', ['tab' => 'terlaris', 'rentang' => 'hari']) }}" class="text-label-md font-semibold text-primary hover:text-primary-dark shrink-0">
+                    <a href="{{ route('owner.laporan', ['tab' => 'terlaris', 'rentang' => 'hari']) }}" class="px-2 py-2 -mx-2 -my-2 text-label-md font-semibold text-primary hover:text-primary-dark shrink-0">
                         Lihat Semua
                     </a>
                 </header>
 
+                @if (count($topProducts) === 0)
+                    <p class="flex-1 flex items-center justify-center py-8 text-center text-body-md text-on-surface-variant">Belum ada produk terjual hari ini.</p>
+                @endif
                 <ul class="divide-y divide-outline-variant">
                     @foreach ($topProducts as $product)
                         @php
@@ -326,7 +220,7 @@
                 Pesanan Online Terbaru
             </h2>
             <span class="text-body-sm text-on-surface-variant">
-                {{ count($recentOnlineOrders) }} pesanan terbaru hari ini
+                {{ count($recentOnlineOrders) }} pesanan terakhir
             </span>
         </header>
 
@@ -342,6 +236,9 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-outline-variant">
+                    @if (count($recentOnlineOrders) === 0)
+                        <tr><td colspan="5" class="px-4 py-8 text-center text-body-md text-on-surface-variant">Belum ada pesanan online.</td></tr>
+                    @endif
                     @foreach ($recentOnlineOrders as $order)
                         @php
                             $statusInfo = $orderStatusMap[$order['status']] ?? ['label' => ucfirst($order['status']), 'variant' => 'mint'];

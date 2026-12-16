@@ -8,56 +8,6 @@
 --}}
 
 @php
-    // DUMMY: nanti diganti dari controller
-    $pendingVerificationCount = $pendingVerificationCount ?? 3;
-
-    // DUMMY: nanti diganti dari controller (Pemasok::orderBy('nama')->get())
-    $pemasok = $pemasok ?? [
-        ['id' => 2, 'nama' => 'CV Jaya Pangan Subang', 'kontak' => 'Bu Dewi Lestari'],
-        ['id' => 3, 'nama' => 'Distributor Sembako Pantura', 'kontak' => 'Pak Agus Santoso'],
-        ['id' => 1, 'nama' => 'PT Sumber Makmur Abadi', 'kontak' => 'Pak Hendra Wijaya'],
-        ['id' => 4, 'nama' => 'Toko Grosir Berkah', 'kontak' => 'Pak Ujang'],
-    ];
-
-    // DUMMY: daftar varian untuk pencarian/scan (sama dengan Barang Masuk). Backend: endpoint pencarian JSON.
-    $varianCari = $varianCari ?? [
-        ['id' => 2, 'nama' => 'Minyak Goreng', 'ukuran' => '1000 ml', 'sku' => 'SH-SMB-0012', 'barcode' => ['8992753101201'], 'stok' => 6, 'harga_beli' => 16200],
-        ['id' => 3, 'nama' => 'Beras Pandan Wangi', 'ukuran' => '5 kg', 'sku' => 'SH-SMB-0001', 'barcode' => ['8991002100015'], 'stok' => 28, 'harga_beli' => 68000],
-        ['id' => 7, 'nama' => 'Gula Pasir', 'ukuran' => '1 kg', 'sku' => 'SH-SMB-0005', 'barcode' => ['8991906101012'], 'stok' => 42, 'harga_beli' => 15500],
-        ['id' => 4, 'nama' => 'Kopi Bubuk Kapal Api', 'ukuran' => '165 g', 'sku' => 'SH-MIN-0088', 'barcode' => ['8991002101111'], 'stok' => 0, 'harga_beli' => 13800],
-        ['id' => 5, 'nama' => 'Mi Instan Goreng', 'ukuran' => '85 g', 'sku' => 'SH-MKN-0215', 'barcode' => ['8992388101015'], 'stok' => 120, 'harga_beli' => 2600],
-        ['id' => 6, 'nama' => 'Teh Botol Sosro', 'ukuran' => '350 ml', 'sku' => 'SH-MIN-0041', 'barcode' => ['8996001300114'], 'stok' => 5, 'harga_beli' => 3700],
-        ['id' => 9, 'nama' => 'Susu UHT Full Cream', 'ukuran' => '1000 ml', 'sku' => 'SH-MIN-0062', 'barcode' => ['8998009010200'], 'stok' => 7, 'harga_beli' => null],
-        ['id' => 8, 'nama' => 'Sabun Cuci Piring', 'ukuran' => '750 ml', 'sku' => 'SH-RMH-0033', 'barcode' => ['8999999036423'], 'stok' => 0, 'harga_beli' => 11900],
-    ];
-
-    // DUMMY: riwayat stok keluar (stok_keluar + pemasok + pengguna + detail + varian). harga_beli = snapshot untuk nilai kerugian.
-    $riwayatStokKeluar = $riwayatStokKeluar ?? [
-        [
-            'id' => 7, 'tanggal' => '2026-12-08', 'jenis' => 'rusak', 'pemasok_nama' => null, 'dibuat_oleh_nama' => 'Kak Prasetya',
-            'alasan' => 'Kemasan sobek tertimpa karung beras di rak bawah',
-            'detail' => [
-                ['nama' => 'Mi Instan Goreng', 'ukuran' => '85 g', 'jumlah' => 6, 'harga_beli' => 2600],
-                ['nama' => 'Gula Pasir', 'ukuran' => '1 kg', 'jumlah' => 1, 'harga_beli' => 15500],
-            ],
-        ],
-        [
-            'id' => 6, 'tanggal' => '2026-12-06', 'jenis' => 'retur', 'pemasok_nama' => 'PT Sumber Makmur Abadi', 'dibuat_oleh_nama' => 'Kak Prasetya',
-            'alasan' => 'Minyak goreng bocor dari pengiriman faktur SMA-0912, diganti supplier',
-            'detail' => [
-                ['nama' => 'Minyak Goreng', 'ukuran' => '1000 ml', 'jumlah' => 4, 'harga_beli' => 16200],
-            ],
-        ],
-        [
-            'id' => 5, 'tanggal' => '2026-12-03', 'jenis' => 'hilang', 'pemasok_nama' => null, 'dibuat_oleh_nama' => 'Kak Prasetya',
-            'alasan' => 'Selisih hitung saat tutup toko, tidak ditemukan',
-            'detail' => [
-                ['nama' => 'Teh Botol Sosro', 'ukuran' => '350 ml', 'jumlah' => 2, 'harga_beli' => 3700],
-                ['nama' => 'Susu UHT Full Cream', 'ukuran' => '1000 ml', 'jumlah' => 1, 'harga_beli' => null],
-            ],
-        ],
-    ];
-
     $jenisKeluar = [
         'rusak' => ['label' => 'Rusak', 'ikon' => 'broken_image', 'deskripsi' => 'Kemasan rusak, bocor, kedaluwarsa', 'badge' => 'danger'],
         'hilang' => ['label' => 'Hilang', 'ikon' => 'help', 'deskripsi' => 'Barang tidak ditemukan', 'badge' => 'cream'],
@@ -66,7 +16,7 @@
 
     $labelJenis = array_map(fn ($j) => $j['label'], $jenisKeluar);
 
-    // Filter riwayat (GET ?jenis=). DUMMY: penyaringan di view, backend pindah ke query.
+    // Filter riwayat (GET ?jenis=).
     $filterJenis = array_key_exists((string) request('jenis'), $jenisKeluar) ? request('jenis') : '';
     $riwayatTampil = $filterJenis ? array_values(array_filter($riwayatStokKeluar, fn ($r) => $r['jenis'] === $filterJenis)) : $riwayatStokKeluar;
 
@@ -77,9 +27,6 @@
         $c = \Illuminate\Support\Carbon::parse($tgl);
         return $c->day . ' ' . $namaBulan[$c->month - 1] . ' ' . $c->year;
     };
-
-    // DUMMY: hari ini (controller: today() Asia/Jakarta)
-    $hariIni = $hariIni ?? now()->format('Y-m-d');
 
     $kelasSegmen = fn (bool $aktif): string => 'inline-flex items-center justify-center px-3 py-1.5 rounded text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary '
         . ($aktif ? 'bg-primary text-white' : 'text-on-surface-variant hover:text-primary-dark hover:bg-white');
@@ -133,7 +80,7 @@
                     <div id="kotak-supplier" class="hidden sm:col-span-2 flex-col gap-1">
                         <div class="flex items-center justify-between gap-2">
                             <label for="pemasok-id" class="{{ $label }}">Supplier Tujuan Retur <span class="text-danger">*</span></label>
-                            <a href="{{ route('owner.supplier', ['tambah' => 1]) }}" class="text-label-md text-primary hover:underline">+ Supplier baru</a>
+                            <a href="{{ route('owner.supplier', ['tambah' => 1]) }}" class="px-2 py-2 -mx-2 -my-2 text-label-md text-primary hover:underline">+ Supplier baru</a>
                         </div>
                         <select id="pemasok-id" name="pemasok_id" disabled class="{{ $input }}">
                             <option value="" @selected(! old('pemasok_id')) disabled>Pilih supplier</option>
@@ -596,11 +543,6 @@
                 const total = document.getElementById('ringkasan-item').textContent;
                 if (!confirm('Kurangi stok ' + total + ' sebagai "' + JENIS[jenisAktif()] + '"? Stok langsung berkurang dan tidak bisa dibatalkan dari halaman ini.')) {
                     e.preventDefault();
-                    return;
-                }
-                if (form.getAttribute('action') === '#') {
-                    e.preventDefault();
-                    alert('Tampilan saja: penyimpanan stok keluar dibuat di MODE BACKEND.');
                     return;
                 }
                 sedangSubmit = true;

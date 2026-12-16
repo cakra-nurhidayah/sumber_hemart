@@ -11,6 +11,8 @@
     // Dari PesananController@bayar: $pengaturan, $keadaan, $pesanan (milik pelanggan login), $sekarang
     $sisaDetik = (int) max(0, \Illuminate\Support\Carbon::parse($sekarang)->diffInSeconds(\Illuminate\Support\Carbon::parse($pesanan['batas_bayar']), false));
     $rek = $pengaturan['rekening'];
+    $adaRekening = $rek['no'] !== '—'; // '—' = belum diisi owner di Pengaturan
+    $duaKolom = in_array($keadaan, ['menunggu', 'ditolak'], true);
     $rupiah = fn (int $n): string => 'Rp ' . number_format($n, 0, ',', '.');
 @endphp
 
@@ -21,8 +23,8 @@
 @section('kembali', route('pelanggan.pesanan.detail', $pesanan['id']))
 
 @section('content')
-    <div class="max-w-xl mx-auto flex flex-col gap-4">
-        <h1 class="hidden lg:block font-display text-headline-lg text-primary-dark">Pembayaran</h1>
+    <div class="{{ $duaKolom ? 'max-w-xl lg:max-w-5xl' : 'max-w-xl' }} mx-auto flex flex-col gap-4">
+        <h1 class="hidden lg:block font-display text-headline-lg text-on-surface">Pembayaran</h1>
 
         {{-- Status + batas waktu --}}
         @if ($keadaan === 'kedaluwarsa')
@@ -58,8 +60,8 @@
                             <span class="material-symbols-outlined text-[22px]" aria-hidden="true">hourglass_top</span>
                         </span>
                         <div class="flex flex-col">
-                            <h2 class="text-title-md text-primary-dark">Bukti bayar sedang dicek</h2>
-                            <p class="text-body-sm text-on-surface-variant">Toko akan memeriksa pembayaranmu. Status pesanan berubah jadi "Pesanan Diterima" setelah disetujui.</p>
+                            <h2 class="text-title-md text-on-surface">Bukti bayar sedang dicek</h2>
+                            <p class="text-body-sm text-on-surface-variant">Toko akan memeriksa pembayaranmu. Status pesanan berubah jadi "Pembayaran Berhasil" setelah disetujui.</p>
                         </div>
                     </div>
                     <img src="{{ $pesanan['url_bukti'] }}" alt="Bukti bayar yang kamu unggah" class="w-full max-h-72 object-contain rounded-md bg-mint">
@@ -72,9 +74,10 @@
                     </p>
                 @endif
 
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 items-start">
                 {{-- Cara bayar --}}
                 <section aria-labelledby="judul-cara" class="bg-white rounded-md shadow-card p-4 flex flex-col gap-3">
-                    <h2 id="judul-cara" class="text-title-md text-primary-dark">{{ $pesanan['metode'] === 'qris' ? 'Scan QRIS' : 'Transfer ke Rekening Toko' }}</h2>
+                    <h2 id="judul-cara" class="text-title-md text-on-surface">{{ $pesanan['metode'] === 'qris' ? 'Scan QRIS' : 'Transfer ke Rekening Toko' }}</h2>
                     @if ($pesanan['metode'] === 'qris')
                         <div class="self-center w-full max-w-64 aspect-square rounded-md border border-outline-variant bg-mint flex items-center justify-center overflow-hidden">
                             @if ($pesanan['url_qris'])
@@ -82,7 +85,7 @@
                             @else
                                 <span class="flex flex-col items-center gap-2 px-4 text-center">
                                     <span class="material-symbols-outlined text-[96px] text-primary/40" aria-hidden="true">qr_code_2</span>
-                                    <span class="text-body-sm text-on-surface-variant">Gambar QRIS toko (diunggah owner di Pengaturan)</span>
+                                    <span class="text-body-sm text-on-surface-variant">QRIS toko belum tersedia. Hubungi toko dulu sebelum membayar.</span>
                                 </span>
                             @endif
                         </div>
@@ -90,9 +93,12 @@
                             <li>Buka aplikasi bank / dompet digital, pilih bayar QRIS.</li>
                             <li>Scan kode di atas (atau simpan screenshot lalu unggah dari galeri di aplikasi).</li>
                             <li>Masukkan nominal <strong>{{ $rupiah($pesanan['total']) }}</strong>, lalu bayar.</li>
-                            <li>Screenshot bukti berhasil, unggah di bawah.</li>
+                            <li>Screenshot bukti berhasil, lalu unggah di halaman ini.</li>
                         </ol>
                     @else
+                        @if (! $adaRekening)
+                            <p class="rounded-md bg-cream px-4 py-3 text-body-md" role="alert">Rekening toko belum tersedia. Hubungi toko dulu sebelum transfer.</p>
+                        @else
                         <dl class="rounded-md bg-mint px-4 py-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-body-md">
                             <dt class="text-on-surface-variant">Bank</dt>
                             <dd class="text-label-lg">{{ $rek['bank'] }}</dd>
@@ -107,13 +113,14 @@
                             <dd class="text-label-lg">{{ $rek['atas_nama'] }}</dd>
                         </dl>
                         <p class="text-body-sm text-on-surface-variant">Pastikan nama penerima di aplikasi bank sama dengan di atas sebelum transfer.</p>
+                        @endif
                     @endif
                 </section>
 
                 {{-- Unggah bukti --}}
                 <form id="form-bukti" method="POST" action="{{ route('pelanggan.bayar.store', $pesanan['id']) }}" enctype="multipart/form-data" class="bg-white rounded-md shadow-card p-4 flex flex-col gap-3">
                     @csrf
-                    <h2 class="text-title-md text-primary-dark">{{ $keadaan === 'ditolak' ? 'Unggah Ulang Bukti Bayar' : 'Unggah Bukti Bayar' }}</h2>
+                    <h2 class="text-title-md text-on-surface">{{ $keadaan === 'ditolak' ? 'Unggah Ulang Bukti Bayar' : 'Unggah Bukti Bayar' }}</h2>
                     <label for="bukti" class="group flex flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-outline px-4 py-6 text-center cursor-pointer hover:border-primary hover:bg-mint transition-colors duration-state-change">
                         <img id="pratinjau-bukti" alt="Pratinjau bukti bayar" class="hidden max-h-56 rounded object-contain">
                         <span id="kosong-bukti" class="flex flex-col items-center gap-1">
@@ -130,6 +137,7 @@
                         Kirim Bukti Bayar
                     </button>
                 </form>
+                </div>
             @endif
         @endif
     </div>

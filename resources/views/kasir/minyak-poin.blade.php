@@ -44,6 +44,11 @@
 @section('content')
     <div class="flex-1 p-4 lg:p-6 pb-6 flex flex-col gap-4">
         <header class="flex flex-col">
+            @if (auth()->user()?->peran === \App\Models\User::PERAN_OWNER)
+                <a href="{{ route('owner.pelanggan') }}" class="self-start inline-flex items-center gap-1 py-2 -mt-2 text-label-lg text-primary hover:underline">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span> Kembali ke Pelanggan
+                </a>
+            @endif
             <h1 class="font-display text-headline-lg text-primary-dark">Minyak & Poin</h1>
             <p class="text-body-sm text-on-surface-variant">Terima setoran minyak jelantah dan tukar poin jadi uang tunai.</p>
         </header>

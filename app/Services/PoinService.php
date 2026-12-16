@@ -87,6 +87,16 @@ class PoinService
         });
     }
 
+    /** Koreksi owner (salah timbang/ketik). Riwayat lama tetap, koreksi jadi mutasi baru beserta alasannya. */
+    public function koreksi(int $pelangganId, int $poin, string $alasan, int $olehId): MutasiPoin
+    {
+        try {
+            return $this->mutasi($pelangganId, 'penyesuaian', $poin, [], $olehId, $alasan);
+        } catch (RuntimeException $e) {
+            throw ValidationException::withMessages(['poin' => $e->getMessage()])->errorBag('koreksiPoin');
+        }
+    }
+
     /** J2b: tukar poin jadi uang tunai di kasir. Minimal tukar dan saldo dicek di sini (saldo setelah dikunci). */
     public function tarik(int $pelangganId, int $poin, int $olehId): MutasiPoin
     {

@@ -45,7 +45,7 @@ class OpnameController extends Controller
 
         return view('owner.opname', [
             'kategori' => Kategori::orderBy('nama')->get(['id', 'nama'])->toArray(),
-            // false (bukan null) supaya fallback dummy di view tidak aktif
+            // false = belum ada sesi draf
             'sesiAktif' => $sesi ? [
                 'id' => $sesi->id,
                 'kategori_id' => $sesi->kategori_id,

@@ -26,8 +26,8 @@ class MinyakPoinController extends Controller
         $hariIni = [today(), today()->endOfDay()];
 
         // Setelah simpan, member yang sama tetap terpilih (saldo terbaru) supaya bisa langsung lanjut tukar
-        // (juga saat validasi gagal, lewat old input)
-        $idMember = (int) (session('member_id') ?? $request->old('pelanggan_id'));
+        // (juga saat validasi gagal, lewat old input). ?member= dari tombol "Tukar Poin" di halaman Pelanggan owner.
+        $idMember = (int) (session('member_id') ?? $request->old('pelanggan_id') ?? $request->integer('member'));
         $memberAwal = $idMember ? User::where('peran', User::PERAN_PELANGGAN)->where('aktif', true)->find($idMember, ['id', 'nama', 'no_hp', 'saldo_poin']) : null;
 
         return view('kasir.minyak-poin', [

@@ -39,7 +39,7 @@
                     @endif
                 </div>
             </div>
-            <button type="button" class="tombol-edit lg:hidden inline-flex items-center gap-1 px-2 py-1 rounded text-label-md text-primary hover:bg-mint hover:text-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shrink-0" aria-label="Edit {{ $judul }}">
+            <button type="button" class="tombol-edit lg:hidden inline-flex items-center gap-1 px-3 py-2 rounded border border-primary text-label-md text-primary hover:bg-mint hover:text-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shrink-0" aria-label="Edit {{ $judul }}">
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
                 Edit
             </button>

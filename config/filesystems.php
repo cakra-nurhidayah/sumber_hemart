@@ -41,7 +41,8 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => env('APP_URL').'/storage',
+            // Relatif terhadap domain, supaya gambar tetap tampil di localhost, 127.0.0.1, maupun domain hosting
+            'url' => '/storage',
             'visibility' => 'public',
             'throw' => false,
             'report' => false,

@@ -62,7 +62,7 @@
             </nav>
 
             <div class="flex flex-col items-center gap-2 px-2">
-                <span class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center text-label-md" title="{{ $namaKasir }} (Kasir)">{{ $inisialKasir }}</span>
+                <span class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center text-label-md" title="{{ $namaKasir }}">{{ $inisialKasir }}</span>
                 <form method="POST" action="{{ route('logout') }}" class="form-keluar">
                     @csrf
                     <button type="submit" class="flex flex-col items-center gap-0.5 rounded-md px-2 py-1.5 text-white/80 hover:bg-white/10 hover:text-white transition-colors duration-state-change">
@@ -79,7 +79,7 @@
 
         {{-- ================= Nav bawah (di bawah lg) ================= --}}
         <nav aria-label="Navigasi kasir" class="lg:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-white border-t border-outline-variant shadow-nav print:hidden">
-            <ul class="h-full grid grid-cols-4 items-center px-1">
+            <ul class="h-full grid {{ count($menuKasir) > 4 ? 'grid-cols-5' : 'grid-cols-4' }} items-center px-1">
                 @foreach ($menuKasir as $item)
                     @php
                         $aktif = $activeNav === $item['key'];
@@ -98,7 +98,8 @@
                             @if ($item['key'] === 'pesanan')
                                 <x-owner.status-badge variant="accent" size="xs" class="absolute top-0 right-1/2 translate-x-5" :hidden="$badge === 0" data-badge-pesanan>{{ $badge }}</x-owner.status-badge>
                             @endif
-                            <span class="text-label-sm font-semibold whitespace-nowrap">{{ $item['label'] }}</span>
+                            {{-- Owner punya 5 menu: "Minyak & Poin" dipendekkan di HP supaya tidak berdempetan --}}
+                            <span class="text-label-sm font-semibold whitespace-nowrap">@if (count($menuKasir) > 4 && $item['key'] === 'minyak-poin')Minyak<span class="max-sm:sr-only"> & Poin</span>@else{{ $item['label'] }}@endif</span>
                         </a>
                     </li>
                 @endforeach

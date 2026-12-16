@@ -8,34 +8,6 @@
 --}}
 
 @php
-    // DUMMY: nanti diganti dari controller
-    $pendingVerificationCount = $pendingVerificationCount ?? 3;
-
-    // DUMMY: nanti diganti dari controller
-    // Pemasok::withCount(['barangMasuk', 'stokKeluar'])->withMax('barangMasuk', 'tanggal')->orderBy('nama')
-    $pemasok = $pemasok ?? [
-        [
-            'id' => 2, 'nama' => 'CV Jaya Pangan Subang', 'kontak' => 'Bu Dewi Lestari', 'no_hp' => '0813-9876-5432',
-            'alamat' => 'Jl. Raya Pagaden No. 21, Subang',
-            'barang_masuk_count' => 9, 'stok_keluar_count' => 1, 'barang_masuk_max_tanggal' => '2026-12-05',
-        ],
-        [
-            'id' => 3, 'nama' => 'Distributor Sembako Pantura', 'kontak' => 'Pak Agus Santoso', 'no_hp' => '0852-1122-3344',
-            'alamat' => 'Kawasan Pergudangan Pamanukan Blok B-4',
-            'barang_masuk_count' => 4, 'stok_keluar_count' => 0, 'barang_masuk_max_tanggal' => '2026-12-01',
-        ],
-        [
-            'id' => 1, 'nama' => 'PT Sumber Makmur Abadi', 'kontak' => 'Pak Hendra Wijaya', 'no_hp' => '0812-2345-6789',
-            'alamat' => null,
-            'barang_masuk_count' => 12, 'stok_keluar_count' => 2, 'barang_masuk_max_tanggal' => '2026-12-07',
-        ],
-        [
-            'id' => 4, 'nama' => 'Toko Grosir Berkah', 'kontak' => 'Pak Ujang', 'no_hp' => null,
-            'alamat' => 'Pasar Baru Subang Kios A-12',
-            'barang_masuk_count' => 0, 'stok_keluar_count' => 0, 'barang_masuk_max_tanggal' => null,
-        ],
-    ];
-
     $namaBulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     $tanggal = function (string $tgl) use ($namaBulan): string {
         $c = \Illuminate\Support\Carbon::parse($tgl);
@@ -153,7 +125,7 @@
         <section aria-labelledby="judul-daftar" class="xl:col-span-7 xl:order-1 bg-white rounded-md shadow-card flex flex-col">
             <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 border-b border-outline-variant">
                 <h2 id="judul-daftar" class="text-title-md text-on-surface">Daftar Supplier <span class="text-on-surface-variant font-normal tabular-nums">({{ count($pemasok) }})</span></h2>
-                {{-- DUMMY: pencarian sisi klien. Backend: GET ?q= (nama / kontak / no_hp) --}}
+                {{-- Pencarian di browser: supplier hanya puluhan, semua sudah termuat --}}
                 <label class="relative sm:w-64">
                     <span class="sr-only">Cari supplier</span>
                     <span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
@@ -161,6 +133,9 @@
                 </label>
             </header>
 
+            @if (count($pemasok) === 0)
+                <p class="px-4 py-10 text-center text-body-md text-on-surface-variant">Belum ada supplier. Tambahkan lewat form Tambah Supplier.</p>
+            @endif
             <ul id="daftar-supplier" class="divide-y divide-outline-variant">
                 @foreach ($pemasok as $p)
                     @php
@@ -322,11 +297,6 @@
                     return;
                 }
                 pesan.classList.add('hidden');
-                if (form.getAttribute('action') === '#') {
-                    e.preventDefault();
-                    alert('Tampilan saja: penyimpanan supplier dibuat di MODE BACKEND.');
-                    return;
-                }
                 document.getElementById('tombol-simpan').disabled = true;
             });
 
@@ -336,10 +306,6 @@
                     if (!confirm('Hapus supplier "' + f.dataset.nama + '"? Data yang dihapus tidak bisa dikembalikan.')) {
                         e.preventDefault();
                         return;
-                    }
-                    if (f.getAttribute('action') === '#') {
-                        e.preventDefault();
-                        alert('Tampilan saja: hapus supplier dibuat di MODE BACKEND.');
                     }
                 });
             });

@@ -28,6 +28,19 @@ class KatalogAkunTest extends TestCase
         $this->get(route('pelanggan.produk'))->assertOk()->assertDontSee('Minyak Goreng');
     }
 
+    public function test_kartu_produk_langsung_keranjang_hanya_kalau_satu_ukuran_dan_satuan(): void
+    {
+        $input = 'name="satuan_id" value="'.$this->minyakPcs->id.'"';
+        // Eceran + dus → pelanggan harus memilih satuan di detail
+        $this->get(route('pelanggan.beranda'))->assertOk()->assertSee('Pilih Satuan')->assertDontSee($input, false);
+
+        $this->minyakDus->delete();
+        $this->get(route('pelanggan.beranda'))->assertOk()->assertSee($input, false)->assertDontSee('Pilih Satuan');
+
+        $this->minyak->forceFill(['stok' => 0])->save();
+        $this->get(route('pelanggan.beranda'))->assertOk()->assertSee('Stok Habis')->assertDontSee($input, false);
+    }
+
     public function test_keranjang_tamu_cek_stok_lintas_satuan_dan_harga_tidak_dari_klien(): void
     {
         $this->post(route('pelanggan.keranjang.store'), ['satuan_id' => $this->minyakDus->id, 'jumlah' => 2, 'harga' => 1])->assertSessionHasNoErrors();
@@ -36,7 +49,8 @@ class KatalogAkunTest extends TestCase
         $this->post(route('pelanggan.keranjang.store'), ['satuan_id' => $this->minyakPcs->id, 'jumlah' => 6])->assertSessionHasNoErrors();
         $this->assertSame([$this->minyakDus->id => 2, $this->minyakPcs->id => 6], session('keranjang'));
 
-        $this->get(route('pelanggan.keranjang'))->assertOk()->assertSee('Rp 216.000');
+        $this->minyak->produk->forceFill(['foto' => 'produk/minyak.jpg'])->save();
+        $this->get(route('pelanggan.keranjang'))->assertOk()->assertSee('Rp 216.000')->assertSee('/storage/produk/minyak.jpg', false);
         $this->patchJson(route('pelanggan.keranjang.update', $this->minyakPcs->id), ['jumlah' => 3])->assertOk()->assertJson(['jumlah_baris' => 2]);
         $this->deleteJson(route('pelanggan.keranjang.destroy', $this->minyakDus->id))->assertOk()->assertJson(['jumlah_baris' => 1]);
         $this->assertSame([$this->minyakPcs->id => 3], session('keranjang'));

@@ -7,7 +7,7 @@
 --}}
 
 @php
-    // Dari KeranjangController@index: $baris (data terbaru dari DB, id baris = satuan_id), $pengaturan, $ikonKategori
+    // Dari KeranjangController@index: $baris (data terbaru dari DB, id baris = satuan_id), $pengaturan
     $pelangganLogin = auth()->user()?->isPelanggan() ? auth()->user() : null;
     $rupiah = fn (int $n): string => 'Rp ' . number_format($n, 0, ',', '.');
     $dataKeranjang = ['baris' => $baris, 'minimalOrder' => $pengaturan['minimal_order']];
@@ -20,23 +20,25 @@
 @section('kembali', route('pelanggan.produk'))
 
 @section('content')
-    <h1 class="hidden lg:block font-display text-headline-lg text-primary-dark mb-4">Keranjang</h1>
+    <h1 class="hidden lg:block font-display text-headline-lg text-on-surface mb-4">Keranjang</h1>
 
     <div id="keranjang-kosong" class="{{ count($baris) ? 'hidden' : '' }}">
         <div class="bg-white rounded-md shadow-card px-4 py-12 flex flex-col items-center gap-3 text-center">
-            <span class="material-symbols-outlined text-[56px] text-on-surface-variant/50" aria-hidden="true">remove_shopping_cart</span>
-            <p class="text-body-md text-on-surface-variant">Keranjangmu masih kosong.</p>
+            <span class="w-24 h-24 rounded-full bg-cream text-primary-dark flex items-center justify-center"><span class="material-symbols-outlined text-[48px]" aria-hidden="true">shopping_cart</span></span>
+            <p class="text-title-md text-on-surface">Keranjangmu masih kosong</p>
+            <p class="-mt-2 text-body-md text-on-surface-variant">Yuk, pilih kebutuhan harianmu dulu.</p>
             <a href="{{ route('pelanggan.produk') }}" class="px-5 py-2.5 rounded bg-primary text-white text-label-lg hover:bg-primary-dark">Mulai Belanja</a>
         </div>
     </div>
 
     @if (count($baris))
         <div id="keranjang-isi" class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_22rem] gap-4 items-start">
-            <ul class="bg-white rounded-md shadow-card divide-y divide-outline-variant">
+            <div class="min-w-0 bg-white rounded-md shadow-card">
+            <ul class="divide-y divide-outline-variant">
                 @foreach ($baris as $b)
                     <li class="baris p-3 sm:p-4 flex gap-3" data-id="{{ $b['id'] }}">
-                        <a href="{{ route('pelanggan.produk.detail', ['id' => $b['produk_id'], 'varian' => $b['varian_id']]) }}" class="w-16 h-16 sm:w-20 sm:h-20 rounded bg-mint flex items-center justify-center shrink-0">
-                            <span class="material-symbols-outlined text-[32px] text-primary/40" aria-hidden="true">{{ $ikonKategori[$b['kategori_id']] ?? 'shopping_basket' }}</span>
+                        <a href="{{ route('pelanggan.produk.detail', ['id' => $b['produk_id'], 'varian' => $b['varian_id']]) }}" class="shrink-0 self-start" aria-label="Lihat {{ $b['nama'] }}">
+                            <x-pelanggan.foto-produk :foto="$b['foto']" :ikon="$b['ikon']" class="w-18 h-18 sm:w-22 sm:h-22" />
                         </a>
                         <div class="flex-1 min-w-0 flex flex-col gap-1.5">
                             <div class="flex items-start justify-between gap-2">
@@ -65,16 +67,20 @@
                     </li>
                 @endforeach
             </ul>
+            <a href="{{ route('pelanggan.produk') }}" class="flex items-center justify-center gap-1.5 px-4 py-3 border-t border-outline-variant text-label-lg text-primary hover:bg-mint rounded-b-md">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>Tambah barang lain
+            </a>
+            </div>
 
             {{-- Ringkasan --}}
-            <aside aria-label="Ringkasan belanja" class="bg-white rounded-md shadow-card p-4 flex flex-col gap-3 lg:sticky lg:top-24">
-                <h2 class="hidden lg:block text-title-md text-primary-dark">Ringkasan</h2>
+            <aside aria-label="Ringkasan belanja" class="bg-white rounded-md shadow-card p-4 flex flex-col gap-3 lg:sticky lg:top-26">
+                <h2 class="text-title-md text-on-surface">Ringkasan Belanja</h2>
                 <p class="flex justify-between text-body-md"><span class="text-on-surface-variant">Subtotal (<span id="jumlah-barang">0</span> barang)</span><span id="ringkas-subtotal" class="text-label-lg tabular-nums"></span></p>
                 <div id="kotak-minimal" class="flex flex-col gap-1.5">
                     <div class="h-2 rounded-full bg-mint overflow-hidden"><div id="bar-minimal" class="h-full bg-primary rounded-full transition-[width] duration-surface-enter" style="width:0%"></div></div>
                     <p id="teks-minimal" class="text-body-sm text-on-surface-variant"></p>
                 </div>
-                <p class="text-body-sm text-on-surface-variant">Ongkir dihitung saat checkout dari jarak alamatmu.</p>
+                <p class="flex items-start gap-2 rounded bg-cream px-3 py-2 text-body-sm text-on-surface"><span class="material-symbols-outlined text-[18px] text-primary-dark shrink-0" aria-hidden="true">local_shipping</span>Pilih ambil di toko atau diantar di langkah berikutnya. Ongkir dihitung dari jarak alamatmu.</p>
 
                 {{-- Bar checkout: menempel di bawah layar HP --}}
                 <div class="fixed lg:static inset-x-0 bottom-0 z-20 bg-white border-t lg:border-0 border-outline-variant shadow-nav lg:shadow-none px-4 py-3 lg:p-0 flex items-center gap-3">
@@ -109,12 +115,16 @@
                 const rupiah = (n) => 'Rp ' + Number(n).toLocaleString('id-ID');
                 const baris = D.baris;
                 const URL_BARIS = @json(url('/keranjang')) + '/';
-                const kirim = (id, method, body) => fetch(URL_BARIS + id, {
+                // Dikirim berurutan: isi keranjang ada di session, request bersamaan bisa saling menimpa
+                let antrean = Promise.resolve();
+                const kirim = (id, method, body) => antrean = antrean.then(() => fetch(URL_BARIS + id, {
                     method, headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': @json(csrf_token()) },
                     body: body ? JSON.stringify(body) : undefined,
-                }).then((r) => { if (!r.ok) throw r; return r.json(); }).catch(() => window.tampilToast('Gagal menyimpan keranjang. Muat ulang halaman.'));
+                }).then((r) => { if (!r.ok) throw r; return r.json(); }).catch(() => { gagal = true; window.tampilToast('Gagal menyimpan keranjang. Muat ulang halaman.'); }));
+                let gagal = false;
                 const tunda = {};
-                const simpan = (b) => { clearTimeout(tunda[b.id]); tunda[b.id] = setTimeout(() => kirim(b.id, 'PATCH', { jumlah: b.jumlah }), 400); };
+                const kirimJumlah = (b) => { delete tunda[b.id]; return kirim(b.id, 'PATCH', { jumlah: b.jumlah }); };
+                const simpan = (b) => { clearTimeout(tunda[b.id]); tunda[b.id] = setTimeout(() => kirimJumlah(b), 400); };
 
                 function hitung() {
                     // Stok terpakai per varian (dalam pcs) dari semua baris
@@ -158,7 +168,7 @@
                     li.querySelector('.tambah').addEventListener('click', () => { b.jumlah += 1; input.value = b.jumlah; hitung(); simpan(b); });
                     input.addEventListener('change', () => { b.jumlah = Math.min(9999, Math.max(1, parseInt(input.value, 10) || 1)); input.value = b.jumlah; hitung(); simpan(b); });
                     li.querySelector('.hapus').addEventListener('click', () => {
-                        clearTimeout(tunda[b.id]);
+                        clearTimeout(tunda[b.id]); delete tunda[b.id];
                         kirim(b.id, 'DELETE');
                         baris.splice(baris.indexOf(b), 1);
                         li.remove();
@@ -166,6 +176,12 @@
                         if (!baris.length) { $('keranjang-isi').remove(); $('keranjang-kosong').classList.remove('hidden'); return; }
                         hitung();
                     });
+                });
+                // Langsung checkout setelah mengubah jumlah: tunggu perubahan terakhir tersimpan dulu
+                $('tombol-checkout').addEventListener('click', function (e) {
+                    e.preventDefault();
+                    baris.filter((b) => tunda[b.id]).forEach((b) => { clearTimeout(tunda[b.id]); kirimJumlah(b); });
+                    antrean.then(() => { if (!gagal) location.href = this.href; });
                 });
                 hitung();
             });

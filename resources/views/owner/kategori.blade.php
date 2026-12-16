@@ -357,11 +357,6 @@
                     return;
                 }
                 pesan.classList.add('hidden');
-                if (form.getAttribute('action') === '#') {
-                    e.preventDefault();
-                    alert('Tampilan saja: penyimpanan kategori dibuat di MODE BACKEND.');
-                    return;
-                }
                 document.getElementById('tombol-simpan').disabled = true;
             });
 
@@ -371,10 +366,6 @@
                     if (!confirm('Hapus kategori "' + f.dataset.nama + '"? Data yang dihapus tidak bisa dikembalikan.')) {
                         e.preventDefault();
                         return;
-                    }
-                    if (f.getAttribute('action') === '#') {
-                        e.preventDefault();
-                        alert('Tampilan saja: hapus kategori dibuat di MODE BACKEND.');
                     }
                 });
             });

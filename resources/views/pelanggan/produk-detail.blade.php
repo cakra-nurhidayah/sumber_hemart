@@ -6,7 +6,7 @@
 --}}
 
 @php
-    // Dari KatalogController@show: $produk (produk aktif, sudah diformat; tidak ada → 404), $kategori (id, nama) atau null
+    // Dari KatalogController@show: $produk (produk aktif, sudah diformat; tidak ada → 404), $kategori (id, nama, ikon) atau null
 
     if ($produk) {
         // Varian awal: ?varian= kalau valid, lalu varian pertama yang ada stok, lalu varian pertama
@@ -23,7 +23,7 @@
 @endphp
 
 @section('title', ($produk ? $produk['brand'] . ' ' . $produk['nama'] : 'Produk tidak ditemukan') . ' — Sumber Hemart')
-@section('active_nav', 'beranda')
+@section('active_nav', 'kategori')
 @section('header', 'sub')
 @section('judul_sub', $produk ? $produk['nama'] : 'Produk')
 @section('kembali', url()->previous() !== url()->current() ? url()->previous() : route('pelanggan.produk'))
@@ -45,13 +45,16 @@
             <span class="text-on-surface">{{ $produk['nama'] }}</span>
         </nav>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-8 items-start">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-5 lg:gap-10 items-start">
             {{-- Foto --}}
-            <div class="relative aspect-square md:aspect-[4/3] lg:aspect-square bg-white rounded-md shadow-card flex items-center justify-center overflow-hidden {{ $semuaHabis ? 'opacity-60' : '' }}">
+            <div class="relative aspect-[4/3] md:aspect-square rounded-lg border border-outline-variant flex items-center justify-center overflow-hidden lg:sticky lg:top-26 lg:max-h-[calc(100dvh-8rem)] lg:w-full {{ $produk['foto'] ? 'bg-white' : 'bg-mint' }}">
                 @if ($produk['foto'])
-                    <img src="{{ $produk['foto'] }}" alt="{{ $produk['brand'] }} {{ $produk['nama'] }}" class="w-full h-full object-cover">
+                    <img src="{{ $produk['foto'] }}" alt="{{ $produk['brand'] }} {{ $produk['nama'] }}" class="absolute inset-0 w-full h-full object-contain p-4 lg:p-8 {{ $semuaHabis ? 'opacity-60' : '' }}">
                 @else
                     <span class="material-symbols-outlined text-[120px] text-primary/30" aria-hidden="true">{{ $kategori['ikon'] ?? 'shopping_basket' }}</span>
+                @endif
+                @if ($semuaHabis)
+                    <x-owner.status-badge variant="danger" size="md" class="absolute top-3 left-3">Stok habis</x-owner.status-badge>
                 @endif
             </div>
 
@@ -60,27 +63,28 @@
                 @csrf
                 <header class="flex flex-col gap-1">
                     <span class="text-label-md text-on-surface-variant uppercase tracking-wide">{{ $produk['brand'] }}</span>
-                    <h1 class="font-display text-headline-lg text-primary-dark">{{ $produk['nama'] }} <span id="judul-ukuran" class="text-primary">{{ $varianAwal['ukuran'] }}</span></h1>
+                    <h1 class="font-display text-display-md-mobile text-on-surface">{{ $produk['nama'] }} <span id="judul-ukuran" class="text-primary">{{ $varianAwal['ukuran'] }}</span></h1>
                     <p class="flex items-baseline gap-1">
                         <span id="harga-tampil" class="font-display text-display-md-mobile lg:text-display-md text-primary-dark tabular-nums"></span>
                         <span id="harga-satuan" class="text-body-md text-on-surface-variant"></span>
                     </p>
-                    <p id="info-stok" class="text-body-sm"></p>
+                    <p id="info-stok"></p>
                 </header>
 
                 {{-- Ukuran (varian) --}}
                 <fieldset class="flex flex-col gap-2">
-                    <legend class="text-label-lg text-primary-dark mb-2">Pilih ukuran</legend>
+                    <legend class="text-title-md text-on-surface mb-2">Pilih ukuran</legend>
                     <div class="flex flex-wrap gap-2">
                         @foreach ($produk['varian'] as $v)
                             <label class="relative cursor-pointer has-[:disabled]:cursor-not-allowed">
                                 <input type="radio" name="varian_id" value="{{ $v['id'] }}" class="input-varian peer sr-only" @checked($v['id'] === $varianAwal['id']) @disabled($v['stok'] <= 0)>
-                                <span class="inline-flex flex-col items-center px-4 py-2 rounded border-2 border-outline-variant bg-white text-label-lg text-on-surface transition-colors duration-state-change peer-checked:border-primary peer-checked:bg-mint peer-checked:text-primary-dark peer-disabled:opacity-50 peer-disabled:line-through peer-focus-visible:ring-2 peer-focus-visible:ring-primary">
+                                <span class="min-w-20 min-h-11 inline-flex flex-col items-center justify-center px-4 py-2 rounded border-2 border-outline-variant bg-white text-label-lg text-on-surface transition-colors duration-state-change peer-checked:border-primary peer-checked:bg-mint peer-checked:text-primary-dark peer-disabled:opacity-50 peer-disabled:line-through peer-focus-visible:ring-2 peer-focus-visible:ring-primary">
                                     {{ $v['ukuran'] }}
                                     @if ($v['stok'] <= 0)
                                         <span class="text-label-sm text-danger no-underline">Habis</span>
                                     @endif
                                 </span>
+                                <span class="hidden peer-checked:flex peer-disabled:hidden absolute -top-2 -right-2 w-5 h-5 rounded-full bg-primary text-white items-center justify-center" aria-hidden="true"><span class="material-symbols-outlined text-[14px]">check</span></span>
                             </label>
                         @endforeach
                     </div>
@@ -88,13 +92,13 @@
 
                 {{-- Satuan (diisi JS sesuai varian) --}}
                 <fieldset id="kotak-satuan" class="flex flex-col gap-2">
-                    <legend class="text-label-lg text-primary-dark mb-2">Pilih satuan</legend>
+                    <legend class="text-title-md text-on-surface mb-2">Pilih satuan</legend>
                     <div id="daftar-satuan" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
                 </fieldset>
 
                 {{-- Jumlah --}}
                 <div class="flex items-center justify-between gap-3">
-                    <span class="text-label-lg text-primary-dark">Jumlah</span>
+                    <span class="text-title-md text-on-surface">Jumlah</span>
                     <div class="flex items-center gap-1">
                         <button type="button" id="kurang" class="w-10 h-10 rounded border border-outline flex items-center justify-center text-primary-dark hover:bg-mint disabled:opacity-40" aria-label="Kurangi">
                             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
@@ -119,6 +123,23 @@
                     </button>
                 </div>
                 <p class="hidden md:block -mt-2 text-body-md text-on-surface-variant">Subtotal <strong id="subtotal" class="text-primary-dark tabular-nums"></strong></p>
+
+                {{-- Deskripsi hanya tampil kalau diisi --}}
+                @if ($produk['deskripsi'])
+                    <section aria-labelledby="judul-deskripsi" class="border-t border-outline-variant pt-4 flex flex-col gap-2">
+                        <h2 id="judul-deskripsi" class="text-title-md text-on-surface">Tentang Produk</h2>
+                        <p class="text-body-md text-on-surface-variant whitespace-pre-line">{{ $produk['deskripsi'] }}</p>
+                    </section>
+                @endif
+
+                <ul class="border-t border-outline-variant pt-4 flex flex-col gap-2.5 text-body-md text-on-surface">
+                    @foreach ([['two_wheeler', 'Antar ke rumah, ongkir dihitung dari jarak alamatmu'], ['storefront', 'Bisa juga diambil di toko tanpa ongkir'], ['payments', 'Bayar di tempat (COD), QRIS, atau transfer bank']] as [$ikonInfo, $teksInfo])
+                        <li class="flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-full bg-cream text-primary-dark flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{ $ikonInfo }}</span></span>
+                            {{ $teksInfo }}
+                        </li>
+                    @endforeach
+                </ul>
             </form>
         </div>
     @endif
@@ -132,6 +153,7 @@
                 const $ = (id) => document.getElementById(id);
                 const varian = JSON.parse($('data-varian').textContent);
                 const rupiah = (n) => 'Rp ' + Number(n).toLocaleString('id-ID');
+                const CHIP = 'self-start px-2.5 py-1 rounded-full text-label-md ';
                 let v = null, s = null;
 
                 function pilihVarian(id) {
@@ -173,9 +195,9 @@
                     $('harga-tampil').textContent = rupiah(s.harga);
                     $('harga-satuan').textContent = '/ ' + s.nama;
                     const info = $('info-stok');
-                    if (v.stok <= 0) { info.textContent = 'Stok habis'; info.className = 'text-body-sm text-danger'; }
-                    else if (v.stok <= v.stok_minimum) { info.textContent = 'Sisa ' + v.stok + ' pcs, segera pesan'; info.className = 'text-body-sm text-on-surface-variant'; }
-                    else { info.textContent = 'Stok tersedia'; info.className = 'text-body-sm text-primary'; }
+                    if (v.stok <= 0) { info.textContent = 'Stok habis'; info.className = CHIP + 'bg-danger-container text-on-danger-container'; }
+                    else if (v.stok <= v.stok_minimum) { info.textContent = 'Sisa ' + v.stok + ' pcs, segera pesan'; info.className = CHIP + 'bg-cream text-on-accent'; }
+                    else { info.textContent = 'Stok tersedia'; info.className = CHIP + 'bg-mint text-primary-dark'; }
                     const j = $('jumlah');
                     j.max = Math.max(1, maks());
                     if (Number(j.value) > maks()) j.value = Math.max(1, maks());

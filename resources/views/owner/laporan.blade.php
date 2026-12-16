@@ -1,9 +1,6 @@
 @extends('layouts.owner')
 
 @php
-    // DUMMY: nanti diganti dari controller
-    $pendingVerificationCount = $pendingVerificationCount ?? 3;
-
     // Tab aktif dari query (?tab=) supaya filter tiap tab tetap membuka tab yang sama setelah reload
     $daftarTab = [
         ['key' => 'penjualan', 'label' => 'Penjualan', 'pendek' => 'Penjualan'],
@@ -16,51 +13,6 @@
     // ================= Penjualan (L2 + L5) =================
     $periode = request('periode') === 'bulanan' ? 'bulanan' : 'harian';
     $kanal = in_array(request('kanal'), ['kasir', 'online'], true) ? request('kanal') : '';
-    $dari = $dari ?? request('dari', $periode === 'harian' ? now()->subDays(6)->format('Y-m-d') : now()->subMonths(6)->format('Y-m'));
-    $sampai = $sampai ?? request('sampai', $periode === 'harian' ? now()->format('Y-m-d') : now()->format('Y-m'));
-
-    // DUMMY: penjualan berstatus selesai, dikelompokkan per hari / per bulan (filter dari, sampai, kanal belum diterapkan)
-    $penjualanPerPeriode = $penjualanPerPeriode ?? ($periode === 'harian' ? [
-        ['tanggal' => '2026-12-02', 'jumlah_transaksi' => 32, 'total_kasir' => 1800000, 'total_online' => 600000],
-        ['tanggal' => '2026-12-03', 'jumlah_transaksi' => 53, 'total_kasir' => 3050000, 'total_online' => 1050000],
-        ['tanggal' => '2026-12-04', 'jumlah_transaksi' => 34, 'total_kasir' => 1920000, 'total_online' => 680000],
-        ['tanggal' => '2026-12-05', 'jumlah_transaksi' => 39, 'total_kasir' => 2290000, 'total_online' => 810000],
-        ['tanggal' => '2026-12-06', 'jumlah_transaksi' => 36, 'total_kasir' => 2150000, 'total_online' => 750000],
-        ['tanggal' => '2026-12-07', 'jumlah_transaksi' => 48, 'total_kasir' => 2810000, 'total_online' => 990000],
-        ['tanggal' => '2026-12-08', 'jumlah_transaksi' => 42, 'total_kasir' => 2520000, 'total_online' => 930000],
-    ] : [
-        ['tanggal' => '2026-06-01', 'jumlah_transaksi' => 1180, 'total_kasir' => 68200000, 'total_online' => 16100000],
-        ['tanggal' => '2026-07-01', 'jumlah_transaksi' => 1225, 'total_kasir' => 70400000, 'total_online' => 18900000],
-        ['tanggal' => '2026-08-01', 'jumlah_transaksi' => 1302, 'total_kasir' => 73100000, 'total_online' => 21500000],
-        ['tanggal' => '2026-09-01', 'jumlah_transaksi' => 1250, 'total_kasir' => 71000000, 'total_online' => 22800000],
-        ['tanggal' => '2026-10-01', 'jumlah_transaksi' => 1340, 'total_kasir' => 75600000, 'total_online' => 25200000],
-        ['tanggal' => '2026-11-01', 'jumlah_transaksi' => 1295, 'total_kasir' => 72900000, 'total_online' => 24700000],
-        ['tanggal' => '2026-12-01', 'jumlah_transaksi' => 284, 'total_kasir' => 16540000, 'total_online' => 5810000],
-    ]);
-
-    // DUMMY: ringkasan periode terpilih. Controller kirim langsung hasil agregasi (jangan hitung di view).
-    $totalDummy = array_sum(array_map(fn ($r) => $r['total_kasir'] + $r['total_online'], $penjualanPerPeriode));
-    $ringkasanPenjualan = $ringkasanPenjualan ?? [
-        'total' => $totalDummy,
-        'jumlah_transaksi' => array_sum(array_column($penjualanPerPeriode, 'jumlah_transaksi')),
-        'modal' => (int) round($totalDummy * 0.81),          // Σ penjualan_detail.harga_modal × jumlah_stok
-        'item_tanpa_modal' => 3,                               // item terjual yang harga_modal-nya null
-    ];
-    $ringkasanPenjualan['rata_rata'] ??= $ringkasanPenjualan['jumlah_transaksi'] ? intdiv($ringkasanPenjualan['total'], $ringkasanPenjualan['jumlah_transaksi']) : 0;
-    // Controller menghitung laba hanya dari item yang punya harga modal
-    $ringkasanPenjualan['laba_kotor'] ??= $ringkasanPenjualan['total'] - $ringkasanPenjualan['modal'];
-
-    // DUMMY: total per kanal (penjualan.kanal) dan per metode (pembayaran.metode, status lunas)
-    $penjualanPerKanal = $penjualanPerKanal ?? [
-        ['kanal' => 'kasir', 'label' => 'Kasir Toko', 'total' => array_sum(array_column($penjualanPerPeriode, 'total_kasir'))],
-        ['kanal' => 'online', 'label' => 'Pesanan Online', 'total' => array_sum(array_column($penjualanPerPeriode, 'total_online'))],
-    ];
-    $penjualanPerMetode = $penjualanPerMetode ?? [
-        ['metode' => 'tunai', 'label' => 'Tunai', 'total' => (int) round($totalDummy * 0.48)],
-        ['metode' => 'qris', 'label' => 'QRIS', 'total' => (int) round($totalDummy * 0.28)],
-        ['metode' => 'transfer', 'label' => 'Transfer', 'total' => (int) round($totalDummy * 0.16)],
-        ['metode' => 'cod', 'label' => 'COD', 'total' => $totalDummy - (int) round($totalDummy * 0.48) - (int) round($totalDummy * 0.28) - (int) round($totalDummy * 0.16)],
-    ];
 
     // Warna segmen (literal supaya terbaca Tailwind)
     $warnaKanal = [
@@ -68,9 +20,9 @@
         'online' => ['stroke' => 'stroke-accent', 'bg' => 'bg-accent'],
     ];
     $warnaMetode = [
-        'tunai' => ['stroke' => 'stroke-primary-dark', 'bg' => 'bg-primary-dark'],
-        'qris' => ['stroke' => 'stroke-primary', 'bg' => 'bg-primary'],
-        'transfer' => ['stroke' => 'stroke-accent', 'bg' => 'bg-accent'],
+        'tunai' => ['stroke' => 'stroke-primary', 'bg' => 'bg-primary'],
+        'qris' => ['stroke' => 'stroke-accent', 'bg' => 'bg-accent'],
+        'transfer' => ['stroke' => 'stroke-on-surface-variant', 'bg' => 'bg-on-surface-variant'],
         'cod' => ['stroke' => 'stroke-primary-container', 'bg' => 'bg-primary-container border border-outline'],
     ];
 
@@ -78,48 +30,12 @@
     $rentangTerlaris = in_array(request('rentang'), ['hari', 'minggu', 'bulan'], true) ? request('rentang') : 'minggu';
     $urutTerlaris = request('urut') === 'omzet' ? 'omzet' : 'jumlah';
 
-    // DUMMY: penjualan_detail (penjualan selesai, kasir + online) GROUP BY varian_id, jumlah_terjual = SUM(jumlah_stok) dalam pcs
-    $produkTerlaris = $produkTerlaris ?? [
-        ['varian_id' => 2, 'nama_barang' => 'Minyak Goreng 1000 ml', 'jumlah_terjual' => 245, 'omzet' => 4532500],
-        ['varian_id' => 5, 'nama_barang' => 'Mi Instan Goreng 85 g', 'jumlah_terjual' => 412, 'omzet' => 1277200],
-        ['varian_id' => 3, 'nama_barang' => 'Beras Pandan Wangi 5 kg', 'jumlah_terjual' => 58, 'omzet' => 4292000],
-        ['varian_id' => 7, 'nama_barang' => 'Gula Pasir 1 kg', 'jumlah_terjual' => 131, 'omzet' => 2292500],
-        ['varian_id' => 6, 'nama_barang' => 'Teh Botol Sosro 350 ml', 'jumlah_terjual' => 186, 'omzet' => 837000],
-        ['varian_id' => 4, 'nama_barang' => 'Kopi Bubuk Kapal Api 165 g', 'jumlah_terjual' => 74, 'omzet' => 1124800],
-        ['varian_id' => 13, 'nama_barang' => 'Air Mineral 600 ml', 'jumlah_terjual' => 220, 'omzet' => 770000],
-        ['varian_id' => 9, 'nama_barang' => 'Susu UHT Full Cream 1000 ml', 'jumlah_terjual' => 47, 'omzet' => 930600],
-        ['varian_id' => 12, 'nama_barang' => 'Kecap Manis 520 ml', 'jumlah_terjual' => 52, 'omzet' => 1196000],
-        ['varian_id' => 8, 'nama_barang' => 'Sabun Cuci Piring 750 ml', 'jumlah_terjual' => 39, 'omzet' => 546000],
-    ];
     // Data controller sudah ORDER BY + LIMIT 10; usort ini hanya berpengaruh pada data contoh
     usort($produkTerlaris, fn ($a, $b) => $urutTerlaris === 'omzet' ? $b['omzet'] <=> $a['omzet'] : $b['jumlah_terjual'] <=> $a['jumlah_terjual']);
     $produkTerlaris = array_slice($produkTerlaris, 0, 10);
     $maksTerlaris = max(array_column($produkTerlaris, $urutTerlaris === 'omzet' ? 'omzet' : 'jumlah_terjual') ?: [1]);
 
     // ================= Stok (L4) =================
-    // DUMMY: agregasi tabel varian
-    $ringkasanStok = $ringkasanStok ?? [
-        'total_varian' => 2048,
-        'stok_menipis' => 8,
-        'stok_habis' => 3,
-        'nilai_stok' => 186450000,          // Σ stok × harga_beli
-        'varian_tanpa_harga_beli' => 41,    // tidak ikut dihitung di nilai stok
-    ];
-
-    // DUMMY: varian dengan stok <= stok_minimum (urut: habis dulu, lalu stok paling sedikit)
-    $stokPerluRestock = $stokPerluRestock ?? [
-        ['varian_id' => 4, 'nama' => 'Kopi Bubuk Kapal Api', 'ukuran' => '165 g', 'sku' => 'SH-MIN-0088', 'kategori_nama' => 'Minuman', 'stok' => 0, 'stok_minimum' => 10],
-        ['varian_id' => 8, 'nama' => 'Sabun Cuci Piring', 'ukuran' => '750 ml', 'sku' => 'SH-RMH-0033', 'kategori_nama' => 'Kebutuhan Rumah', 'stok' => 0, 'stok_minimum' => 6],
-        ['varian_id' => 14, 'nama' => 'Tepung Terigu Segitiga', 'ukuran' => '1 kg', 'sku' => 'SH-SMB-0074', 'kategori_nama' => 'Sembako', 'stok' => 0, 'stok_minimum' => 8],
-        ['varian_id' => 6, 'nama' => 'Teh Botol Sosro', 'ukuran' => '350 ml', 'sku' => 'SH-MIN-0041', 'kategori_nama' => 'Minuman', 'stok' => 5, 'stok_minimum' => 24],
-        ['varian_id' => 2, 'nama' => 'Minyak Goreng', 'ukuran' => '1000 ml', 'sku' => 'SH-SMB-0012', 'kategori_nama' => 'Sembako', 'stok' => 6, 'stok_minimum' => 12],
-        ['varian_id' => 9, 'nama' => 'Susu UHT Full Cream', 'ukuran' => '1000 ml', 'sku' => 'SH-MIN-0062', 'kategori_nama' => 'Minuman', 'stok' => 7, 'stok_minimum' => 10],
-        ['varian_id' => 15, 'nama' => 'Susu Kental Manis', 'ukuran' => '370 g', 'sku' => 'SH-MIN-0109', 'kategori_nama' => 'Minuman', 'stok' => 4, 'stok_minimum' => 6],
-        ['varian_id' => 16, 'nama' => 'Saus Sambal ABC', 'ukuran' => '335 ml', 'sku' => 'SH-SMB-0192', 'kategori_nama' => 'Sembako', 'stok' => 3, 'stok_minimum' => 5],
-        ['varian_id' => 17, 'nama' => 'Deterjen Cair', 'ukuran' => '700 ml', 'sku' => 'SH-RMH-0118', 'kategori_nama' => 'Kebutuhan Rumah', 'stok' => 2, 'stok_minimum' => 5],
-        ['varian_id' => 18, 'nama' => 'Keripik Singkong Balado', 'ukuran' => '200 g', 'sku' => 'SH-MKN-0102', 'kategori_nama' => 'Makanan Ringan', 'stok' => 4, 'stok_minimum' => 8],
-        ['varian_id' => 19, 'nama' => 'Kecap Manis Bango', 'ukuran' => '550 ml', 'sku' => 'SH-SMB-0049', 'kategori_nama' => 'Sembako', 'stok' => 5, 'stok_minimum' => 6],
-    ];
 
     // Sama dengan halaman Kelola Produk. Catatan backend: pindah ke accessor model Varian.
     $statusStok = fn (array $v): array => $v['stok'] <= 0
@@ -131,35 +47,16 @@
     // ================= Minyak jelantah (K4) =================
     $rentangMinyak = request('rentang_minyak') === 'semua' ? 'semua' : 'bulan';
 
-    // DUMMY: dari tabel pengaturan
-    $pengaturan = $pengaturan ?? ['tarif_minyak_per_kg' => 8000, 'nilai_poin_rupiah' => 1000];
-
-    // DUMMY: agregasi setoran_minyak (rentang terpilih) dan saldo/mutasi poin
-    $ringkasanMinyak = $ringkasanMinyak ?? ($rentangMinyak === 'bulan' ? [
-        'berat_gram_diterima' => 128500, 'setoran_diterima' => 42, 'setoran_ditolak' => 6,
-        'poin_beredar' => 1864, 'poin_ditukar' => 640,
-    ] : [
-        'berat_gram_diterima' => 412000, 'setoran_diterima' => 137, 'setoran_ditolak' => 19,
-        'poin_beredar' => 1864, 'poin_ditukar' => 1432,
-    ]);
-
-    // DUMMY: setoran_minyak terbaru join pengguna. poin = snapshot saat setoran.
-    $setoranTerbaru = $setoranTerbaru ?? [
-        ['id' => 156, 'created_at' => '2026-12-08 10:12:00', 'pelanggan_nama' => 'Bu Siti Aminah', 'berat_gram' => 3500, 'status' => 'diterima', 'poin' => 28, 'alasan_tolak' => null],
-        ['id' => 155, 'created_at' => '2026-12-08 09:40:00', 'pelanggan_nama' => 'Pak Dedi Kurniawan', 'berat_gram' => 1200, 'status' => 'ditolak', 'poin' => 0, 'alasan_tolak' => 'Minyak belum disaring'],
-        ['id' => 154, 'created_at' => '2026-12-07 16:05:00', 'pelanggan_nama' => 'Bu Rina Marlina', 'berat_gram' => 2000, 'status' => 'diterima', 'poin' => 16, 'alasan_tolak' => null],
-        ['id' => 153, 'created_at' => '2026-12-07 08:30:00', 'pelanggan_nama' => 'Pak Ujang Sopandi', 'berat_gram' => 5250, 'status' => 'diterima', 'poin' => 42, 'alasan_tolak' => null],
-        ['id' => 152, 'created_at' => '2026-12-06 14:18:00', 'pelanggan_nama' => 'Bu Siti Aminah', 'berat_gram' => 1500, 'status' => 'diterima', 'poin' => 12, 'alasan_tolak' => null],
-    ];
-
     // ================= Helper tampilan =================
     $rupiah = fn (int $n): string => 'Rp ' . number_format($n, 0, ',', '.');
     $angka = fn (int $n): string => number_format($n, 0, ',', '.');
     $persen = fn (int $bagian, int $total): int => $total > 0 ? (int) round($bagian / $total * 100) : 0;
     $kg = fn (int $gram): string => rtrim(rtrim(number_format($gram / 1000, 1, ',', '.'), '0'), ',') . ' kg';
     $juta = function (int $n): string {
-        $v = $n / 1000000;
-        return 'Rp ' . rtrim(rtrim(number_format($v, 1, ',', '.'), '0'), ',') . ' jt';
+        if ($n < 1000000) {
+            return 'Rp ' . ($n >= 1000 ? rtrim(rtrim(number_format($n / 1000, 1, ',', '.'), '0'), ',') . ' rb' : $n);
+        }
+        return 'Rp ' . rtrim(rtrim(number_format($n / 1000000, 2, ',', '.'), '0'), ',') . ' jt';
     };
     $tgl = fn (string $t, string $format): string => \Illuminate\Support\Carbon::parse($t)->locale('id')->translatedFormat($format);
 
@@ -398,7 +295,7 @@
                                 </svg>
                                 <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
                                     <span class="font-display text-title-md text-primary-dark tabular-nums">{{ $persen($teratas['total'], $totalBlok) }}%</span>
-                                    <span class="text-body-sm text-on-surface-variant">{{ $teratas['label'] }}</span>
+                                    <span class="max-w-18 text-body-sm leading-tight text-on-surface-variant">{{ $teratas['label'] }}</span>
                                 </div>
                             </div>
 
@@ -421,6 +318,11 @@
                                 @endforeach
                             </ul>
                         </div>
+                        @if ($blok['kunci'] === 'metode' && ($ringkasanPenjualan['ongkir'] > 0 || $ringkasanPenjualan['potongan_poin'] > 0))
+                            <p class="text-body-sm text-on-surface-variant">
+                                Uang yang diterima:{{ $ringkasanPenjualan['ongkir'] > 0 ? ' termasuk ongkir ' . $rupiah($ringkasanPenjualan['ongkir']) : '' }}{{ $ringkasanPenjualan['ongkir'] > 0 && $ringkasanPenjualan['potongan_poin'] > 0 ? ',' : '' }}{{ $ringkasanPenjualan['potongan_poin'] > 0 ? ' sudah dikurangi potongan poin ' . $rupiah($ringkasanPenjualan['potongan_poin']) : '' }}.
+                            </p>
+                        @endif
                     @endif
                 </article>
             @endforeach
@@ -604,7 +506,7 @@
             @endif
 
             <footer class="px-4 py-3 border-t border-outline-variant">
-                <a href="{{ route('owner.produk') }}" class="inline-flex items-center gap-1 text-label-md text-primary hover:text-primary-dark">
+                <a href="{{ route('owner.produk') }}" class="inline-flex items-center gap-1 py-2 -my-2 text-label-md text-primary hover:text-primary-dark">
                     Lihat semua stok di Kelola Produk
                     <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
                 </a>

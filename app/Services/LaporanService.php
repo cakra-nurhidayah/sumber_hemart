@@ -61,7 +61,8 @@ class LaporanService
     /** Ringkasan + modal/laba. Item tanpa harga_modal tidak dianggap modal 0 (laba jadi terlalu besar), tapi dikeluarkan dari laba. */
     public function ringkasan(Carbon $dari, Carbon $sampai, ?string $kanal = null): array
     {
-        $agregat = $this->selesai($dari, $sampai, $kanal)->selectRaw('COUNT(*) as jumlah, COALESCE(SUM(subtotal), 0) as total')->first();
+        $agregat = $this->selesai($dari, $sampai, $kanal)->selectRaw('COUNT(*) as jumlah, COALESCE(SUM(subtotal), 0) as total,
+            COALESCE(SUM(ongkir), 0) as ongkir, COALESCE(SUM(potongan_poin), 0) as potongan_poin')->first();
         $detail = PenjualanDetail::query()
             ->whereIn('penjualan_id', $this->selesai($dari, $sampai, $kanal)->select('id'))
             ->selectRaw('COALESCE(SUM(CASE WHEN harga_modal IS NOT NULL THEN harga_modal * jumlah_stok END), 0) as modal,
@@ -74,6 +75,8 @@ class LaporanService
 
         return [
             'total' => $total,
+            'ongkir' => (int) $agregat->ongkir,
+            'potongan_poin' => (int) $agregat->potongan_poin,
             'jumlah_transaksi' => $jumlah,
             'rata_rata' => $jumlah ? intdiv($total, $jumlah) : 0,
             'modal' => (int) $detail->modal,

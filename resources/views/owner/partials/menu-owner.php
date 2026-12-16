@@ -4,7 +4,6 @@
  * Daftar menu owner (satu-satunya sumber), dikelompokkan Utama / Barang / Lainnya.
  * Dipakai `layouts.owner`: sidebar laptop + nav bawah HP + sheet "Lainnya".
  * 'href' => null artinya halamannya belum dibuat → tampil "Segera". Isi route()-nya begitu halaman jadi.
- * Nanti (MODE BACKEND) pindahkan ke View Composer supaya badge Verifikasi diisi dari data nyata.
  */
 
 return [
@@ -14,6 +13,7 @@ return [
             ['key' => 'beranda', 'label' => 'Beranda', 'icon' => 'home', 'href' => route('owner.dashboard')],
             ['key' => 'verifikasi', 'label' => 'Verifikasi', 'icon' => 'verified', 'href' => route('owner.verifikasi')],
             ['key' => 'transaksi', 'label' => 'Transaksi', 'icon' => 'receipt_long', 'href' => route('owner.transaksi')],
+            ['key' => 'buka-kasir', 'label' => 'Buka Kasir', 'icon' => 'point_of_sale', 'href' => route('kasir.pos')],
         ],
     ],
     [
@@ -31,6 +31,7 @@ return [
         'judul' => 'Lainnya',
         'item' => [
             ['key' => 'laporan', 'label' => 'Laporan', 'icon' => 'bar_chart', 'href' => route('owner.laporan')],
+            ['key' => 'pelanggan', 'label' => 'Pelanggan', 'icon' => 'groups', 'href' => route('owner.pelanggan')],
             ['key' => 'banner', 'label' => 'Banner', 'icon' => 'campaign', 'href' => route('owner.banner')],
             ['key' => 'pengaturan', 'label' => 'Pengaturan', 'icon' => 'settings', 'href' => route('owner.pengaturan')],
         ],

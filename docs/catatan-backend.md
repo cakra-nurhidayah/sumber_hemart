@@ -8,7 +8,7 @@ Saat masuk MODE BACKEND, **baca bagian modul yang sedang dikerjakan saja**, tida
 - Isi file ini **saran**, bukan keputusan. Poin bertanda **[Keputusan]** harus diputuskan Cakra dulu.
 - Acuan tetap: `CLAUDE.md`, `docs/rincian-fungsi-v2.md`, migration di `database/migrations/` (skema v2).
 
-Terakhir diperbarui: 11 Desember 2026 (backend modul 7 Minyak & Poin + Tukar Minyak; semua halaman memakai data nyata).
+Terakhir diperbarui: 16 Desember 2026 (desain ulang pelanggan tahap 1–7 selesai: header, menu, footer, beranda, katalog, detail produk, keranjang, checkout, bayar, Pesanan Saya, lacak pesanan, akun, tukar minyak, masuk, daftar).
 
 ## Indeks
 
@@ -29,6 +29,7 @@ Terakhir diperbarui: 11 Desember 2026 (backend modul 7 Minyak & Poin + Tukar Min
 | [Supplier](#13-supplier) | `owner/supplier` | `/owner/supplier` · `owner.supplier` | 2. Stok (pemasok D5) | **Backend selesai** |
 | [Stok Keluar](#14-stok-keluar) | `owner/stok-keluar` | `/owner/stok-keluar` · `owner.stok-keluar` | 2. Stok (D7, D8) | **Backend selesai** |
 | [Banner Promosi](#15-banner-promosi) | `owner/banner` | `/owner/banner` · `owner.banner` | 7. Banner (N1, N2) | **Backend selesai** |
+| [Pelanggan (owner)](#34-pelanggan-owner) | `owner/pelanggan`, `owner/partials/modal-password` | `/owner/pelanggan` · `owner.pelanggan` | Auth (atur password, aktivasi A5) | **Backend selesai** |
 | [Navigasi Owner](#10-navigasi-owner) | `layouts/owner`, `components/owner/sidebar`, `owner/partials/menu-owner.php` | semua halaman owner | Navigasi | **Backend selesai** |
 | [Layout Kasir](#16-layout-kasir) | `layouts/kasir`, `kasir/partials/menu-kasir.php` | semua halaman kasir | Navigasi + polling pesanan (F7) | **Backend selesai** |
 | [Kasir POS](#17-kasir-pos) | `kasir/pos` | `/kasir` · `kasir.pos` | 3. Kasir (E1–E3, E7, J2) | **Backend selesai** |
@@ -73,6 +74,7 @@ Semua halaman pelanggan (P1 + Tukar Minyak P2) dan Masuk/Daftar sudah punya tamp
 **Data besar**
 - ±2.000 produk. Jangan kirim semua varian ke Blade untuk pencarian/scan; buat satu endpoint JSON pencarian varian (nama/SKU/barcode, limit ~8–20) yang dipakai ulang oleh Barang Masuk, Kasir, dan Opname.
 - Eager load (`with([...])`) untuk relasi produk → kategori, satuan, barcode supaya tidak N+1.
+- **16 Des 2026:** data DUMMY di semua view owner sudah dihapus. Variabel wajib dikirim controller; kalau lupa, halaman error (bukan menampilkan data palsu).
 
 ---
 
@@ -171,6 +173,7 @@ Juga masuk skema: `kategori.ikon`, `stok_keluar_detail.harga_beli`, `setoran_min
 **Sisa / keputusan**
 - Upload bukti oleh pelanggan (bagian 29) **wajib** menyimpan file di disk `local` (private) folder `bukti/` dengan nama acak, karena route bukti membaca dari situ.
 - **[Keputusan]** Setelah ditolak: sekarang pelanggan boleh unggah ulang (pesanan tetap `menunggu_pembayaran`) **[Asumsi]**. Pembatalan otomatis setelah `batas_bayar` dikerjakan di modul pesanan online. Siapa yang memverifikasi (Hal terbuka #8): sekarang hanya owner.
+- **16 Des 2026:** file bukti tidak ada → `bukti_bayar.file` = null dan tampil peringatan (dulu menampilkan gambar contoh).
 
 ---
 
@@ -189,8 +192,8 @@ Juga masuk skema: `kategori.ikon`, `stok_keluar_detail.harga_beli`, `setoran_min
 
 **Asumsi yang dipakai (bisa diubah)**
 - Hanya penjualan `selesai`, tanggal acuan `selesai_pada`. Zona waktu `Asia/Jakarta` (`config/app.php`).
-- Omzet = `subtotal` barang (ongkir dan potongan poin tidak dihitung). Laba kotor hanya dari item yang punya `harga_modal`; sisanya tampil sebagai "N item belum punya harga beli".
-- Kanal `manual` digabung ke "Online". Per metode dihitung dari `pembayaran.jumlah` (status lunas), jadi termasuk ongkir.
+- Omzet = `subtotal` barang (ongkir dan potongan poin tidak dihitung). **Keputusan 16 Des 2026:** Transaksi memakai definisi yang sama, ongkir & potongan poin disebut terpisah di bawah kartu. Tanggal acuan tetap beda: Transaksi `created_at`, Laporan `selesai_pada`. Laba kotor hanya dari item yang punya `harga_modal`; sisanya tampil sebagai "N item belum punya harga beli".
+- Kanal `manual` digabung ke "Online". Per metode dihitung dari `pembayaran.jumlah` (status lunas), jadi termasuk ongkir dan sudah dikurangi potongan poin (ada keterangannya di kartu).
 - Terlaris: "30 Hari" = 30 hari terakhir. Minyak "Bulan Ini" = sejak tanggal 1. Poin ditukar = pakai + tarik − kembali.
 
 **Sisa**
@@ -206,7 +209,7 @@ Juga masuk skema: `kategori.ikon`, `stok_keluar_detail.harga_beli`, `setoran_min
 **Sisa / keputusan**
 - Mengubah `nilai_poin_rupiah` mengubah nilai rupiah saldo poin pelanggan yang sudah ada → **[Keputusan]** apakah perlu konfirmasi tambahan (sekarang hanya catatan di UI).
 - **[Keputusan]** Tarif per kg & batas berat motor/mobil (Hal terbuka #1); pembulatan poin & ongkir (Hal terbuka #12); kasir boleh verifikasi transfer (Hal terbuka #8).
-- Reset password kasir/pelanggan oleh owner belum ada (dibutuhkan alur "lupa password", bagian 23).
+- Reset password kasir: tombol "Atur Password" di Akun Staf (bagian 34).
 - Konfirmasi password (`password.confirm`) sebelum mengubah pengaturan sensitif belum dipasang.
 
 ---
@@ -214,14 +217,15 @@ Juga masuk skema: `kategori.ikon`, `stok_keluar_detail.harga_beli`, `setoran_min
 ## 10. Navigasi Owner
 
 Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des 2026; konfirmasi ke owner masih menyusul.
-- **Laptop:** sidebar 12 menu: **Utama** (Beranda, Verifikasi, Transaksi), **Barang** (Produk, Kategori, Supplier, Barang Masuk, Stok Keluar, Opname), **Lainnya** (Laporan, Banner, Pengaturan).
-- **HP & tablet:** nav bawah Beranda, Verifikasi, Produk, Laporan, Lainnya (sheet berisi 8 menu sisanya).
+- **Laptop:** sidebar 13 menu: **Utama** (Beranda, Verifikasi, Transaksi), **Barang** (Produk, Kategori, Supplier, Barang Masuk, Stok Keluar, Opname), **Lainnya** (Laporan, Pelanggan, Banner, Pengaturan).
+- **HP & tablet:** nav bawah Beranda, Verifikasi, Produk, Laporan, Lainnya (sheet berisi 9 menu sisanya).
 - Menu Kategori ditambah 11 Des 2026 (bagian 33).
 
 **Backend selesai (9 Des 2026).** Badge Verifikasi diisi View Composer (`AppServiceProvider`, `pendingVerificationCount`). Nama & inisial user login di sidebar. Tombol Keluar di sidebar dan sheet Lainnya. Semua route owner di grup `auth` + `peran:owner`.
 
 **Sisa**
 - `menu-owner.php` masih di-`include` dari layout (boleh tetap; pindah ke config hanya kalau perlu).
+- **16 Des 2026:** menu "Buka Kasir" → `/kasir`. Di layout kasir, owner melihat menu ke-5 "Owner" untuk kembali (`menu-kasir.php`). Logo toko menggantikan ikon di sidebar.
 
 ---
 
@@ -264,6 +268,7 @@ Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des
 ## 15. Banner Promosi
 
 **Backend selesai (9 Des 2026).** `BannerController` (index, store, update, aktif, destroy) + `BannerRequest`: tautan hanya path internal, gambar PNG/JPG/WEBP maks 2 MB (SVG ditolak), nama file acak, file lama dihapus setelah DB berhasil. Scope `Banner::tayang()` siap dipakai beranda pelanggan. Test: `BannerTest`.
+- Rasio gambar **16:9, disarankan 1280×720 px** (keputusan 16 Des, sebelumnya 3:1); rasio lain diterima dengan peringatan dan terpotong di beranda.
 
 **Keputusan**
 - **[Keputusan]** Tautan ke Instagram/WA → whitelist domain kalau dibutuhkan.
@@ -297,7 +302,7 @@ Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des
 - QRIS/transfer di kasir langsung lunas setelah kasir mencentang "dana sudah masuk" [Asumsi, Hal terbuka #8].
 - Uji "dua transaksi bersamaan" di PHPUnit berjalan berurutan; yang paralel sungguhan dijaga `lockForUpdate` di `StokService` / `PoinService` (belum diuji dengan request paralel).
 - Gambar QRIS di modal bayar diambil dari `pengaturan.gambar_qris` (11 Des); kalau owner belum mengunggah, tampil teks "pindai QRIS di meja kasir". Unggah QRIS di Pengaturan sebelum demo.
-- Member walk-in yang ingin belanja online perlu password → alur "minta password lewat WA ke owner" (A5) belum ada halamannya.
+- Member walk-in yang ingin belanja online minta password ke toko → owner mengaturnya (bagian 34).
 
 ---
 
@@ -355,8 +360,11 @@ Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des
 
 ## 22. Layout Pelanggan
 
-**Backend selesai (11 Des 2026).** View Composer `layouts.pelanggan` (`AppServiceProvider`) mengisi `pelangganLogin` (hanya kalau peran pelanggan), `jumlahKeranjang` (baris session), dan `toko` (`App\Support\Toko::pengaturan()`). Tautan WA di footer hanya tampil kalau `wa_toko` diisi. Flash `status` / error pertama tampil sebagai toast.
+**Backend selesai (11 Des 2026).** View Composer `layouts.pelanggan` (`AppServiceProvider`) mengisi `pelangganLogin` (hanya kalau peran pelanggan), `alamatUtama` (teks alamat utama, null = tamu / belum ada), `jumlahKeranjang` (baris session), dan `toko` (`App\Support\Toko::pengaturan()`). Tautan WA di footer hanya tampil kalau `wa_toko` diisi. Flash `status` / error pertama tampil sebagai toast.
 - Route publik: `/`, `/produk`, `/produk/{id}`, `/keranjang`, `/tukar-minyak`. `auth` + `peran:pelanggan`: `/checkout`, `/pesanan*`, `/akun*` (kasir/owner 403 di sana, tapi boleh melihat halaman publik **[Asumsi]**).
+- **Desain ulang 16 Des 2026** (acuan foto mitra "frontend user", branch `frontend-pelanggan`, tahap 1 dari 7): logo mitra `public/images/logo-sumber-hemart.png`, kanvas putih khusus pelanggan (`DESIGN.md` = mint; disetujui, owner/kasir tetap mint), kartu putih diberi garis tepi dari `<main>`.
+  - Menu HP: Beranda, Kategori, Keranjang, Pesanan, Akun. Tukar Minyak dibuka dari kartu di Beranda dan Akun; di laptop tetap ada di baris menu. `active_nav` baru: `kategori` (katalog + detail produk).
+  - Tidak ada lonceng notifikasi karena belum ada sumber datanya.
 - `pelanggan/partials/data-dummy.php` sudah dihapus (11 Des); semua halaman pelanggan memakai controller.
 - `pelanggan/partials/label-status.php` masih label status versi pelanggan; boleh disatukan dengan `App\Support\StatusPesanan` nanti.
 
@@ -366,9 +374,10 @@ Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des
 
 **Backend selesai.** Masuk + keluar (9 Des). Daftar (11 Des): `Auth\DaftarController` + `DaftarRequest` (`POST /daftar`, throttle 6/menit). No HP dinormalisasi ke `08…`; peran dan `aktif` di-set server (`forceFill`), field `peran` dari form diabaikan. Sukses → login, `session()->regenerate()`, `redirect()->intended('/')`. Test: `KatalogAkunTest`.
 - Nomor yang sudah ada (termasuk member walk-in tanpa password, A5) ditolak dengan pesan umum yang sama, jadi akun walk-in tidak bisa diambil alih lewat form daftar.
+- **Desain ulang 16 Des 2026** (tahap 6): `layouts/auth` memakai logo toko, laptop dua kolom (panel merek | form). Dipakai semua peran, jadi login owner/kasir ikut berubah. Field dan route tetap.
 
 **Sisa / [Keputusan]**
-- **[Keputusan]** Alur aktivasi member walk-in untuk belanja online (kasir set password awal, atau OTP WA = P3). Halaman reset password oleh owner belum ada.
+- Lupa password dan aktivasi member walk-in: owner lewat menu Pelanggan (bagian 34).
 
 ---
 
@@ -376,8 +385,11 @@ Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des
 
 **Backend selesai (11 Des 2026).** `Pelanggan\KatalogController@beranda`: banner `Banner::tayang()` (bagian 15), kategori (ikon default `shopping_basket`), Paling Laris 8 produk (`App\Support\KatalogPelanggan`: jumlah terjual 30 hari, status `selesai`), pesanan berjalan terbaru milik pelanggan login, info ongkir/minimal/jam dari `pengaturan`.
 
+**Desain ulang 16 Des 2026** (tahap 2): kategori bulat (urut `id`), banner 16:9 (laptop: info toko di sampingnya, panah kalau banner > 1), "Paling Laris" jadi "Produk Pilihan" (datanya tetap terlaris 30 hari). Kartu produk: satu ukuran + satu satuan → `POST /keranjang` langsung (jumlah 1); selain itu tombol ke detail. Test: `KatalogAkunTest`.
+- URL disk `public` di `config/filesystems.php` sekarang `/storage` (relatif domain, bukan `APP_URL`), karena gambar 404 saat dibuka lewat `127.0.0.1:8000`. Kalau aplikasi dipasang di subfolder hosting, nilai ini harus disesuaikan.
+
 **Sisa**
-- Paling Laris belum di-cache (query ringan untuk data toko; tambah `Cache::remember` kalau lambat di hosting).
+- Produk Pilihan belum di-cache (query ringan untuk data toko; tambah `Cache::remember` kalau lambat di hosting).
 
 ---
 
@@ -385,11 +397,16 @@ Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des
 
 **Backend selesai (11 Des 2026).** `KatalogController@index`: `q` (maks 100, `LIKE` di-escape; cari nama, merek, ukuran varian, SKU persis), `kategori`, `urut` (laris/termurah/termahal/nama) di query, produk yang stoknya habis diurutkan ke bawah, `paginate(20)->withQueryString()`. Hanya produk aktif yang punya varian + satuan aktif.
 
+**Desain ulang 16 Des 2026** (tahap 3): kategori di samping kiri (laptop) / chip geser (HP), tautan "Hapus pencarian". Ganti kategori membuang `page` dari URL (dulu kategori baru bisa terbuka di halaman kosong).
+
 ---
 
 ## 26. Detail Produk
 
 **Backend selesai (11 Des 2026).** `KatalogController@show`; produk tidak ada/nonaktif → 404. Form Tambah ke Keranjang → `POST /keranjang` (`satuan_id`, `jumlah`); harga tidak dikirim dari klien.
+
+**Desain ulang 16 Des 2026** (tahap 3): foto utuh (`object-contain`), label stok, `deskripsi` tampil kalau diisi; `$kategori` sekarang membawa `ikon`.
+- **[Keputusan]** Form produk owner belum punya isian `deskripsi`, jadi bagian "Tentang Produk" baru muncul kalau isian itu ditambahkan.
 
 ---
 
@@ -397,6 +414,8 @@ Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des
 
 **Backend selesai (11 Des 2026).** `App\Support\Keranjang` (session `keranjang` = `[satuan_id => jumlah]`, maks 50 baris) + `Pelanggan\KeranjangController` (index, store, update JSON, destroy JSON). Harga & stok selalu diambil ulang dari DB; baris yang produk/varian/satuannya nonaktif dibuang dengan pesan. Stok dicek lintas satuan varian yang sama (2 dus isi 12 + 7 pcs > stok 30 → ditolak). JS memakai `fetch` + `X-CSRF-TOKEN`, ubah jumlah di-debounce 400 ms.
 - Tamu boleh mengisi keranjang; tombol checkout membawa ke Masuk lalu kembali ke checkout (`intended`). Keranjang tamu ikut terbawa setelah login karena session yang sama (Laravel hanya me-regenerate id session).
+
+**Desain ulang 16 Des 2026** (tahap 4): `Keranjang::baris()` menambah `foto` (URL, null = tampil ikon) dan `ikon` kategori; komponen `pelanggan/foto-produk`. Request ubah/hapus dikirim berurutan (isi keranjang ada di session, request bersamaan bisa saling menimpa), dan tombol checkout menunggu perubahan jumlah terakhir tersimpan.
 
 ---
 
@@ -408,6 +427,8 @@ Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des
 - Server menghitung jarak (Haversine, `App\Support\Toko::jarakKm`), ongkir `ceil(km × tarif / 1000) × 1000` (sama dengan `window.hitungOngkir`), subtotal, potongan, total. Nilai dari klien diabaikan. Snapshot penerima/alamat/lat/lng/jarak (2 desimal).
 - Status awal: transfer/QRIS → `menunggu_pembayaran` + `batas_bayar = now + batas_bayar_menit` → halaman Bayar. COD (atau total 0 karena poin) → `baru` → detail pesanan. Total 0 → pembayaran langsung `lunas`.
 - Submit ganda: `TokenForm` (token sekali pakai; dipakai ulang → diarahkan ke Pesanan Saya). Keranjang dikosongkan setelah sukses.
+- **Desain ulang 16 Des 2026** (tahap 4): tombol Ambil/Antar, kartu metode bayar (COD, transfer, QRIS; tanpa VA), ringkasan berfoto. `$item` menambah `foto` dan `ikon`. Nama field form tidak berubah.
+- **[Keputusan]** Transfer/QRIS tetap bisa dipilih walau rekening/gambar QRIS belum diisi di Pengaturan; pelanggan jadi tidak punya tujuan bayar. Usul: sembunyikan pilihannya + tolak di `CheckoutRequest`.
 
 **Sisa / [Keputusan]**
 - Pembulatan ongkir ke Rp1.000 ke atas **[Asumsi, Hal terbuka #12]**. Tarif per kg (Hal terbuka #1) belum dipakai.
@@ -426,13 +447,18 @@ Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des
 **Sisa / [Keputusan]**
 - **Hosting:** scheduler butuh satu cron job `* * * * * php /path/artisan schedule:run >> /dev/null 2>&1`. Tanpa cron tetap aman karena jalur lazy, hanya stok tertahan sampai pesanan dibuka.
 - **[Keputusan]** Bukti ditolak owner: batas waktu tetap (sekarang) atau diperpanjang.
-- Gambar QRIS dari `pengaturan.gambar_qris`; kalau owner belum mengunggah, halaman menampilkan placeholder.
+- Gambar QRIS dari `pengaturan.gambar_qris`; kalau QRIS/rekening belum diisi owner, halaman meminta pelanggan menghubungi toko dulu.
+- **Desain ulang 16 Des 2026** (tahap 5): laptop dua kolom (cara bayar | unggah bukti). Controller dan field tidak berubah.
 
 ---
 
 ## 30. Pesanan Saya + Detail
 
 **Backend selesai (11 Des 2026).** `Pelanggan\PesananController` (index tab berjalan/riwayat `paginate(10)`, show, status JSON, batal, ulang). Semua lewat `pesananMilik()`: `where pelanggan_id = auth()->id()` + kanal online/manual, selain itu **404**. Test: `PesananTest` (A tidak bisa membuka/membatalkan/mengunggah ke pesanan B).
+- **Desain ulang 16 Des 2026** (tahap 5, keputusan tim): halaman detail jadi **Lacak Pesanan**, tanpa peta dan **tanpa nama pengantar** (kasir tetap mengisinya untuk toko). Nama langkah di `pelanggan/partials/label-status.php`, nilai `status` di database tidak berubah:
+  - Pesanan Diterima (`created_at`) → Pembayaran Berhasil (`baru`) → Pesanan Dikemas (`disiapkan`) → Pesanan Diantar (`diantar`) → Pesanan Telah Sampai (`selesai`).
+  - COD: tanpa Pembayaran Berhasil, `baru` = Pesanan Diterima. Ambil di toko: Siap Diambil (`siap_diambil`) → Sudah Diambil (`selesai`).
+  - Pembayaran Berhasil muncul setelah owner memverifikasi; langkah lain diubah kasir.
 - Detail: timeline dari `riwayat_status`; polling `GET /pesanan/{id}/status` tiap 30 detik selama belum final (berhenti saat tab tersembunyi / modal batal terbuka; reload kalau status berubah).
 - Batal oleh pelanggan: status `menunggu_pembayaran` atau `baru` saja **[Asumsi, Hal terbuka #4]**, termasuk saat bukti sedang dicek; ditolak kalau transfer/QRIS sudah lunas. Stok + poin kembali, `riwayat_status` ditulis.
 - Lihat Struk (selesai): `URL::temporarySignedRoute('struk.digital', 30 hari)`. Pesan Lagi: isi ulang keranjang dengan barang yang masih dijual (harga/stok terbaru).
@@ -448,6 +474,7 @@ Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des
 - Maks 5 alamat **[Asumsi]** (baris user dikunci saat menambah supaya dua submit tidak melewati batas). Alamat pertama otomatis utama; set utama mengosongkan yang lain dalam transaksi; alamat utama tidak bisa dihapus.
 - `kembali` hanya `checkout` (whitelist, cegah open redirect). No HP penerima dinormalisasi. Alamat di luar area boleh disimpan (hanya untuk ambil di toko).
 - Ganti password: `current_password` + `min:8|confirmed`.
+- **Desain ulang 16 Des 2026** (tahap 6): laptop dua kolom (profil, poin, pesanan | alamat, password, keluar). Panel password terbuka sendiri kalau ada error password. Data controller tetap.
 
 ---
 
@@ -455,6 +482,7 @@ Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des
 
 **Backend selesai (11 Des 2026).** `Pelanggan\TukarMinyakController@index` (route publik `pelanggan.tukar-minyak`). Tamu/staf melihat syarat & tarif dari `pengaturan`; pelanggan login melihat saldo (`pengguna.saldo_poin`) dan riwayat milik sendiri saja (`where pengguna_id = auth id`): tab `?riwayat=setoran|poin`, hanya tab aktif yang di-query, `paginate(10)`. Test: `tests/Feature/Pelanggan/TukarMinyakTest.php` (riwayat orang lain tidak tampil; saldo = `saldo_akhir` mutasi terakhir).
 - Alasan tolak tampil apa adanya ke pelanggan (teks cepat di kasir sudah sopan).
+- **Desain ulang 16 Des 2026** (tahap 6): pelanggan login di laptop melihat info di kiri dan riwayat di kanan. Data controller tetap.
 
 ---
 
@@ -470,3 +498,19 @@ Tidak ada layar Stitch (dirakit dari pola Supplier). Menu "Kategori" di grup Bar
 - Urutan tampil di beranda pelanggan masih urut nama (kolom `urutan` = perubahan skema, belum diputuskan).
 - Link cepat "+ Kategori baru" di form Tambah/Edit Produk belum dibuat (bisa pakai `?tambah=1`).
 - DB `sumber_hemart_v2` per 11 Des belum berisi kategori: jalankan `php artisan db:seed --class=KategoriSeeder` (aman diulang).
+
+---
+
+## 34. Pelanggan (owner)
+
+**Backend selesai (16 Des 2026).** `Owner\PelangganController`: `index` (`?q=` nama / nomor HP, `?status=belum` = belum punya password, `paginate(20)`) dan `password` (`PUT /owner/pengguna/{id}/password`, `AturPasswordRequest`). Tidak ada layar Stitch (pola Supplier). Test: `tests/Feature/Owner/PelangganTest.php`.
+- Dipakai untuk lupa password dan aktivasi member walk-in (A5, `password` null). Tombol yang sama ada di Pengaturan → Akun Staf untuk kasir.
+- **Keputusan 16 Des 2026:** hanya owner, karena poin bernilai uang. Kalau owner ingin kasir juga boleh, itu perubahan otorisasi.
+- **Koreksi Poin** (`POST /owner/pelanggan/{id}/poin`, `KoreksiPoinRequest`, `PoinService::koreksi()`): tambah/kurangi + alasan wajib → mutasi `penyesuaian`, alasan terlihat pelanggan. Saldo tidak bisa minus, token form mencegah klik ganda, khusus owner. Berat minyak di Laporan dan "Tunai keluar" kasir tidak ikut berubah.
+- Tombol "Tukar Poin" (aktif kalau saldo ≥ `minimal_tukar_poin`) membuka `/kasir/minyak-poin?tab=tukar&member={id}` dengan pelanggan itu sudah terpilih; penukaran tetap lewat `PoinService::tarik()` supaya tercatat di `mutasi_poin`.
+- Akun berperan owner ditolak (403). Setelah diganti: semua sesi akun itu dihapus dan `remember_token` diganti.
+- Password acak dibuat di browser, dikirim sekali, disimpan sebagai hash, tidak pernah ditampilkan lagi.
+
+**Sisa**
+- Tidak ada catatan siapa/kapan password diatur, dan pelanggan tidak dipaksa menggantinya saat login pertama (keduanya butuh kolom baru).
+- Owner lupa password sendiri belum ada alurnya (reset lewat server).

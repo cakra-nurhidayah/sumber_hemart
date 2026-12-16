@@ -1,296 +1,7 @@
 @extends('layouts.owner')
 
 @php
-    // DUMMY: nanti diganti dari controller (query pembayaran berstatus 'menunggu_verifikasi' dengan metode qris/transfer, join bukti_bayar, penjualan, penjualan_detail, pengguna)
-    $storeLocation = $storeLocation ?? 'Sumber Hemart • Subang';
-    $hasUnreadNotifications = $hasUnreadNotifications ?? true;
-    $notifications = $notifications ?? [
-        ['judul' => '5 bukti pembayaran menunggu verifikasi', 'created_at' => 'Baru saja'],
-        ['judul' => 'Pembayaran QRIS baru dari Bu Siti Aminah', 'created_at' => '12 menit lalu'],
-        ['judul' => 'Bukti transfer diunggah oleh Pak Dedi Kurniawan', 'created_at' => '27 menit lalu'],
-    ];
-
-    // DUMMY: nanti diganti dari controller
-    $pembayaranAntrean = $pembayaranAntrean ?? [
-        [
-            'pembayaran' => [
-                'id' => 101,
-                'penjualan_id' => 201,
-                'metode' => 'qris',
-                'jumlah' => 285000,
-                'status' => 'menunggu_verifikasi',
-                'dibayar_pada' => '2026-12-04 17:09:00',
-                'alasan_tolak' => null,
-            ],
-            'bukti_bayar' => [
-                // DUMMY: nanti pakai Storage::url($pembayaran->buktiBayar->file)
-                'file' => 'images/dummy/bukti-qris-1.svg',
-            ],
-            'penjualan' => [
-                'no_faktur' => 'SH-20261202-0002',
-                'pengambilan' => 'antar',
-                'nama_penerima' => 'Bu Siti Aminah',
-                'no_hp_penerima' => '0812-9988-7766',
-                'alamat_antar' => 'Jl. Kartini No. 14, Kel. Karanganyar, Kec. Subang, Kab. Subang',
-                'subtotal' => 275500,
-                'ongkir' => 9500,
-                'potongan_poin' => 0,
-                'total' => 285000,
-            ],
-            'penjualan_detail' => [
-                [
-                    'nama_barang' => 'Beras Pandan Wangi 5 kg',
-                    'nama_satuan' => 'karung',
-                    'jumlah' => 2,
-                    'harga' => 74000,
-                    'subtotal' => 148000,
-                ],
-                [
-                    'nama_barang' => 'Minyak Goreng 1000 ml',
-                    'nama_satuan' => 'botol',
-                    'jumlah' => 5,
-                    'harga' => 18500,
-                    'subtotal' => 92500,
-                ],
-                [
-                    'nama_barang' => 'Gula Pasir 1 kg',
-                    'nama_satuan' => 'bungkus',
-                    'jumlah' => 2,
-                    'harga' => 17500,
-                    'subtotal' => 35000,
-                ],
-            ],
-            'pengguna' => [
-                'nama' => 'Bu Siti Aminah',
-                'no_hp' => '0812-9988-7766',
-            ],
-            // DUMMY: nanti dihitung dari pembayaran.dibayar_pada / created_at
-            'waktu_lalu' => '12 menit lalu',
-        ],
-        [
-            'pembayaran' => [
-                'id' => 102,
-                'penjualan_id' => 202,
-                'metode' => 'transfer',
-                'jumlah' => 640000,
-                'status' => 'menunggu_verifikasi',
-                'dibayar_pada' => '2026-12-04 16:54:00',
-                'alasan_tolak' => null,
-            ],
-            'bukti_bayar' => [
-                'file' => 'images/dummy/bukti-transfer-1.svg',
-            ],
-            'penjualan' => [
-                'no_faktur' => 'SH-20261204-0019',
-                'pengambilan' => 'antar',
-                'nama_penerima' => 'Pak Dedi Kurniawan',
-                'no_hp_penerima' => '0813-4455-6677',
-                'alamat_antar' => 'Perum Subang Asri Blok C-8, Kec. Cibogo, Kab. Subang',
-                'subtotal' => 628000,
-                'ongkir' => 12000,
-                'potongan_poin' => 0,
-                'total' => 640000,
-            ],
-            'penjualan_detail' => [
-                [
-                    'nama_barang' => 'Beras Pandan Wangi 5 kg',
-                    'nama_satuan' => 'karung',
-                    'jumlah' => 6,
-                    'harga' => 74000,
-                    'subtotal' => 444000,
-                ],
-                [
-                    'nama_barang' => 'Minyak Goreng 1000 ml',
-                    'nama_satuan' => 'botol',
-                    'jumlah' => 10,
-                    'harga' => 18400,
-                    'subtotal' => 184000,
-                ],
-            ],
-            'pengguna' => [
-                'nama' => 'Pak Dedi Kurniawan',
-                'no_hp' => '0813-4455-6677',
-            ],
-            // DUMMY: nanti dihitung dari pembayaran.dibayar_pada / created_at
-            'waktu_lalu' => '27 menit lalu',
-        ],
-        [
-            'pembayaran' => [
-                'id' => 103,
-                'penjualan_id' => 203,
-                'metode' => 'qris',
-                'jumlah' => 152500,
-                'status' => 'menunggu_verifikasi',
-                'dibayar_pada' => '2026-12-04 16:40:00',
-                'alasan_tolak' => null,
-            ],
-            'bukti_bayar' => [
-                'file' => 'images/dummy/bukti-qris-2.svg',
-            ],
-            'penjualan' => [
-                'no_faktur' => 'SH-20261204-0020',
-                'pengambilan' => 'ambil',
-                'nama_penerima' => null,
-                'no_hp_penerima' => null,
-                'alamat_antar' => null,
-                'subtotal' => 152500,
-                'ongkir' => 0,
-                'potongan_poin' => 0,
-                'total' => 152500,
-            ],
-            'penjualan_detail' => [
-                [
-                    'nama_barang' => 'Mi Instan Goreng 85 g',
-                    'nama_satuan' => 'dus',
-                    'jumlah' => 1,
-                    'harga' => 116500,
-                    'subtotal' => 116500,
-                ],
-                [
-                    'nama_barang' => 'Kopi Bubuk Kapal Api 165 g',
-                    'nama_satuan' => 'bungkus',
-                    'jumlah' => 2,
-                    'harga' => 18000,
-                    'subtotal' => 36000,
-                ],
-            ],
-            'pengguna' => [
-                'nama' => 'Warung Mba Rina',
-                'no_hp' => '0852-7788-9900',
-            ],
-            // DUMMY: nanti dihitung dari pembayaran.dibayar_pada / created_at
-            'waktu_lalu' => '41 menit lalu',
-        ],
-        [
-            'pembayaran' => [
-                'id' => 104,
-                'penjualan_id' => 204,
-                'metode' => 'transfer',
-                'jumlah' => 870000,
-                'status' => 'menunggu_verifikasi',
-                'dibayar_pada' => '2026-12-04 16:15:00',
-                'alasan_tolak' => null,
-            ],
-            'bukti_bayar' => [
-                'file' => 'images/dummy/bukti-transfer-2.svg',
-            ],
-            'penjualan' => [
-                'no_faktur' => 'SH-20261204-0021',
-                'pengambilan' => 'antar',
-                'nama_penerima' => 'Toko Berkah Jaya',
-                'no_hp_penerima' => '0815-2233-4455',
-                'alamat_antar' => 'Jl. Otto Iskandardinata No. 88, Kec. Subang, Kab. Subang',
-                'subtotal' => 855000,
-                'ongkir' => 15000,
-                'potongan_poin' => 0,
-                'total' => 870000,
-            ],
-            'penjualan_detail' => [
-                [
-                    'nama_barang' => 'Minyak Goreng Tropical Botol 1000 ml',
-                    'nama_satuan' => 'dus',
-                    'jumlah' => 2,
-                    'harga' => 216000,
-                    'subtotal' => 432000,
-                ],
-                [
-                    'nama_barang' => 'Detergen Bubuk Rinso Anti Noda 770 g',
-                    'nama_satuan' => 'bungkus',
-                    'jumlah' => 6,
-                    'harga' => 24500,
-                    'subtotal' => 147000,
-                ],
-                [
-                    'nama_barang' => 'Kecap Manis Bango Refill 520 ml',
-                    'nama_satuan' => 'pouch',
-                    'jumlah' => 5,
-                    'harga' => 23000,
-                    'subtotal' => 115000,
-                ],
-                [
-                    'nama_barang' => 'Tepung Terigu Segitiga Biru 1 kg',
-                    'nama_satuan' => 'bungkus',
-                    'jumlah' => 6,
-                    'harga' => 13500,
-                    'subtotal' => 81000,
-                ],
-                [
-                    'nama_barang' => 'Susu Kental Manis Frisian Flag 545 g',
-                    'nama_satuan' => 'kaleng',
-                    'jumlah' => 3,
-                    'harga' => 16000,
-                    'subtotal' => 48000,
-                ],
-                [
-                    'nama_barang' => 'Kopi Bubuk Kapal Api Special 165 g',
-                    'nama_satuan' => 'bungkus',
-                    'jumlah' => 2,
-                    'harga' => 16000,
-                    'subtotal' => 32000,
-                ],
-            ],
-            'pengguna' => [
-                'nama' => 'Toko Berkah Jaya',
-                'no_hp' => '0815-2233-4455',
-            ],
-            // DUMMY: nanti dihitung dari pembayaran.dibayar_pada / created_at
-            'waktu_lalu' => '1 jam lalu',
-        ],
-        [
-            'pembayaran' => [
-                'id' => 105,
-                'penjualan_id' => 205,
-                'metode' => 'qris',
-                'jumlah' => 148000,
-                'status' => 'menunggu_verifikasi',
-                'dibayar_pada' => '2026-12-04 15:50:00',
-                'alasan_tolak' => null,
-            ],
-            'bukti_bayar' => [
-                'file' => 'images/dummy/bukti-qris-3.svg',
-            ],
-            'penjualan' => [
-                'no_faktur' => 'SH-20261204-0022',
-                'pengambilan' => 'antar',
-                'nama_penerima' => 'Bu Yanti',
-                'no_hp_penerima' => '0819-6677-8899',
-                'alamat_antar' => 'Jl. Sutaatmaja No. 27, Kel. Pasirkareumbi, Kec. Subang',
-                'subtotal' => 190000,
-                'ongkir' => 8000,
-                'potongan_poin' => 0,
-                'total' => 198000,
-            ],
-            'penjualan_detail' => [
-                [
-                    'nama_barang' => 'Minyak Goreng 1000 ml',
-                    'nama_satuan' => 'botol',
-                    'jumlah' => 4,
-                    'harga' => 18500,
-                    'subtotal' => 74000,
-                ],
-                [
-                    'nama_barang' => 'Beras Pandan Wangi 5 kg',
-                    'nama_satuan' => 'karung',
-                    'jumlah' => 1,
-                    'harga' => 74000,
-                    'subtotal' => 74000,
-                ],
-                [
-                    'nama_barang' => 'Teh Celup Sosro Kotak 50 g',
-                    'nama_satuan' => 'kotak',
-                    'jumlah' => 6,
-                    'harga' => 7000,
-                    'subtotal' => 42000,
-                ],
-            ],
-            'pengguna' => [
-                'nama' => 'Bu Yanti',
-                'no_hp' => '0819-6677-8899',
-            ],
-            // DUMMY: nanti dihitung dari pembayaran.dibayar_pada / created_at
-            'waktu_lalu' => '1 jam 30 menit lalu',
-        ],
-    ];
+    $storeLocation = 'Sumber Hemart • Subang';
 
     $pendingVerificationsCount = count($pembayaranAntrean);
 @endphp
@@ -451,7 +162,7 @@
                         $penjualan = $item['penjualan'];
                         $details = $item['penjualan_detail'];
                         $pelanggan = $item['pengguna'];
-                        $buktiUrl = asset($item['bukti_bayar']['file']);
+                        $buktiUrl = $item['bukti_bayar']['file'];
                         $metodeKey = strtolower($pembayaran['metode']);
                         $metodeLabel = $metodeKey === 'qris' ? 'QRIS' : 'Transfer';
                         $badgeVariant = $metodeKey === 'qris' ? 'accent' : 'cream';
@@ -480,6 +191,9 @@
                             </header>
 
                             {{-- Gambar Bukti Besar + Tombol Zoom --}}
+                            @if (! $buktiUrl)
+                                <p class="rounded-md bg-danger-container text-on-danger-container px-4 py-6 text-center text-body-md">File bukti bayar tidak ditemukan. Cek mutasi rekening dulu, atau tolak supaya pelanggan mengunggah ulang.</p>
+                            @else
                             <div class="relative rounded-md overflow-hidden border border-outline-variant bg-mint">
                                 <img
                                     src="{{ $buktiUrl }}"
@@ -496,6 +210,7 @@
                                     <span>Perbesar</span>
                                 </button>
                             </div>
+                            @endif
 
                             {{-- Informasi Pelanggan & Pengambilan / Alamat Antar --}}
                             <div class="bg-cream rounded-md p-4 flex flex-col gap-1">
