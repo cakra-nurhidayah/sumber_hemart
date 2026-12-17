@@ -9,6 +9,8 @@
 
 @php
     // Dari CheckoutController@create: $pengaturan, $pelanggan, $alamat, $sudahTutup, $item (keranjang valid), $tokenForm
+    // Tutup punya dua sebab: belum jam buka (bisa pesan nanti hari ini) atau lewat jam pesan terakhir (besok)
+    $belumBuka = $sudahTutup && now()->format('H:i') < $pengaturan['jam_buka'];
     $subtotal = array_sum(array_column($item, 'subtotal'));
     $bisaAntar = $subtotal >= $pengaturan['minimal_order'];
     $alamatUtama = collect($alamat)->firstWhere('utama', true) ?? ($alamat[0] ?? null);
@@ -52,7 +54,11 @@
 
     @if ($sudahTutup)
         <p class="mb-4 rounded-md bg-danger-container text-on-danger-container px-4 py-3 text-body-md" role="alert">
-            Pemesanan online hari ini sudah ditutup (pesanan terakhir pukul {{ str_replace(':', '.', $pengaturan['jam_pesan_terakhir']) }}). Keranjangmu tetap tersimpan, silakan pesan lagi besok.
+            @if ($belumBuka)
+                Pemesanan online belum dibuka. Kamu bisa pesan mulai pukul {{ str_replace(':', '.', $pengaturan['jam_buka']) }}. Keranjangmu tetap tersimpan.
+            @else
+                Pemesanan online hari ini sudah ditutup (pesanan terakhir pukul {{ str_replace(':', '.', $pengaturan['jam_pesan_terakhir']) }}). Keranjangmu tetap tersimpan, silakan pesan lagi besok.
+            @endif
         </p>
     @endif
 

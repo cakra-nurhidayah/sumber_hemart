@@ -428,6 +428,7 @@ Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des
 - Status awal: transfer/QRIS → `menunggu_pembayaran` + `batas_bayar = now + batas_bayar_menit` → halaman Bayar. COD (atau total 0 karena poin) → `baru` → detail pesanan. Total 0 → pembayaran langsung `lunas`.
 - Submit ganda: `TokenForm` (token sekali pakai; dipakai ulang → diarahkan ke Pesanan Saya). Keranjang dikosongkan setelah sukses.
 - **Desain ulang 16 Des 2026** (tahap 4): tombol Ambil/Antar, kartu metode bayar (COD, transfer, QRIS; tanpa VA), ringkasan berfoto. `$item` menambah `foto` dan `ikon`. Nama field form tidak berubah.
+- Pesan toko tutup di halaman checkout dibedakan (17 Des 2026): sebelum `jam_buka` → "belum dibuka, bisa pesan mulai pukul …"; lewat `jam_pesan_terakhir` → "sudah ditutup, pesan lagi besok".
 - **[Keputusan]** Transfer/QRIS tetap bisa dipilih walau rekening/gambar QRIS belum diisi di Pengaturan; pelanggan jadi tidak punya tujuan bayar. Usul: sembunyikan pilihannya + tolak di `CheckoutRequest`.
 
 **Sisa / [Keputusan]**
