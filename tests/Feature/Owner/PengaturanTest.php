@@ -53,15 +53,30 @@ class PengaturanTest extends TestCase
         $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
 
         $this->actingAs($this->owner)->put(route('owner.pengaturan.pembayaran'), [
-            'nama_bank' => 'BCA', 'no_rekening' => '0548-1122-390', 'nama_pemilik_rekening' => 'Prasetya',
             'gambar_qris' => UploadedFile::fake()->createWithContent('qris toko.png', $png),
         ])->assertSessionHasNoErrors();
 
         $path = Pengaturan::nilai('gambar_qris');
         $this->assertStringStartsWith('qris/', $path);
         $this->assertStringNotContainsString('qris toko', $path);
-        $this->assertSame('05481122390', Pengaturan::nilai('no_rekening'));
         Storage::disk('public')->assertExists($path);
+
+        $this->actingAs($this->owner)->put(route('owner.pengaturan.pembayaran'))->assertSessionHasErrors('gambar_qris');
+        $this->assertSame($path, Pengaturan::nilai('gambar_qris'));
+    }
+
+    public function test_daftar_pengantar_dirapikan_dan_hanya_owner(): void
+    {
+        $simpan = fn (?string $isi) => $this->actingAs($this->owner)->put(route('owner.pengaturan.pengantar'), ['daftar_pengantar' => $isi]);
+        $simpan("  Asep \r\n\r\nPak   Dedi\nasep\n")->assertSessionHasNoErrors();
+        $this->assertSame(['Asep', 'Pak Dedi'], \App\Support\Toko::pengantar());
+        $this->actingAs($this->owner)->get(route('owner.pengaturan'))->assertOk()->assertSee('Pak Dedi');
+
+        $simpan(str_repeat('x', 101))->assertSessionHasErrors('daftar_pengantar');
+        $simpan('')->assertSessionHasNoErrors();
+        $this->assertSame([], \App\Support\Toko::pengantar());
+
+        $this->actingAs(User::factory()->kasir()->create())->put(route('owner.pengaturan.pengantar'), ['daftar_pengantar' => 'Budi'])->assertForbidden();
     }
 
     public function test_tambah_kasir_selalu_berperan_kasir_walau_dikirim_owner(): void

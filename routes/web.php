@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\MasukController;
 use App\Http\Controllers\Kasir\MemberController;
 use App\Http\Controllers\Kasir\MinyakPoinController;
 use App\Http\Controllers\Kasir\PesananKasirController;
+use App\Http\Controllers\Kasir\PesananManualController;
 use App\Http\Controllers\Kasir\PosController;
 use App\Http\Controllers\Kasir\RiwayatController;
 use App\Http\Controllers\Kasir\StrukController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Pelanggan\TukarMinyakController;
 use App\Http\Controllers\Owner\BannerController;
 use App\Http\Controllers\Owner\BarangMasukController;
 use App\Http\Controllers\Owner\DashboardController;
+use App\Http\Controllers\Owner\HargaMassalController;
 use App\Http\Controllers\Owner\ImporProdukController;
 use App\Http\Controllers\Owner\KategoriController;
 use App\Http\Controllers\Owner\LaporanController; 
@@ -27,7 +29,6 @@ use App\Http\Controllers\Owner\PemasokController;
 use App\Http\Controllers\Owner\PengaturanController;
 use App\Http\Controllers\Owner\ProdukController;
 use App\Http\Controllers\Owner\TransaksiController;
-use App\Http\Controllers\Owner\VerifikasiController;
 use App\Http\Controllers\Owner\StokKeluarController;
 use App\Http\Controllers\Owner\VarianCariController;
 use Illuminate\Support\Facades\Route;
@@ -79,10 +80,6 @@ Route::post('/keluar', [MasukController::class, 'destroy'])->middleware('auth')-
 // Owner: wajib login + peran owner (kasir dan pelanggan ditolak 403).
 Route::middleware(['auth', 'peran:owner'])->prefix('owner')->name('owner.')->group(function () {
     Route::get('/', DashboardController::class)->name('dashboard');
-    Route::get('/verifikasi', [VerifikasiController::class, 'index'])->name('verifikasi');
-    Route::post('/verifikasi/setujui', [VerifikasiController::class, 'setujui'])->name('verifikasi.setujui');
-    Route::post('/verifikasi/tolak', [VerifikasiController::class, 'tolak'])->name('verifikasi.tolak');
-    Route::get('/verifikasi/bukti/{bukti}', [VerifikasiController::class, 'bukti'])->whereNumber('bukti')->name('verifikasi.bukti');
     Route::get('/transaksi', [TransaksiController::class, 'index'])->name('transaksi');
     Route::patch('/transaksi/{penjualan}/batalkan', [TransaksiController::class, 'batalkan'])->whereNumber('penjualan')->name('transaksi.batalkan');
     Route::get('/produk', [ProdukController::class, 'index'])->name('produk');
@@ -92,6 +89,10 @@ Route::middleware(['auth', 'peran:owner'])->prefix('owner')->name('owner.')->gro
     Route::post('/produk/impor', [ImporProdukController::class, 'periksa'])->name('produk.impor.pratinjau');
     Route::post('/produk/impor/simpan', [ImporProdukController::class, 'simpan'])->name('produk.impor.simpan');
     Route::get('/produk/impor/template', [ImporProdukController::class, 'template'])->name('produk.impor.template');
+    Route::get('/produk/harga', [HargaMassalController::class, 'form'])->name('produk.harga');
+    Route::post('/produk/harga', [HargaMassalController::class, 'periksa'])->name('produk.harga.pratinjau');
+    Route::post('/produk/harga/simpan', [HargaMassalController::class, 'simpan'])->name('produk.harga.simpan');
+    Route::get('/produk/harga/unduh', [HargaMassalController::class, 'unduh'])->name('produk.harga.unduh');
     Route::get('/produk/{produk}/edit', [ProdukController::class, 'edit'])->whereNumber('produk')->name('produk.edit');
     Route::put('/produk/{produk}', [ProdukController::class, 'update'])->whereNumber('produk')->name('produk.update');
     Route::get('/varian/cari', VarianCariController::class)->name('varian.cari');
@@ -117,6 +118,7 @@ Route::middleware(['auth', 'peran:owner'])->prefix('owner')->name('owner.')->gro
     Route::put('/opname/{opname}', [OpnameController::class, 'update'])->whereNumber('opname')->name('opname.update');
     Route::post('/opname/{opname}/batal', [OpnameController::class, 'batal'])->whereNumber('opname')->name('opname.batal');
     Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan');
+    Route::get('/laporan/ekspor', [LaporanController::class, 'ekspor'])->name('laporan.ekspor');
     Route::get('/banner', [BannerController::class, 'index'])->name('banner');
     Route::post('/banner', [BannerController::class, 'store'])->name('banner.store');
     Route::put('/banner/{banner}', [BannerController::class, 'update'])->whereNumber('banner')->name('banner.update');
@@ -125,6 +127,7 @@ Route::middleware(['auth', 'peran:owner'])->prefix('owner')->name('owner.')->gro
     Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('pengaturan');
     Route::put('/pengaturan/toko', [PengaturanController::class, 'toko'])->name('pengaturan.toko');
     Route::put('/pengaturan/ongkir', [PengaturanController::class, 'ongkir'])->name('pengaturan.ongkir');
+    Route::put('/pengaturan/pengantar', [PengaturanController::class, 'pengantar'])->name('pengaturan.pengantar');
     Route::put('/pengaturan/pembayaran', [PengaturanController::class, 'pembayaran'])->name('pengaturan.pembayaran');
     Route::put('/pengaturan/poin', [PengaturanController::class, 'poin'])->name('pengaturan.poin');
     Route::get('/pelanggan', [PelangganController::class, 'index'])->name('pelanggan');
@@ -144,12 +147,18 @@ Route::middleware(['auth', 'peran:kasir,owner'])->prefix('kasir')->name('kasir.'
     Route::get('/struk/{penjualan}', [StrukController::class, 'kasir'])->whereNumber('penjualan')->name('struk');
     Route::get('/riwayat', RiwayatController::class)->name('riwayat');
 
-    // Modul berikutnya (4. Pesanan online, 7. Minyak & poin): masih tampilan saja, tapi sudah di balik login.
+    // Pesanan online + pesanan manual dari WA/telepon (F8), minyak & poin
     Route::get('/pesanan', [PesananKasirController::class, 'index'])->name('pesanan');
+    Route::get('/pesanan/tambah', [PesananManualController::class, 'create'])->name('pesanan.tambah');
+    Route::post('/pesanan', [PesananManualController::class, 'store'])->name('pesanan.store');
+    Route::post('/pesanan/{penjualan}/bukti', [PesananManualController::class, 'bukti'])->whereNumber('penjualan')->name('pesanan.bukti');
     Route::get('/pesanan/ringkas', [PesananKasirController::class, 'ringkas'])->name('pesanan.ringkas');
     Route::patch('/pesanan/{penjualan}/status', [PesananKasirController::class, 'status'])->whereNumber('penjualan')->name('pesanan.status');
     Route::patch('/pesanan/{penjualan}/ongkir', [PesananKasirController::class, 'ongkir'])->whereNumber('penjualan')->name('pesanan.ongkir');
     Route::patch('/pesanan/{penjualan}/batal', [PesananKasirController::class, 'batal'])->whereNumber('penjualan')->name('pesanan.batal');
+    Route::patch('/pesanan/{penjualan}/bayar/terima', [PesananKasirController::class, 'setujuiBayar'])->whereNumber('penjualan')->name('pesanan.bayar.terima');
+    Route::patch('/pesanan/{penjualan}/bayar/tolak', [PesananKasirController::class, 'tolakBayar'])->whereNumber('penjualan')->name('pesanan.bayar.tolak');
+    Route::get('/bukti-bayar/{bukti}', [PesananKasirController::class, 'bukti'])->whereNumber('bukti')->name('bukti-bayar');
     Route::get('/minyak-poin', [MinyakPoinController::class, 'index'])->name('minyak-poin');
     Route::post('/setoran-minyak', [MinyakPoinController::class, 'setor'])->name('setoran.store');
     Route::post('/poin/tarik', [MinyakPoinController::class, 'tarik'])->name('poin.tarik');

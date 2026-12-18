@@ -21,6 +21,9 @@
     foreach ($selesai as $t) {
         $perMetode[$t['metode']] += $t['total'];
     }
+    if ($perMetode['transfer'] === 0) {
+        unset($perMetode['transfer']); // transfer sudah dihapus; baris ini hanya muncul kalau ada transaksi lama
+    }
     $ringkasan = [
         'omzet' => array_sum(array_column($selesai, 'total')),
         'jumlah' => count($selesai),
@@ -163,7 +166,7 @@
                     <dt class="border-t border-outline-variant pt-1.5 text-label-lg text-primary-dark">Perkiraan</dt>
                     <dd class="border-t border-outline-variant pt-1.5 text-right text-label-lg text-primary-dark tabular-nums">{{ $rupiah($perkiraanLaci) }}</dd>
                 </dl>
-                <p class="text-body-sm text-on-surface-variant">Belum termasuk modal awal laci. QRIS dan transfer masuk ke rekening toko, bukan laci.</p>
+                <p class="text-body-sm text-on-surface-variant">Belum termasuk modal awal laci. QRIS masuk ke rekening toko, bukan laci.</p>
             </aside>
         </div>
     </div>

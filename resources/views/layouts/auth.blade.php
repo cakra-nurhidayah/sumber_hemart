@@ -20,7 +20,7 @@
             <ul class="relative flex flex-col gap-4 text-body-lg">
                 @foreach ([
                     ['local_shipping', 'Diantar ke rumah atau ambil di toko'],
-                    ['payments', 'Bayar COD, transfer, atau QRIS'],
+                    ['payments', 'Bayar COD atau QRIS'],
                     ['water_drop', 'Tukar minyak jelantah jadi poin'],
                 ] as [$ikon, $teks])
                     <li class="flex items-center gap-3">

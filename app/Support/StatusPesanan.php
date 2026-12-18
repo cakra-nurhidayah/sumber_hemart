@@ -4,7 +4,7 @@ namespace App\Support;
 
 /**
  * Peta transisi status pesanan online di SATU tempat. Server yang memutuskan langkah berikutnya, bukan tombol di view.
- * menunggu_pembayaran → baru hanya lewat verifikasi owner (PenjualanService::setujuiPembayaran).
+ * menunggu_pembayaran → baru hanya setelah kasir mengecek pembayaran QRIS (PenjualanService::setujuiPembayaran).
  */
 class StatusPesanan
 {

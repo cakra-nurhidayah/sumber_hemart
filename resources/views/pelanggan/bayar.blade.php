@@ -1,7 +1,7 @@
 @extends('layouts.pelanggan')
 
 {{--
-    Bayar / unggah bukti (H2, H3, H5) untuk pesanan QRIS / transfer berstatus menunggu_pembayaran.
+    Bayar / unggah bukti (H2, H5) untuk pesanan QRIS berstatus menunggu_pembayaran.
     Keadaan pembayaran ($keadaan dari controller): menunggu | menunggu_verifikasi | ditolak | kedaluwarsa.
     Pembayaran lunas / pesanan COD → backend redirect ke detail pesanan.
     Hanya pemilik pesanan yang boleh membuka (policy), ID di URL tidak boleh bisa ditebak-buka.
@@ -10,8 +10,6 @@
 @php
     // Dari PesananController@bayar: $pengaturan, $keadaan, $pesanan (milik pelanggan login), $sekarang
     $sisaDetik = (int) max(0, \Illuminate\Support\Carbon::parse($sekarang)->diffInSeconds(\Illuminate\Support\Carbon::parse($pesanan['batas_bayar']), false));
-    $rek = $pengaturan['rekening'];
-    $adaRekening = $rek['no'] !== '—'; // '—' = belum diisi owner di Pengaturan
     $duaKolom = in_array($keadaan, ['menunggu', 'ditolak'], true);
     $rupiah = fn (int $n): string => 'Rp ' . number_format($n, 0, ',', '.');
 @endphp
@@ -77,44 +75,23 @@
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 items-start">
                 {{-- Cara bayar --}}
                 <section aria-labelledby="judul-cara" class="bg-white rounded-md shadow-card p-4 flex flex-col gap-3">
-                    <h2 id="judul-cara" class="text-title-md text-on-surface">{{ $pesanan['metode'] === 'qris' ? 'Scan QRIS' : 'Transfer ke Rekening Toko' }}</h2>
-                    @if ($pesanan['metode'] === 'qris')
-                        <div class="self-center w-full max-w-64 aspect-square rounded-md border border-outline-variant bg-mint flex items-center justify-center overflow-hidden">
-                            @if ($pesanan['url_qris'])
-                                <img src="{{ $pesanan['url_qris'] }}" alt="QRIS {{ $pengaturan['nama_toko'] }}" class="w-full h-full object-contain">
-                            @else
-                                <span class="flex flex-col items-center gap-2 px-4 text-center">
-                                    <span class="material-symbols-outlined text-[96px] text-primary/40" aria-hidden="true">qr_code_2</span>
-                                    <span class="text-body-sm text-on-surface-variant">QRIS toko belum tersedia. Hubungi toko dulu sebelum membayar.</span>
-                                </span>
-                            @endif
-                        </div>
-                        <ol class="list-decimal pl-5 text-body-md text-on-surface flex flex-col gap-1">
-                            <li>Buka aplikasi bank / dompet digital, pilih bayar QRIS.</li>
-                            <li>Scan kode di atas (atau simpan screenshot lalu unggah dari galeri di aplikasi).</li>
-                            <li>Masukkan nominal <strong>{{ $rupiah($pesanan['total']) }}</strong>, lalu bayar.</li>
-                            <li>Screenshot bukti berhasil, lalu unggah di halaman ini.</li>
-                        </ol>
-                    @else
-                        @if (! $adaRekening)
-                            <p class="rounded-md bg-cream px-4 py-3 text-body-md" role="alert">Rekening toko belum tersedia. Hubungi toko dulu sebelum transfer.</p>
+                    <h2 id="judul-cara" class="text-title-md text-on-surface">Scan QRIS</h2>
+                    <div class="self-center w-full max-w-64 aspect-square rounded-md border border-outline-variant bg-mint flex items-center justify-center overflow-hidden">
+                        @if ($pesanan['url_qris'])
+                            <img src="{{ $pesanan['url_qris'] }}" alt="QRIS {{ $pengaturan['nama_toko'] }}" class="w-full h-full object-contain">
                         @else
-                        <dl class="rounded-md bg-mint px-4 py-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-body-md">
-                            <dt class="text-on-surface-variant">Bank</dt>
-                            <dd class="text-label-lg">{{ $rek['bank'] }}</dd>
-                            <dt class="text-on-surface-variant">No. rekening</dt>
-                            <dd class="flex items-center gap-1">
-                                <span class="font-mono text-label-lg tabular-nums">{{ $rek['no'] }}</span>
-                                <button type="button" class="salin p-1 rounded-full text-primary hover:bg-white" data-salin="{{ preg_replace('/\D/', '', $rek['no']) }}" aria-label="Salin nomor rekening">
-                                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</span>
-                                </button>
-                            </dd>
-                            <dt class="text-on-surface-variant">Atas nama</dt>
-                            <dd class="text-label-lg">{{ $rek['atas_nama'] }}</dd>
-                        </dl>
-                        <p class="text-body-sm text-on-surface-variant">Pastikan nama penerima di aplikasi bank sama dengan di atas sebelum transfer.</p>
+                            <span class="flex flex-col items-center gap-2 px-4 text-center">
+                                <span class="material-symbols-outlined text-[96px] text-primary/40" aria-hidden="true">qr_code_2</span>
+                                <span class="text-body-sm text-on-surface-variant">QRIS toko belum tersedia. Hubungi toko dulu sebelum membayar.</span>
+                            </span>
                         @endif
-                    @endif
+                    </div>
+                    <ol class="list-decimal pl-5 text-body-md text-on-surface flex flex-col gap-1">
+                        <li>Buka aplikasi bank / dompet digital, pilih bayar QRIS.</li>
+                        <li>Scan kode di atas (atau simpan screenshot lalu unggah dari galeri di aplikasi).</li>
+                        <li>Masukkan nominal <strong>{{ $rupiah($pesanan['total']) }}</strong>, lalu bayar.</li>
+                        <li>Screenshot bukti berhasil, lalu unggah di halaman ini.</li>
+                    </ol>
                 </section>
 
                 {{-- Unggah bukti --}}

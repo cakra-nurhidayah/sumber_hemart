@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Owner\BatalkanTransaksiRequest;
 use App\Models\Pengaturan;
 use App\Models\Penjualan;
+use App\Models\User;
 use App\Services\PenjualanService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -22,16 +23,20 @@ class TransaksiController extends Controller
         'dibatalkan' => ['dibatalkan'],
     ];
 
+    private const RELASI = ['pelanggan:id,nama,no_hp', 'kasir:id,nama', 'pembayaran.verifikator:id,nama', 'pembayaran.bukti', 'detail', 'riwayatStatus.pengubah:id,nama', 'pembatal:id,nama'];
+
     public function index(Request $request): View
     {
         [$dari, $sampai] = $this->rentang($request);
         $kanal = in_array($request->query('kanal'), ['kasir', 'online', 'manual'], true) ? $request->query('kanal') : null;
         $status = array_key_exists((string) $request->query('status'), self::GRUP_STATUS) ? $request->query('status') : null;
+        $kasirId = $request->integer('kasir') ?: null;
         $q = trim((string) $request->query('q', ''));
 
-        $filter = function (Builder $query) use ($dari, $sampai, $kanal, $q) {
+        $filter = function (Builder $query) use ($dari, $sampai, $kanal, $kasirId, $q) {
             $query->whereBetween('created_at', [$dari->copy()->startOfDay(), $sampai->copy()->endOfDay()])
                 ->when($kanal, fn ($w) => $w->where('kanal', $kanal))
+                ->when($kasirId, fn ($w) => $w->where('kasir_id', $kasirId))
                 ->when($q !== '', fn ($w) => $w->where(fn ($c) => $c
                     ->where('no_faktur', 'like', addcslashes($q, '%_\\').'%')
                     ->orWhereHas('pelanggan', fn ($p) => $p->where('nama', 'like', '%'.addcslashes($q, '%_\\').'%'))));
@@ -42,20 +47,21 @@ class TransaksiController extends Controller
 
         $paginasi = Penjualan::query()->tap($filter)
             ->when($status, fn ($w) => $w->whereIn('status', self::GRUP_STATUS[$status]))
-            ->with(['pelanggan:id,nama,no_hp', 'kasir:id,nama', 'pembayaran', 'detail', 'riwayatStatus.pengubah:id,nama', 'pembatal:id,nama'])
+            ->with(self::RELASI)
             ->latest('id')
             ->paginate(20)->withQueryString();
 
         $dipilih = null;
         if ($idDetail = $request->integer('detail')) {
             $model = $paginasi->getCollection()->firstWhere('id', $idDetail)
-                ?? Penjualan::with(['pelanggan:id,nama,no_hp', 'kasir:id,nama', 'pembayaran', 'detail', 'riwayatStatus.pengubah:id,nama', 'pembatal:id,nama'])->find($idDetail);
+                ?? Penjualan::with(self::RELASI)->find($idDetail);
             $dipilih = $model ? $this->keArray($model) : null;
         }
 
         return view('owner.transaksi', [
             'hariIni' => today()->toDateString(),
             'nilaiPoinRupiah' => Pengaturan::angka('nilai_poin_rupiah', 1000),
+            'daftarKasir' => User::whereIn('peran', [User::PERAN_KASIR, User::PERAN_OWNER])->orderBy('nama')->get(['id', 'nama']),
             'transaksi' => $paginasi->getCollection()->map(fn ($p) => $this->keArray($p))->all(),
             'paginasi' => $paginasi,
             'ringkasan' => [
@@ -142,6 +148,9 @@ class TransaksiController extends Controller
             ])->all(),
             'pembayaran' => $p->pembayaran->map(fn ($b) => [
                 'metode' => $b->metode, 'jumlah' => $b->jumlah, 'uang_diterima' => $b->uang_diterima, 'status' => $b->status,
+                'diterima_oleh' => $b->status === 'lunas' ? $b->verifikator?->nama : null,
+                'diterima_pada' => $b->status === 'lunas' ? $b->diverifikasi_pada?->toDateTimeString() : null,
+                'url_bukti' => ($bukti = $b->bukti->sortByDesc('id')->first()) ? route('kasir.bukti-bayar', $bukti) : null,
             ])->all(),
             'riwayat_status' => $p->riwayatStatus->map(fn ($r) => [
                 'ke_status' => $r->ke_status, 'created_at' => $r->created_at->toDateTimeString(),

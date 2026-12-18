@@ -100,7 +100,7 @@ dan tawarkan pindah mode. Di luar kedua mode (scope, ERD, testing, deploy, lapor
 
 - **Peran:** hanya `owner`, `kasir`, `pelanggan`. Peran gudang DITUNDA (pengembangan selanjutnya, bagian 12).
   Jangan pakai "gudang" di view, route, atau backend kecuali saya putuskan eksplisit (itu perubahan skema).
-  Pengantar tidak punya akun [Asumsi]; namanya dipilih kasir.
+  Pengantar tidak punya akun [Asumsi]; namanya dipilih kasir dari daftar yang diisi owner di Pengaturan.
 - **Kasir tidak boleh** mengubah harga, stok, pengaturan (termasuk tarif minyak dan nilai poin), dan banner.
   Hanya owner. Input barang masuk juga hanya owner.
 - **Stok:** satu sumber data untuk kasir dan online; tidak boleh minus; dipotong saat pesanan dibuat,
@@ -108,7 +108,10 @@ dan tawarkan pindah mode. Di luar kedua mode (scope, ERD, testing, deploy, lapor
   tolak jika kurang, tulis `kartu_stok`). Stok disimpan dalam satuan terkecil.
 - **Pelacakan pesanan:** timeline status, tanpa peta live.
   Status: menunggu_pembayaran → baru → disiapkan → diantar / siap_diambil → selesai; cabang dibatalkan.
-- **Pembayaran:** COD, QRIS, transfer manual diverifikasi owner. Tanpa payment gateway dan virtual account.
+- **Pembayaran:** online COD dan QRIS; kasir tunai dan QRIS. Transfer bank dihapus (17 Des).
+  Bukti QRIS dicek **kasir** (17 Des), dan nama kasir penerima tercatat (`penjualan.kasir_id`) untuk laporan owner.
+  Pembatalan pesanan yang sudah dibayar tetap hanya owner.
+  Tanpa payment gateway dan virtual account.
 - **Ongkir:** jarak garis lurus (Haversine) dari titik toko × Rp5.000/km. Tarif per km, tarif per kg,
   minimal order, area maksimal dibaca dari tabel `pengaturan`, bukan hardcode. Ongkir bisa diubah manual
   oleh kasir/owner dan jadi nilai final.
@@ -156,7 +159,7 @@ Perlakukan sebagai asumsi; kalau pekerjaan bergantung padanya, tanya saya atau p
 5. Diskon dan promo yang berlaku.
 6. Alur kasbon.
 7. Kedaluwarsa dan stok minimum.
-8. Siapa yang memverifikasi bukti transfer (sekarang owner; boleh didelegasikan ke kasir?).
+8. Bukti QRIS sudah diputuskan dicek kasir (17 Des). Yang belum pasti: apakah kasir bisa melihat notifikasi uang masuk.
 9. Merek printer struk dan format file ekspor Osera.
 10. Isi satu rencengan dan apakah barcodenya beda dengan eceran.
 11. File produk mitra sudah dikirim (Excel HPP + data supplier, ringkasan di catatan-backend bagian 0b).

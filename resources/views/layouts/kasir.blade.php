@@ -10,7 +10,8 @@
     @stack('styles')
 </head>
 {{--
-    Layout kasir. Tablet/komputer landscape (lg+): rail ikon hijau di kiri. HP & tablet portrait: nav bawah 4 menu.
+    Layout kasir. Tablet/komputer landscape (lg+): rail ikon hijau di kiri. HP & tablet portrait: nav bawah 5 kolom
+    (4 menu + Keluar untuk kasir, atau + Owner untuk owner; owner keluar dari halaman owner).
     Section: title, active_nav, pesanan_baru (badge), content. Halaman POS mengatur tinggi layarnya sendiri.
 --}}
 <body class="bg-mint text-on-surface font-body antialiased">
@@ -79,7 +80,7 @@
 
         {{-- ================= Nav bawah (di bawah lg) ================= --}}
         <nav aria-label="Navigasi kasir" class="lg:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-white border-t border-outline-variant shadow-nav print:hidden">
-            <ul class="h-full grid {{ count($menuKasir) > 4 ? 'grid-cols-5' : 'grid-cols-4' }} items-center px-1">
+            <ul class="h-full grid grid-cols-5 items-center px-1">
                 @foreach ($menuKasir as $item)
                     @php
                         $aktif = $activeNav === $item['key'];
@@ -98,11 +99,22 @@
                             @if ($item['key'] === 'pesanan')
                                 <x-owner.status-badge variant="accent" size="xs" class="absolute top-0 right-1/2 translate-x-5" :hidden="$badge === 0" data-badge-pesanan>{{ $badge }}</x-owner.status-badge>
                             @endif
-                            {{-- Owner punya 5 menu: "Minyak & Poin" dipendekkan di HP supaya tidak berdempetan --}}
-                            <span class="text-label-sm font-semibold whitespace-nowrap">@if (count($menuKasir) > 4 && $item['key'] === 'minyak-poin')Minyak<span class="max-sm:sr-only"> & Poin</span>@else{{ $item['label'] }}@endif</span>
+                            {{-- 5 kolom: "Minyak & Poin" dipendekkan di HP supaya tidak berdempetan --}}
+                            <span class="text-label-sm font-semibold whitespace-nowrap">@if ($item['key'] === 'minyak-poin')Minyak<span class="max-sm:sr-only"> & Poin</span>@else{{ $item['label'] }}@endif</span>
                         </a>
                     </li>
                 @endforeach
+                @if (count($menuKasir) === 4)
+                    <li>
+                        <form method="POST" action="{{ route('logout') }}" class="form-keluar">
+                            @csrf
+                            <button type="submit" class="w-full flex flex-col items-center justify-center gap-0.5 py-1 text-on-surface-variant hover:text-danger transition-colors duration-state-change ease-state-change">
+                                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">logout</span>
+                                <span class="text-label-sm font-semibold whitespace-nowrap">Keluar</span>
+                            </button>
+                        </form>
+                    </li>
+                @endif
             </ul>
         </nav>
     </div>
@@ -110,8 +122,10 @@
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             document.querySelectorAll('a[aria-disabled="true"]').forEach((a) => a.addEventListener('click', (e) => e.preventDefault()));
+            // Tombol Keluar bersebelahan dengan Riwayat di HP: tanya dulu supaya tidak keluar karena salah ketuk
+            document.querySelectorAll('.form-keluar').forEach((f) => f.addEventListener('submit', (e) => { if (!confirm('Keluar dari akun kasir?')) e.preventDefault(); }));
 
-            // F7: polling jumlah pesanan baru tiap 15 detik di semua halaman kasir. Kalau bertambah: badge diperbarui,
+            // F7: polling pesanan baru + pembayaran QRIS yang perlu dicek, tiap 15 detik di semua halaman kasir. Kalau bertambah: badge diperbarui,
             // judul tab diberi tanda, dan bunyi "ding" (WebAudio, tanpa file). Browser baru mengizinkan suara setelah ada klik.
             let terakhir = {{ (int) $pesananBaru }};
             let suara = null;
@@ -130,15 +144,16 @@
                     .then((r) => r.ok ? r.json() : null)
                     .then((d) => {
                         if (!d) return;
-                        document.querySelectorAll('[data-badge-pesanan]').forEach((b) => { b.textContent = d.baru; b.hidden = d.baru === 0; });
-                        if (d.baru > terakhir) {
+                        const jumlah = d.baru + d.cek;
+                        document.querySelectorAll('[data-badge-pesanan]').forEach((b) => { b.textContent = jumlah; b.hidden = jumlah === 0; });
+                        if (jumlah > terakhir) {
                             ding();
-                            document.title = '(' + d.baru + ') ' + judulAsli;
+                            document.title = '(' + jumlah + ') ' + judulAsli;
                             document.dispatchEvent(new CustomEvent('pesanan-baru', { detail: d }));
-                        } else if (d.baru === 0) {
+                        } else if (jumlah === 0) {
                             document.title = judulAsli;
                         }
-                        terakhir = d.baru;
+                        terakhir = jumlah;
                     })
                     .catch(() => {});
             }, 15000);

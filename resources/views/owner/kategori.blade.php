@@ -10,7 +10,6 @@
 
 @php
     // Dari KategoriController@index: $kategori (id, nama, slug, ikon, produk_count, url_update, url_hapus), $opsiIkon.
-    // $pendingVerificationCount dari View Composer (AppServiceProvider).
 
     $totalProduk = array_sum(array_column($kategori, 'produk_count'));
     $tanpaIkon = count(array_filter($kategori, fn ($k) => empty($k['ikon'])));
@@ -27,7 +26,6 @@
 
 @section('title', 'Kategori — Sumber Hemart')
 @section('active_nav', 'kategori')
-@section('pending_verifications', $pendingVerificationCount)
 
 @section('header')
     <header class="bg-primary-dark text-white px-4 pt-6 pb-6 rounded-b-lg shadow-header lg:bg-transparent lg:text-on-surface lg:px-0 lg:pt-0 lg:pb-0 lg:rounded-none lg:shadow-none">

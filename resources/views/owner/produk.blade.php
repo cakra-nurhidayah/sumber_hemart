@@ -40,7 +40,6 @@
 
 @section('title', 'Kelola Produk — Sumber Hemart')
 @section('active_nav', 'produk')
-@section('pending_verifications', $pendingVerificationCount)
 
 @section('header')
     <header class="bg-primary-dark text-white px-4 pt-6 pb-6 rounded-b-lg shadow-header lg:bg-transparent lg:text-on-surface lg:px-0 lg:pt-0 lg:pb-0 lg:rounded-none lg:shadow-none">
@@ -59,6 +58,10 @@
             </div>
 
             <div class="hidden lg:flex items-center gap-2">
+                <a href="{{ route('owner.produk.harga') }}" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded bg-white text-primary border border-primary text-label-lg font-semibold transition-colors duration-state-change ease-state-change hover:bg-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sell</span>
+                    Ubah Harga
+                </a>
                 <a href="{{ route('owner.produk.impor') }}" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded bg-white text-primary border border-primary text-label-lg font-semibold transition-colors duration-state-change ease-state-change hover:bg-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload_file</span>
                     Impor CSV
@@ -74,11 +77,15 @@
 @section('content')
     {{-- Aksi (Mobile/Tablet) --}}
     <div class="grid grid-cols-2 gap-2 lg:hidden">
+        <a href="{{ route('owner.produk.harga') }}" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-white text-primary border border-primary text-label-lg font-semibold transition-colors duration-state-change ease-state-change hover:bg-cream">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sell</span>
+            Ubah Harga
+        </a>
         <a href="{{ route('owner.produk.impor') }}" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-white text-primary border border-primary text-label-lg font-semibold transition-colors duration-state-change ease-state-change hover:bg-cream">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload_file</span>
             Impor CSV
         </a>
-        <a href="{{ route('owner.produk.tambah') }}" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary text-white text-label-lg font-semibold transition-colors duration-state-change ease-state-change hover:bg-primary-dark">
+        <a href="{{ route('owner.produk.tambah') }}" class="col-span-2 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary text-white text-label-lg font-semibold transition-colors duration-state-change ease-state-change hover:bg-primary-dark">
             + Tambah Produk
         </a>
     </div>

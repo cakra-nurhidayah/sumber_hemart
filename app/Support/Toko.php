@@ -32,13 +32,29 @@ class Toko
             'tarif_minyak_per_kg' => Pengaturan::angka('tarif_minyak_per_kg', 8000),
             'nilai_poin_rupiah' => max(1, Pengaturan::angka('nilai_poin_rupiah', 1000)),
             'minimal_tukar_poin' => Pengaturan::angka('minimal_tukar_poin', 8),
-            'rekening' => [
-                'bank' => Pengaturan::nilai('nama_bank', '—'),
-                'no' => Pengaturan::nilai('no_rekening', '—'),
-                'atas_nama' => Pengaturan::nilai('nama_pemilik_rekening', '—'),
-            ],
             'url_qris' => $qris ? Storage::disk('public')->url($qris) : null,
         ];
+    }
+
+    /**
+     * Metode bayar yang bisa dipakai di checkout online (transfer bank dihapus 17 Des 2026). QRIS butuh gambar QRIS;
+     * selama owner belum mengunggahnya di Pengaturan, QRIS tidak ditawarkan dan ditolak server.
+     *
+     * @return array<int, string>
+     */
+    public static function metodeOnline(): array
+    {
+        return Pengaturan::nilai('gambar_qris') ? ['cod', 'qris'] : ['cod'];
+    }
+
+    /**
+     * Nama pengantar yang diisi owner di Pengaturan (satu nama per baris). Pengantar tidak punya akun.
+     *
+     * @return array<int, string>
+     */
+    public static function pengantar(): array
+    {
+        return array_values(array_filter(array_map('trim', explode("\n", (string) Pengaturan::nilai('daftar_pengantar', '')))));
     }
 
     /** Jarak garis lurus (Haversine) dari titik toko dalam km, tanpa pembulatan (sama dengan window.jarakKm). */

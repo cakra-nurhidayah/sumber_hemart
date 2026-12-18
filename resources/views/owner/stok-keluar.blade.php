@@ -37,7 +37,6 @@
 
 @section('title', 'Stok Keluar — Sumber Hemart')
 @section('active_nav', 'stok-keluar')
-@section('pending_verifications', $pendingVerificationCount)
 
 @section('header')
     <header class="bg-primary-dark text-white px-4 pt-6 pb-6 rounded-b-lg shadow-header lg:bg-transparent lg:text-on-surface lg:px-0 lg:pt-0 lg:pb-0 lg:rounded-none lg:shadow-none">
@@ -80,7 +79,7 @@
                     <div id="kotak-supplier" class="hidden sm:col-span-2 flex-col gap-1">
                         <div class="flex items-center justify-between gap-2">
                             <label for="pemasok-id" class="{{ $label }}">Supplier Tujuan Retur <span class="text-danger">*</span></label>
-                            <a href="{{ route('owner.supplier', ['tambah' => 1]) }}" class="px-2 py-2 -mx-2 -my-2 text-label-md text-primary hover:underline">+ Supplier baru</a>
+                            <a href="{{ route('owner.supplier', ['tambah' => 1]) }}" target="_blank" rel="noopener" id="supplier-baru" title="Dibuka di tab baru" class="px-2 py-2 -mx-2 -my-2 text-label-md text-primary hover:underline">+ Supplier baru</a>
                         </div>
                         <select id="pemasok-id" name="pemasok_id" disabled class="{{ $input }}">
                             <option value="" @selected(! old('pemasok_id')) disabled>Pilih supplier</option>
@@ -299,6 +298,8 @@
         </li>
     </template>
 @endsection
+
+@include('owner.partials.supplier-tab-baru')
 
 @push('scripts')
     <script>

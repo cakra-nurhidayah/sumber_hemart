@@ -27,14 +27,12 @@ class PengaturanSeeder extends Seeder
             ['lng_toko', '107.7679556', '[MITRA] Google Maps, 8 Des'],
             ['tarif_ongkir_per_km', '5000', '[MITRA] Rp per km garis lurus'],
             ['tarif_ongkir_per_kg', '0', '[ASUMSI] 0 = belum dipakai; Hal terbuka #1'],
-            ['minimal_order', '50000', '[ASUMSI] Rp, untuk pesanan antar'],
+            ['minimal_order', '0', '[TIM] Rp, untuk pesanan antar; 0 = tanpa minimal (17 Des)'],
             ['jarak_maks_km', '10', '[ASUMSI] area antar maksimal'],
-            ['batas_bayar_menit', '120', '[ASUMSI] batas bayar transfer/QRIS'],
+            ['batas_bayar_menit', '120', '[ASUMSI] batas bayar QRIS'],
+            ['daftar_pengantar', '', '[TIM] satu nama per baris, diisi owner'],
 
             // Pembayaran (diisi owner di halaman Pengaturan)
-            ['nama_bank', '', '[TIM] diisi owner'],
-            ['no_rekening', '', '[TIM] diisi owner'],
-            ['nama_pemilik_rekening', '', '[TIM] diisi owner'],
             ['gambar_qris', '', '[TIM] path file di storage, diunggah owner'],
 
             // Minyak jelantah & poin

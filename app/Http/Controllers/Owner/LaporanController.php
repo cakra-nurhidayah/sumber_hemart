@@ -9,7 +9,9 @@ use App\Models\SetoranMinyak;
 use App\Models\User;
 use App\Models\Varian;
 use App\Services\LaporanService;
+use App\Support\BacaCsv;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
@@ -19,9 +21,7 @@ class LaporanController extends Controller
     public function index(Request $request, LaporanService $laporan): View
     {
         // ---------- Penjualan ----------
-        $periode = $request->query('periode') === 'bulanan' ? 'bulanan' : 'harian';
-        $kanal = in_array($request->query('kanal'), ['kasir', 'online'], true) ? $request->query('kanal') : null;
-        [$dari, $sampai] = $this->rentang($request, $periode);
+        [$periode, $kanal, $dari, $sampai] = $this->filterPenjualan($request);
 
         // ---------- Terlaris ----------
         $rentangTerlaris = in_array($request->query('rentang'), ['hari', 'minggu', 'bulan'], true) ? $request->query('rentang') : 'minggu';
@@ -56,6 +56,7 @@ class LaporanController extends Controller
                 ['kanal' => 'online', 'label' => 'Pesanan Online', 'total' => $kanal === 'kasir' ? 0 : (int) $laporan->selesai($dari, $sampai, 'online')->sum('subtotal')],
             ],
             'penjualanPerMetode' => $laporan->perMetode($dari, $sampai, $kanal),
+            'penjualanPerKasir' => $laporan->perKasir($dari, $sampai, $kanal),
             'produkTerlaris' => $laporan->terlaris($dariTerlaris, today(), $request->query('urut') === 'omzet' ? 'omzet' : 'jumlah'),
             'ringkasanStok' => [
                 'total_varian' => (int) $stok->total,
@@ -91,6 +92,27 @@ class LaporanController extends Controller
                     'berat_gram' => $s->berat_gram, 'status' => $s->status, 'poin' => $s->poin, 'alasan_tolak' => $s->alasan_tolak,
                 ])->all(),
         ]);
+    }
+
+    /** Unduh penjualan (satu baris per transaksi) sesuai filter tanggal dan kanal. CSV, dibuka langsung di Excel. */
+    public function ekspor(Request $request, LaporanService $laporan): Response
+    {
+        [, $kanal, $dari, $sampai] = $this->filterPenjualan($request);
+        $nama = 'laporan-penjualan-'.$dari->toDateString().'-sd-'.$sampai->toDateString().($kanal ? "-{$kanal}" : '').'.csv';
+
+        return response(BacaCsv::tulis($laporan->barisEkspor($dari, $sampai, $kanal)), 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$nama.'"',
+        ]);
+    }
+
+    /** @return array{0: string, 1: ?string, 2: Carbon, 3: Carbon} periode, kanal, dari, sampai */
+    private function filterPenjualan(Request $request): array
+    {
+        $periode = $request->query('periode') === 'bulanan' ? 'bulanan' : 'harian';
+        $kanal = in_array($request->query('kanal'), ['kasir', 'online'], true) ? $request->query('kanal') : null;
+
+        return [$periode, $kanal, ...$this->rentang($request, $periode)];
     }
 
     /**

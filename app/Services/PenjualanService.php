@@ -26,6 +26,9 @@ use RuntimeException;
  */
 class PenjualanService
 {
+    /** Waktu minimal untuk mengunggah ulang setelah bukti ditolak [Asumsi, Hal terbuka #4]. */
+    private const MENIT_UNGGAH_ULANG = 60;
+
     public function __construct(private StokService $stok, private PoinService $poin) {}
 
     // =====================================================================
@@ -88,7 +91,7 @@ class PenjualanService
             $this->pakaiPoin($pelangganId, $poin, $potongan, $penjualan, $kasirId, 'potongan_poin');
         }
 
-        // QRIS/transfer di kasir: kasir sudah mengecek dana masuk [Asumsi, Hal terbuka #8]
+        // QRIS di kasir: kasir sudah mengecek dana masuk [Asumsi, Hal terbuka #8]
         Pembayaran::create([
             'penjualan_id' => $penjualan->id,
             'metode' => $data['metode'],
@@ -104,7 +107,7 @@ class PenjualanService
     }
 
     // =====================================================================
-    // Online (F4, G1, G2, G5, H1, J2a)
+    // Online (F4, G1, G2, G5, H1, J2a) dan manual (F8)
     // =====================================================================
 
     /**
@@ -137,10 +140,7 @@ class PenjualanService
         $kirim = ['nama_penerima' => $pelanggan->nama, 'no_hp_penerima' => $pelanggan->no_hp];
         $ongkir = 0;
         if ($antar) {
-            $minimal = Pengaturan::angka('minimal_order');
-            if ($subtotal < $minimal) {
-                throw ValidationException::withMessages(['pengambilan' => 'Antar tersedia mulai belanja Rp '.number_format($minimal, 0, ',', '.').'. Pilih ambil di toko atau tambah belanja.']);
-            }
+            $this->cekMinimalAntar($subtotal);
             $alamat = Alamat::where('pengguna_id', $pelanggan->id)->find($data['alamat_id']);
             if (! $alamat) {
                 throw ValidationException::withMessages(['alamat_id' => 'Pilih alamat pengantaran.']);
@@ -148,11 +148,7 @@ class PenjualanService
             if ($alamat->lat === null || $alamat->lng === null) {
                 throw ValidationException::withMessages(['alamat_id' => 'Alamat ini belum punya pin lokasi. Ubah alamat dan tentukan pin dulu.']);
             }
-            $km = Toko::jarakKm((float) $alamat->lat, (float) $alamat->lng);
-            $maks = (float) Pengaturan::nilai('jarak_maks_km', 10);
-            if ($km > $maks) {
-                throw ValidationException::withMessages(['alamat_id' => "Alamat di luar area antar (maks. {$maks} km). Pilih ambil di toko."]);
-            }
+            $km = $this->cekJarak((float) $alamat->lat, (float) $alamat->lng, 'alamat_id');
             $ongkir = Toko::ongkir($km);
             $kirim = [
                 'nama_penerima' => $alamat->nama_penerima,
@@ -168,46 +164,139 @@ class PenjualanService
         $potongan = $this->potonganPoin($poin, $subtotal, 'poin_dipakai'); // ongkir tidak bisa dibayar poin [Asumsi]
         $total = $subtotal + $ongkir - $potongan;
 
-        // COD langsung masuk antrean kasir; QRIS/transfer menunggu bukti diverifikasi owner. Total 0 (lunas poin) → langsung baru.
-        $bayarNanti = $data['metode'] !== 'cod' && $total > 0;
-        $status = $bayarNanti ? 'menunggu_pembayaran' : 'baru';
-
-        $penjualan = Penjualan::create($kirim + [
-            'no_faktur' => $this->nomorFaktur(),
+        $penjualan = $this->simpanPesanan($kirim + [
             'kanal' => 'online',
             'pengambilan' => $antar ? 'antar' : 'ambil',
-            'status' => $status,
             'pelanggan_id' => $pelanggan->id,
             'subtotal' => $subtotal,
             'ongkir' => $ongkir,
             'potongan_poin' => $potongan,
             'total' => $total,
             'catatan' => $data['catatan'] ?: null,
-            'batas_bayar' => $bayarNanti ? now()->addMinutes(Pengaturan::angka('batas_bayar_menit', 120)) : null,
-        ]);
-
-        $this->potongStokDanSimpanDetail($penjualan, $baris, $kurangiStok, $pelanggan->id, 'item');
+        ], $data['metode'], $baris, $kurangiStok, $pelanggan->id, 'Pesanan online dibuat');
 
         if ($poin > 0) {
             $this->pakaiPoin($pelanggan->id, $poin, $potongan, $penjualan, $pelanggan->id, 'poin_dipakai');
         }
 
+        return $penjualan;
+    }
+
+    /**
+     * Pesanan manual (F8): kasir mencatat pesanan dari WA/telepon. Setelah tersimpan alurnya sama dengan pesanan online
+     * (stok langsung dipotong, masuk antrean kasir, QRIS menunggu bukti dicek kasir). Bedanya [Asumsi]:
+     * - pelanggan boleh bukan member; poin tidak bisa dipakai (pakai lewat checkout online atau di kasir);
+     * - jam pesan terakhir tidak dicek, karena kasir yang memutuskan masih bisa melayani atau tidak;
+     * - pin lokasi opsional. Ada pin → jarak, area maksimal, dan ongkir otomatis berlaku; kasir boleh mengisi ongkir lain (G4).
+     *   Tanpa pin → ongkir diisi kasir.
+     *
+     * @param  array{item: array<int, array{varian_id:int, satuan_id:int, jumlah:int}>, pelanggan_id: ?int, nama_penerima: string, no_hp_penerima: string, pengambilan: string, alamat_antar: ?string, lat: ?float, lng: ?float, ongkir: ?int, alasan_ongkir: ?string, metode: string, catatan: ?string}  $data
+     *
+     * @throws ValidationException
+     */
+    public function buatManual(array $data, int $kasirId): Penjualan
+    {
+        return $this->ulangiKalauFakturBentrok(fn () => $this->simpanManual($data, $kasirId));
+    }
+
+    private function simpanManual(array $data, int $kasirId): Penjualan
+    {
+        $baris = $this->muatBaris($data['item']);
+        [$subtotal, $kurangiStok] = $this->hitung($baris);
+
+        $antar = $data['pengambilan'] === 'antar';
+        $kirim = ['nama_penerima' => $data['nama_penerima'], 'no_hp_penerima' => $data['no_hp_penerima']];
+        $ongkir = 0;
+        if ($antar) {
+            $this->cekMinimalAntar($subtotal);
+            $kirim['alamat_antar'] = $data['alamat_antar'];
+            $otomatis = null;
+            if ($data['lat'] !== null && $data['lng'] !== null) {
+                $km = $this->cekJarak($data['lat'], $data['lng'], 'lat');
+                $otomatis = Toko::ongkir($km);
+                $kirim += ['lat_antar' => $data['lat'], 'lng_antar' => $data['lng'], 'jarak_km' => round($km, 2)];
+            }
+            $ongkir = $data['ongkir'] ?? $otomatis;
+            if ($ongkir === null) {
+                throw ValidationException::withMessages(['ongkir' => 'Isi ongkir, atau tentukan pin lokasi supaya dihitung otomatis.']);
+            }
+            if ($ongkir !== $otomatis) {
+                $kirim['alasan_ongkir'] = $data['alasan_ongkir'] ?: ($otomatis === null ? 'Ditentukan kasir, tanpa pin lokasi' : null);
+            }
+        }
+
+        return $this->simpanPesanan($kirim + [
+            'kanal' => 'manual',
+            'pengambilan' => $antar ? 'antar' : 'ambil',
+            'pelanggan_id' => $data['pelanggan_id'],
+            'kasir_id' => $kasirId,
+            'subtotal' => $subtotal,
+            'ongkir' => $ongkir,
+            'potongan_poin' => 0,
+            'total' => $subtotal + $ongkir,
+            'catatan' => $data['catatan'] ?: null,
+        ], $data['metode'], $baris, $kurangiStok, $kasirId, 'Dicatat kasir dari WA/telepon');
+    }
+
+    private function cekMinimalAntar(int $subtotal): void
+    {
+        $minimal = Pengaturan::angka('minimal_order');
+        if ($subtotal < $minimal) {
+            throw ValidationException::withMessages(['pengambilan' => 'Antar tersedia mulai belanja Rp '.number_format($minimal, 0, ',', '.').'. Pilih ambil di toko atau tambah belanja.']);
+        }
+    }
+
+    /** Jarak garis lurus dari toko; ditolak kalau di luar area antar. */
+    private function cekJarak(float $lat, float $lng, string $field): float
+    {
+        $km = Toko::jarakKm($lat, $lng);
+        $maks = (float) Pengaturan::nilai('jarak_maks_km', 10);
+        if ($km > $maks) {
+            throw ValidationException::withMessages([$field => "Alamat di luar area antar (maks. {$maks} km). Pilih ambil di toko."]);
+        }
+
+        return $km;
+    }
+
+    /**
+     * Bagian yang sama untuk pesanan online dan manual: tentukan status awal, simpan penjualan + detail + pembayaran, potong stok.
+     * COD langsung masuk antrean kasir; QRIS menunggu bukti dicek kasir. Total 0 (lunas poin) → langsung baru.
+     */
+    private function simpanPesanan(array $kolom, string $metode, array $baris, array $kurangiStok, int $olehId, string $catatanRiwayat): Penjualan
+    {
+        // Gambar QRIS belum diisi owner → pelanggan tidak tahu harus bayar ke mana (form juga menyembunyikannya)
+        if (! in_array($metode, Toko::metodeOnline(), true)) {
+            throw ValidationException::withMessages(['metode' => 'Metode pembayaran ini belum tersedia. Pilih cara bayar lain.']);
+        }
+
+        $total = $kolom['total'];
+        $bayarNanti = $metode !== 'cod' && $total > 0;
+        $status = $bayarNanti ? 'menunggu_pembayaran' : 'baru';
+
+        $penjualan = Penjualan::create($kolom + [
+            'no_faktur' => $this->nomorFaktur(),
+            'status' => $status,
+            'batas_bayar' => $bayarNanti ? now()->addMinutes(Pengaturan::angka('batas_bayar_menit', 120)) : null,
+        ]);
+
+        $this->potongStokDanSimpanDetail($penjualan, $baris, $kurangiStok, $olehId, 'item');
+
         Pembayaran::create([
             'penjualan_id' => $penjualan->id,
-            'metode' => $data['metode'],
+            'metode' => $metode,
             'jumlah' => $total,
             'status' => $total === 0 ? 'lunas' : 'menunggu',
             'dibayar_pada' => $total === 0 ? now() : null,
         ]);
 
-        $this->catatStatus($penjualan->id, null, $status, $pelanggan->id, 'Pesanan online dibuat');
+        $this->catatStatus($penjualan->id, null, $status, $olehId, $catatanRiwayat);
 
         return $penjualan;
     }
 
     /**
-     * Unggah bukti transfer/QRIS (H3). Hanya saat pesanan menunggu pembayaran, belum lewat batas, dan pembayaran
-     * masih menunggu/ditolak. Pembayaran → menunggu_verifikasi (masuk halaman Verifikasi owner).
+     * Unggah bukti QRIS (H2). Hanya saat pesanan menunggu pembayaran, belum lewat batas, dan pembayaran
+     * masih menunggu/ditolak. Pembayaran → menunggu_verifikasi (masuk tab Cek Pembayaran kasir).
      */
     public function unggahBukti(Penjualan $penjualan, string $pathFile): Pembayaran
     {
@@ -240,10 +329,12 @@ class PenjualanService
      * Majukan status satu langkah sesuai StatusPesanan::berikutnya(). $keStatus = langkah yang diminta tombol di layar kasir;
      * kalau tidak sama dengan langkah sah dari status sekarang (kasir lain sudah memproses, pelanggan batal, kedaluwarsa,
      * atau permintaan loncat/mundur) → ditolak.
+     * COD: menyelesaikan pesanan = uang sudah diterima (tombolnya "Uang Diterima & Selesai"), pembayaran jadi lunas.
+     * kasir_id = kasir yang menerima pembayaran; dipakai laporan per kasir. Pencatat pesanan WA tetap ada di riwayat_status.
      */
-    public function majukanStatus(Penjualan $penjualan, string $keStatus, int $olehId, ?string $namaPengantar, bool $uangDiterima): Penjualan
+    public function majukanStatus(Penjualan $penjualan, string $keStatus, int $olehId, ?string $namaPengantar): Penjualan
     {
-        return DB::transaction(function () use ($penjualan, $keStatus, $olehId, $namaPengantar, $uangDiterima) {
+        return DB::transaction(function () use ($penjualan, $keStatus, $olehId, $namaPengantar) {
             $bayar = Pembayaran::where('penjualan_id', $penjualan->id)->latest('id')->lockForUpdate()->first();
             $p = Penjualan::whereKey($penjualan->id)->lockForUpdate()->firstOrFail();
 
@@ -257,7 +348,12 @@ class PenjualanService
             $catatan = null;
             if ($ke === 'diantar') {
                 if (! $namaPengantar) {
-                    throw ValidationException::withMessages(['nama_pengantar' => 'Isi nama pengantar.']);
+                    throw ValidationException::withMessages(['nama_pengantar' => 'Pilih pengantar dulu.']);
+                }
+                // Daftar masih kosong (owner belum mengisi) → nama bebas, supaya pesanan tidak tertahan
+                $daftar = Toko::pengantar();
+                if ($daftar !== [] && ! in_array($namaPengantar, $daftar, true)) {
+                    throw ValidationException::withMessages(['nama_pengantar' => 'Pengantar tidak ada di daftar. Muat ulang halaman lalu pilih lagi.']);
                 }
                 $ubah['nama_pengantar'] = $namaPengantar;
                 $catatan = "Diantar oleh {$namaPengantar}";
@@ -265,14 +361,13 @@ class PenjualanService
             if ($ke === 'selesai') {
                 if ($bayar && $bayar->status !== 'lunas') {
                     if ($bayar->metode !== 'cod') {
-                        throw ValidationException::withMessages(['ke_status' => 'Pembayaran transfer/QRIS belum diverifikasi owner.']);
-                    }
-                    if (! $uangDiterima) {
-                        throw ValidationException::withMessages(['uang_diterima' => 'Centang "uang sudah diterima" dulu (COD).']);
+                        throw ValidationException::withMessages(['ke_status' => 'Bukti bayar QRIS belum dicek.']);
                     }
                     $bayar->forceFill(['status' => 'lunas', 'dibayar_pada' => now(), 'diverifikasi_oleh' => $olehId, 'diverifikasi_pada' => now()])->save();
                     $catatan = 'Uang COD diterima';
+                    $ubah['kasir_id'] = $olehId;
                 }
+                $ubah['kasir_id'] ??= $p->kasir_id ?? $olehId; // lunas pakai poin: tidak ada yang menerima uang
                 $ubah['selesai_pada'] = now();
             }
 
@@ -284,7 +379,7 @@ class PenjualanService
     }
 
     /** Ubah ongkir manual (G4): hanya antar, baru/disiapkan, dan belum lunas (total yang sudah dibayar tidak boleh berubah). */
-    public function ubahOngkir(Penjualan $penjualan, int $ongkir, string $alasan, int $olehId): Penjualan
+    public function ubahOngkir(Penjualan $penjualan, int $ongkir, ?string $alasan, int $olehId): Penjualan
     {
         return DB::transaction(function () use ($penjualan, $ongkir, $alasan, $olehId) {
             $bayar = Pembayaran::where('penjualan_id', $penjualan->id)->latest('id')->lockForUpdate()->first();
@@ -302,7 +397,7 @@ class PenjualanService
             $p->forceFill(['ongkir' => $ongkir, 'alasan_ongkir' => $alasan, 'total' => $total])->save();
             $bayar?->forceFill(['jumlah' => $total])->save();
             $this->catatStatus($p->id, $p->status, $p->status, $olehId,
-                mb_substr('Ongkir Rp '.number_format($lama, 0, ',', '.').' → Rp '.number_format($ongkir, 0, ',', '.').": {$alasan}", 0, 255));
+                mb_substr('Ongkir Rp '.number_format($lama, 0, ',', '.').' → Rp '.number_format($ongkir, 0, ',', '.').($alasan ? ": {$alasan}" : ''), 0, 255));
 
             return $p;
         });
@@ -329,7 +424,9 @@ class PenjualanService
                 throw ValidationException::withMessages(['alasan_batal' => "Transaksi {$p->no_faktur} sudah berstatus ".str_replace('_', ' ', $p->status).', tidak bisa dibatalkan.']);
             }
             if ($bayar && $bayar->metode !== 'cod' && in_array($bayar->status, $statusBayarDitolak, true)) {
-                throw ValidationException::withMessages(['alasan_batal' => 'Pembayaran pesanan ini sudah masuk. Pembatalan dan pengembalian uang diurus owner (hubungi toko lewat WA).']);
+                throw ValidationException::withMessages(['alasan_batal' => $bayar->status === 'menunggu_verifikasi'
+                    ? 'Bukti bayar pesanan ini masih perlu dicek toko, jadi belum bisa dibatalkan.'
+                    : 'Pembayaran pesanan ini sudah masuk. Pembatalan dan pengembalian uang diurus owner (hubungi toko lewat WA).']);
             }
 
             return $this->batalkanTerkunci($p, $olehId, $alasan, $catatanRiwayat);
@@ -337,7 +434,7 @@ class PenjualanService
     }
 
     /**
-     * Pesanan transfer/QRIS yang lewat batas_bayar tanpa bukti → dibatalkan sistem. Bukti yang sedang dicek owner
+     * Pesanan transfer/QRIS yang lewat batas_bayar tanpa bukti → dibatalkan sistem. Bukti yang belum dicek kasir
      * (menunggu_verifikasi) tidak dibatalkan otomatis. Dipanggil scheduler dan saat pesanan dibuka. Mengembalikan jumlah yang dibatalkan.
      */
     public function batalkanKedaluwarsa(?int $penjualanId = null): int
@@ -405,14 +502,17 @@ class PenjualanService
     }
 
     // =====================================================================
-    // Verifikasi pembayaran (owner, modul 5)
+    // Cek pembayaran QRIS (kasir sejak 17 Des; sebelumnya owner)
     // =====================================================================
 
-    /** Setujui bukti transfer/QRIS: pembayaran lunas, pesanan menunggu_pembayaran → baru. */
-    public function setujuiPembayaran(Pembayaran $pembayaran, int $olehId): Pembayaran
+    /**
+     * Uang QRIS sudah masuk: pembayaran lunas, pesanan menunggu_pembayaran → baru. Yang menekan tercatat sebagai kasir transaksi.
+     * $buktiId = bukti yang dilihat kasir di layar; kalau sudah ada bukti lebih baru, ditolak supaya bukti itu dilihat dulu.
+     */
+    public function setujuiPembayaran(Penjualan $penjualan, int $olehId, ?int $buktiId): Penjualan
     {
-        return DB::transaction(function () use ($pembayaran, $olehId) {
-            $bayar = $this->kunciMenungguVerifikasi($pembayaran);
+        return DB::transaction(function () use ($penjualan, $olehId, $buktiId) {
+            $bayar = $this->kunciMenungguVerifikasi($penjualan, $buktiId);
             $p = Penjualan::whereKey($bayar->penjualan_id)->lockForUpdate()->firstOrFail();
             if ($p->status === 'dibatalkan') {
                 throw ValidationException::withMessages(['pembayaran' => "Pesanan {$p->no_faktur} sudah dibatalkan. Tolak bukti ini dan kembalikan dana lewat WA."]);
@@ -420,35 +520,46 @@ class PenjualanService
 
             $bayar->forceFill(['status' => 'lunas', 'diverifikasi_oleh' => $olehId, 'diverifikasi_pada' => now(), 'alasan_tolak' => null])->save();
             if ($p->status === 'menunggu_pembayaran') {
-                $p->forceFill(['status' => 'baru'])->save();
-                $this->catatStatus($p->id, 'menunggu_pembayaran', 'baru', $olehId, 'Bukti '.($bayar->metode === 'qris' ? 'QRIS' : 'transfer').' disetujui');
+                $p->forceFill(['status' => 'baru', 'kasir_id' => $olehId])->save();
+                $this->catatStatus($p->id, 'menunggu_pembayaran', 'baru', $olehId, 'Pembayaran '.($bayar->metode === 'qris' ? 'QRIS' : 'transfer').' diterima');
             }
 
-            return $bayar;
+            return $p;
         });
     }
 
     /**
-     * Tolak bukti: pembayaran "ditolak" + alasan. Pesanan tetap menunggu_pembayaran supaya pelanggan bisa unggah ulang
-     * sampai batas_bayar [Asumsi, Hal terbuka: kebijakan setelah ditolak].
+     * Tolak bukti: pembayaran "ditolak" + alasan. Pesanan tetap menunggu_pembayaran supaya pelanggan bisa unggah ulang.
+     * Batas bayar diperpanjang supaya tersisa minimal MENIT_UNGGAH_ULANG sejak ditolak; tanpa ini, bukti yang baru dicek
+     * setelah batas lewat membuat pesanan langsung batal. Sisa waktu yang masih lebih panjang tidak dipotong.
      */
-    public function tolakPembayaran(Pembayaran $pembayaran, int $olehId, string $alasan): Pembayaran
+    public function tolakPembayaran(Penjualan $penjualan, int $olehId, string $alasan, ?int $buktiId): Penjualan
     {
-        return DB::transaction(function () use ($pembayaran, $olehId, $alasan) {
-            $bayar = $this->kunciMenungguVerifikasi($pembayaran);
+        return DB::transaction(function () use ($penjualan, $olehId, $alasan, $buktiId) {
+            $bayar = $this->kunciMenungguVerifikasi($penjualan, $buktiId);
+            $p = Penjualan::whereKey($bayar->penjualan_id)->lockForUpdate()->firstOrFail();
             $bayar->forceFill(['status' => 'ditolak', 'diverifikasi_oleh' => $olehId, 'diverifikasi_pada' => now(), 'alasan_tolak' => $alasan])->save();
 
-            $this->catatStatus($bayar->penjualan_id, 'menunggu_pembayaran', 'menunggu_pembayaran', $olehId, mb_substr('Bukti bayar ditolak: '.$alasan, 0, 255));
+            $batasBaru = now()->addMinutes(self::MENIT_UNGGAH_ULANG);
+            if ($p->status === 'menunggu_pembayaran' && (! $p->batas_bayar || $p->batas_bayar->lt($batasBaru))) {
+                $p->forceFill(['batas_bayar' => $batasBaru])->save();
+            }
 
-            return $bayar;
+            // Status tidak berubah (bisa juga "dibatalkan" kalau owner sudah membatalkan pesanannya lebih dulu)
+            $this->catatStatus($p->id, $p->status, $p->status, $olehId, mb_substr('Bukti bayar ditolak: '.$alasan, 0, 255));
+
+            return $p;
         });
     }
 
-    private function kunciMenungguVerifikasi(Pembayaran $pembayaran): Pembayaran
+    private function kunciMenungguVerifikasi(Penjualan $penjualan, ?int $buktiId): Pembayaran
     {
-        $bayar = Pembayaran::whereKey($pembayaran->id)->lockForUpdate()->firstOrFail();
+        $bayar = Pembayaran::where('penjualan_id', $penjualan->id)->latest('id')->lockForUpdate()->firstOrFail();
         if ($bayar->status !== 'menunggu_verifikasi') {
             throw ValidationException::withMessages(['pembayaran' => 'Pembayaran ini sudah diproses ('.str_replace('_', ' ', $bayar->status).').']);
+        }
+        if ($bayar->bukti()->max('id') !== $buktiId) {
+            throw ValidationException::withMessages(['pembayaran' => 'Ada bukti bayar yang lebih baru. Cek buktinya lagi.']);
         }
 
         return $bayar;

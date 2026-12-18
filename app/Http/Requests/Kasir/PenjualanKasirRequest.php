@@ -36,7 +36,7 @@ class PenjualanKasirRequest extends FormRequest
             'item.*.jumlah' => ['required', 'integer', 'min:1', 'max:9999'],
             'pelanggan_id' => ['nullable', 'integer', Rule::exists('pengguna', 'id')->where('peran', 'pelanggan')->where('aktif', true)],
             'potongan_poin' => ['integer', 'min:0', 'max:1000000'],
-            'metode' => ['required', 'in:tunai,qris,transfer'],
+            'metode' => ['required', 'in:tunai,qris'],
             'uang_diterima' => ['required_if:metode,tunai', 'nullable', 'integer', 'min:0', 'max:1000000000'],
         ];
     }

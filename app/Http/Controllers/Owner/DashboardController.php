@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
-use App\Models\Pembayaran;
 use App\Models\Pengaturan;
 use App\Models\Penjualan;
 use App\Services\LaporanService;
@@ -19,7 +18,6 @@ class DashboardController extends Controller
         $ringkasanHariIni = $laporan->ringkasan($hariIni, $hariIni);
         $pesananBerjalan = Penjualan::whereIn('kanal', ['online', 'manual'])->whereIn('status', LaporanService::BERJALAN)->count();
         $stokMenipis = $laporan->perluRestock()->count();
-        $menungguVerifikasi = Pembayaran::where('status', 'menunggu_verifikasi')->count();
 
         // Grafik 7 hari: tinggi batang relatif ke hari tertinggi
         $harian = $laporan->perPeriode($hariIni->copy()->subDays(6), $hariIni, 'harian');
@@ -37,9 +35,6 @@ class DashboardController extends Controller
             ->with('pelanggan:id,nama')->latest('id')->limit(5)->get();
 
         $notifikasi = [];
-        if ($menungguVerifikasi) {
-            $notifikasi[] = ['judul' => "{$menungguVerifikasi} bukti pembayaran menunggu verifikasi", 'created_at' => 'Sekarang'];
-        }
         if ($stokMenipis) {
             $notifikasi[] = ['judul' => "{$stokMenipis} varian stoknya menipis atau habis", 'created_at' => 'Sekarang'];
         }
@@ -55,7 +50,7 @@ class DashboardController extends Controller
             'notifications' => $notifikasi,
             'summaryCards' => [
                 ['judul' => 'Penjualan Hari Ini', 'nilai' => 'Rp '.number_format($ringkasanHariIni['total'], 0, ',', '.'), 'ikon' => 'payments', 'is_peringatan' => false, 'badge_label' => null, 'badge_variant' => null],
-                ['judul' => 'Transaksi', 'nilai' => (string) $ringkasanHariIni['jumlah_transaksi'], 'ikon' => 'receipt_long', 'is_peringatan' => false, 'badge_label' => null, 'badge_variant' => null],
+                ['judul' => 'Transaksi Hari Ini', 'nilai' => (string) $ringkasanHariIni['jumlah_transaksi'], 'ikon' => 'receipt_long', 'is_peringatan' => false, 'badge_label' => null, 'badge_variant' => null],
                 ['judul' => 'Pesanan Online Berjalan', 'nilai' => (string) $pesananBerjalan, 'ikon' => 'local_shipping', 'is_peringatan' => false, 'badge_label' => null, 'badge_variant' => null],
                 ['judul' => 'Stok Menipis', 'nilai' => (string) $stokMenipis, 'ikon' => 'inventory_2', 'is_peringatan' => $stokMenipis > 0,
                     'badge_label' => $stokMenipis > 0 ? 'Perlu Cek' : null, 'badge_variant' => $stokMenipis > 0 ? 'accent' : null],

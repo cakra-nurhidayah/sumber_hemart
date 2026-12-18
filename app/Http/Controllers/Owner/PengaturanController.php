@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Owner;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Owner\Pengaturan\OngkirRequest;
 use App\Http\Requests\Owner\Pengaturan\PembayaranRequest;
+use App\Http\Requests\Owner\Pengaturan\PengantarRequest;
 use App\Http\Requests\Owner\Pengaturan\PoinRequest;
 use App\Http\Requests\Owner\Pengaturan\StafRequest;
 use App\Http\Requests\Owner\Pengaturan\TokoRequest;
@@ -68,29 +69,31 @@ class PengaturanController extends Controller
         return $this->kembali('ongkir', 'Pengaturan ongkir tersimpan. Pesanan yang sudah dibuat tidak berubah ongkirnya.');
     }
 
+    /** Nama pengantar untuk dropdown di halaman Pesanan kasir. Pesanan lama menyimpan namanya sendiri, jadi tidak berubah. */
+    public function pengantar(PengantarRequest $request): RedirectResponse
+    {
+        Pengaturan::simpan($request->validated());
+
+        return $this->kembali('pengantar', 'Daftar pengantar tersimpan.');
+    }
+
     public function pembayaran(PembayaranRequest $request): RedirectResponse
     {
-        $data = $request->safe()->except('gambar_qris');
         $qrisLama = Pengaturan::nilai('gambar_qris');
-        $qrisBaru = $request->file('gambar_qris')?->store('qris', 'public'); // nama acak
+        $qrisBaru = $request->file('gambar_qris')->store('qris', 'public'); // nama acak
 
         try {
-            if ($qrisBaru) {
-                $data['gambar_qris'] = $qrisBaru;
-            }
-            Pengaturan::simpan($data);
+            Pengaturan::simpan(['gambar_qris' => $qrisBaru]);
         } catch (\Throwable $e) {
-            if ($qrisBaru) {
-                Storage::disk('public')->delete($qrisBaru);
-            }
+            Storage::disk('public')->delete($qrisBaru);
             throw $e;
         }
         // File lama dihapus SETELAH pengaturan berhasil menunjuk file baru
-        if ($qrisBaru && $qrisLama && $qrisLama !== $qrisBaru) {
+        if ($qrisLama && $qrisLama !== $qrisBaru) {
             Storage::disk('public')->delete($qrisLama);
         }
 
-        return $this->kembali('pembayaran', 'Rekening dan QRIS tersimpan.');
+        return $this->kembali('pembayaran', 'QRIS tersimpan dan langsung tampil di checkout pelanggan.');
     }
 
     public function poin(PoinRequest $request): RedirectResponse

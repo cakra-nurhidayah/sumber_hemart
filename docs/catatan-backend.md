@@ -8,7 +8,7 @@ Saat masuk MODE BACKEND, **baca bagian modul yang sedang dikerjakan saja**, tida
 - Isi file ini **saran**, bukan keputusan. Poin bertanda **[Keputusan]** harus diputuskan Cakra dulu.
 - Acuan tetap: `CLAUDE.md`, `docs/rincian-fungsi-v2.md`, migration di `database/migrations/` (skema v2).
 
-Terakhir diperbarui: 16 Desember 2026 (desain ulang pelanggan tahap 1–7 selesai: header, menu, footer, beranda, katalog, detail produk, keranjang, checkout, bayar, Pesanan Saya, lacak pesanan, akun, tukar minyak, masuk, daftar).
+Terakhir diperbarui: 17 Desember 2026 (revisi kasir & pembayaran, lihat [0d](#0d-revisi-cakra-17-des-2026); asumsi untuk keputusan yang belum terjawab, lihat [0c](#0c-asumsi-keputusan-17-des-2026); ubah harga massal; pesanan manual WA/telepon).
 
 ## Indeks
 
@@ -18,12 +18,13 @@ Terakhir diperbarui: 16 Desember 2026 (desain ulang pelanggan tahap 1–7 selesa
 | [Tambah Produk](#2-tambah-produk) | `owner/produk-tambah` | `/owner/produk/tambah` · `owner.produk.tambah` | 1. Produk | **Backend selesai** |
 | [Edit Produk](#11-edit-produk) | `owner/produk-edit` | `/owner/produk/{id}/edit` · `owner.produk.edit` | 1. Produk | **Backend selesai** |
 | [Impor Produk CSV](#3-impor-produk-dari-csv) | `owner/produk-impor` | `/owner/produk/impor` · `owner.produk.impor` | 1. Produk | **Backend selesai** |
+| [Ubah Harga Massal](#35-ubah-harga-massal) | `owner/produk-harga` | `/owner/produk/harga` · `owner.produk.harga` | 1. Produk | **Backend selesai** |
 | [Barang Masuk](#4-barang-masuk) | `owner/barang-masuk` | `/owner/barang-masuk` · `owner.barang-masuk` | 2. Stok | **Backend selesai** |
 | [Stock Opname](#5-stock-opname) | `owner/opname` | `/owner/opname` · `owner.opname` | 2. Stok | **Backend selesai** |
-| [Verifikasi Pembayaran](#6-verifikasi-pembayaran) | `owner/verifikasi` | `/owner/verifikasi` · `owner.verifikasi` | 5. Verifikasi | **Backend selesai** |
+| [Verifikasi Pembayaran](#6-verifikasi-pembayaran) | `kasir/pesanan` (tab Cek Pembayaran) | `/kasir/pesanan?tab=cek` · `kasir.pesanan` | 5. Verifikasi | **Backend selesai** (pindah dari owner 17 Des) |
 | [Transaksi](#12-transaksi) | `owner/transaksi` | `/owner/transaksi` · `owner.transaksi` | 3. Kasir (riwayat + batalkan transaksi E9) | **Backend selesai** |
 | [Beranda Owner](#7-beranda-owner) | `owner/dashboard` | `/owner` · `owner.dashboard` | 6. Laporan | **Backend selesai** |
-| [Laporan](#8-laporan) | `owner/laporan` | `/owner/laporan` · `owner.laporan` | 6. Laporan (+ minyak K4) | **Backend selesai** |
+| [Laporan](#8-laporan) | `owner/laporan` | `/owner/laporan` · `owner.laporan`, `.ekspor` | 6. Laporan (+ minyak K4, ekspor L7) | **Backend selesai** |
 | [Pengaturan Toko](#9-pengaturan-toko) | `owner/pengaturan` | `/owner/pengaturan` · `owner.pengaturan` | Pengaturan (M) + akun staf (A4) | **Backend selesai** |
 | [Kelola Kategori](#33-kelola-kategori) | `owner/kategori` | `/owner/kategori` · `owner.kategori` | 1. Produk (bagian B1) | **Backend selesai** |
 | [Supplier](#13-supplier) | `owner/supplier` | `/owner/supplier` · `owner.supplier` | 2. Stok (pemasok D5) | **Backend selesai** |
@@ -35,6 +36,7 @@ Terakhir diperbarui: 16 Desember 2026 (desain ulang pelanggan tahap 1–7 selesa
 | [Kasir POS](#17-kasir-pos) | `kasir/pos` | `/kasir` · `kasir.pos` | 3. Kasir (E1–E3, E7, J2) | **Backend selesai** |
 | [Struk](#18-struk) | `kasir/struk` | `/kasir/struk/{id}` · `kasir.struk` | 3. Kasir (E4–E6) | **Backend selesai** |
 | [Pesanan Online (kasir)](#19-pesanan-online-kasir) | `kasir/pesanan` | `/kasir/pesanan` · `kasir.pesanan` | 4. Pesanan online (G4, I1–I5) | **Backend selesai** |
+| [Catat Pesanan WA/Telepon](#36-catat-pesanan-watelepon) | `kasir/pesanan-tambah` | `/kasir/pesanan/tambah` · `kasir.pesanan.tambah` | 4. Pesanan online (F8) | **Backend selesai** |
 | [Minyak & Poin](#20-minyak--poin) | `kasir/minyak-poin` | `/kasir/minyak-poin` · `kasir.minyak-poin` | 7. Minyak & poin (K2, J1, J2b) | **Backend selesai** |
 | [Riwayat Hari Ini](#21-riwayat-hari-ini) | `kasir/riwayat` | `/kasir/riwayat` · `kasir.riwayat` | 3. Kasir (E9 sisi kasir, E6) | **Backend selesai** |
 | [Layout Pelanggan](#22-layout-pelanggan) | `layouts/pelanggan`, `pelanggan/partials/*`, `components/pelanggan/kartu-produk` | semua halaman pelanggan | Navigasi + View Composer | **Backend selesai** |
@@ -43,8 +45,8 @@ Terakhir diperbarui: 16 Desember 2026 (desain ulang pelanggan tahap 1–7 selesa
 | [Katalog](#25-katalog) | `pelanggan/produk` | `/produk` · `pelanggan.produk` | 4. Pesanan online (F1) | **Backend selesai** |
 | [Detail Produk](#26-detail-produk) | `pelanggan/produk-detail` | `/produk/{id}` · `pelanggan.produk.detail` | 4. Pesanan online (F2) | **Backend selesai** |
 | [Keranjang](#27-keranjang) | `pelanggan/keranjang` | `/keranjang` · `pelanggan.keranjang` | 4. Pesanan online (F3) | **Backend selesai** |
-| [Checkout](#28-checkout) | `pelanggan/checkout`, `pelanggan/partials/peta` | `/checkout` · `pelanggan.checkout` | 4. Pesanan online (F4, G1, G2, G5, H1–H3, J2a) | **Backend selesai** |
-| [Bayar / Unggah Bukti](#29-bayar--unggah-bukti) | `pelanggan/bayar` | `/pesanan/{id}/bayar` · `pelanggan.bayar` | 5. Verifikasi (H2, H3, H5) | **Backend selesai** |
+| [Checkout](#28-checkout) | `pelanggan/checkout`, `pelanggan/partials/peta` | `/checkout` · `pelanggan.checkout` | 4. Pesanan online (F4, G1, G2, G5, H1, H2, J2a) | **Backend selesai** |
+| [Bayar / Unggah Bukti](#29-bayar--unggah-bukti) | `pelanggan/bayar` | `/pesanan/{id}/bayar` · `pelanggan.bayar` | 5. Verifikasi (H2, H5) | **Backend selesai** |
 | [Pesanan Saya + Detail](#30-pesanan-saya--detail) | `pelanggan/pesanan`, `pelanggan/pesanan-detail` | `/pesanan`, `/pesanan/{id}` · `pelanggan.pesanan(.detail)` | 4. Pesanan online (F6, I3, F9) | **Backend selesai** |
 | [Akun & Alamat](#31-akun--alamat) | `pelanggan/akun` | `/akun` · `pelanggan.akun` | Auth (A3) + alamat (G1) | **Backend selesai** |
 | [Tukar Minyak (pelanggan)](#32-tukar-minyak-pelanggan) | `pelanggan/tukar-minyak` | `/tukar-minyak` · `pelanggan.tukar-minyak` | 7. Minyak & poin (K3, J3) | **Backend selesai** |
@@ -67,7 +69,6 @@ Semua halaman pelanggan (P1 + Tukar Minyak P2) dan Masuk/Daftar sudah punya tamp
 **Arsitektur**
 - Semua perubahan stok lewat SATU service (mis. `StokService`): `DB::transaction` + `lockForUpdate` pada `varian`, tolak jika hasil < 0, tulis `kartu_stok` (`stok_sebelum`, `stok_sesudah`, `ref_tipe`, `ref_id`, `pengguna_id`).
 - Halaman owner: middleware peran `owner` di group route `/owner`. Kasir tidak boleh mengakses barang masuk, opname, produk (ubah harga/stok).
-- `pending_verifications` (badge Verifikasi di sidebar/bottom nav) dipakai layout di semua halaman owner → kirim lewat **View Composer** untuk `layouts.owner`, bukan di tiap controller.
 - Status stok (Habis / Stok Menipis / Aman) dihitung di view Kelola Produk → pindahkan ke accessor `Varian` supaya dipakai ulang (beranda, notifikasi).
 - Kode tampilan seperti `OPN-20261208-04` dibentuk dari `created_at` + `id`, tidak disimpan → jadikan accessor.
 
@@ -97,7 +98,7 @@ Semua halaman pelanggan (P1 + Tukar Minyak P2) dan Masuk/Daftar sudah punya tamp
 | # | Keputusan |
 |---|---|
 | 1 | Keranjang di session, tanpa tabel `keranjang` |
-| 2 | Nama kunci pengaturan mengikuti view: `jarak_maks_km`, `minimal_tukar_poin`, `wa_toko` (field `no_telepon` di form owner diganti), rekening 3 kunci terpisah |
+| 2 | Nama kunci pengaturan mengikuti view: `jarak_maks_km`, `minimal_tukar_poin`, `wa_toko` (field `no_telepon` di form owner diganti). Kunci rekening dihapus 17 Des (0d) |
 | 3 | `mutasi_poin` + `setoran_minyak_id` (FK) + `nilai_rupiah` |
 | 4 | `penjualan.alasan_ongkir` (kolom baru) |
 | 5 | Migration bawaan `users` diubah langsung jadi `pengguna`; `password_reset_tokens` tidak dibuat (lupa password lewat WA) |
@@ -107,7 +108,7 @@ Semua halaman pelanggan (P1 + Tukar Minyak P2) dan Masuk/Daftar sudah punya tamp
 | 9 | Sayur/buah segar (sheet `Lembar1`) dan `PAKET PROMO` tidak diimpor dulu (satuan belum jelas, tidak ada tabel bundel) |
 | 10 | Impor CSV: `ukuran` opsional (diambil dari nama jika polanya jelas), SKU otomatis jika kosong, tambah kolom `harga_beli` |
 
-Juga masuk skema: `kategori.ikon`, `stok_keluar_detail.harga_beli`, `setoran_minyak.poin` + `nilai_poin_rupiah`, tabel `banner`, metode bayar tanpa `saldo_minyak`. Sengaja tanpa tabel: daftar pengantar (isian bebas), notifikasi (dihitung), riwayat harga.
+Juga masuk skema: `kategori.ikon`, `stok_keluar_detail.harga_beli`, `setoran_minyak.poin` + `nilai_poin_rupiah`, tabel `banner`, metode bayar tanpa `saldo_minyak`. Sengaja tanpa tabel: daftar pengantar (kunci `daftar_pengantar` di `pengaturan`, 0d), notifikasi (dihitung), riwayat harga.
 
 **Data mitra** (Excel di luar repo: `HARGA JUAL SUMBER HEMART HPP.xlsx`, `DATA SUPPLIER.xlsx`)
 - ±994 baris produk di 19 sheet; posisi kolom sama (PLU, DESCRIPTION, SOH, COSTPRICE EXC/IN, …, STORE PRICE di kolom ke-15, GRAB PRICE, KOMPETITOR).
@@ -115,7 +116,56 @@ Juga masuk skema: `kategori.ikon`, `stok_keluar_detail.harga_beli`, `setoran_min
 - Tidak ada SKU dan tidak ada kolom ukuran (ukuran ada di nama, mis. `MILKU CAIR COKLAT BTL 200ML_1C12P`; `_1C12P` = 1 karton isi 12, hanya ±40 baris).
 - Harga Grab, harga kompetitor, dan kolom promo tidak disimpan (promo = Hal terbuka #5).
 - 33 kontak supplier; beberapa sales per perusahaan; satu entri dobel (CV JAYA "BOMA" = Unilever "Boma").
-- Nilai seeder `minimal_order` 50.000 dan `jarak_maks_km` 10 ikut dummy owner (dummy pelanggan 25.000 / 7) **[Asumsi]**.
+- Nilai seeder `minimal_order` 0 (17 Des, 0d) dan `jarak_maks_km` 10 ikut dummy owner **[Asumsi]**.
+
+---
+
+## 0c. Asumsi keputusan (17 Des 2026)
+
+Cakra meminta semua keputusan yang belum terjawab diisi asumsi dulu. **Semua isi bagian ini [Asumsi], bukan jawaban mitra.**
+Yang bertanda **(tanya mitra)** wajib dikonfirmasi ke Kak Prasetya sebelum website dipakai toko.
+
+**Kebijakan toko**
+- **(tanya mitra)** Pembatalan: pesanan yang sudah dibayar hanya dibatalkan owner, tanpa batas waktu. Ongkir kembali kalau barang belum diantar. Uang dikembalikan di luar sistem.
+- **(tanya mitra)** Barang tidak lengkap: kasir menghubungi pelanggan; kalau tidak sepakat, pesanan dibatalkan lalu dibuat ulang.
+- **(tanya mitra)** Pembayaran QRIS online dan di toko dicek kasir (0d). Kasir harus bisa melihat notifikasi uang masuk.
+- **(tanya mitra)** Jam pesanan online 07.00–20.00 setiap hari, tanpa hari libur.
+- **(tanya mitra)** Tanpa minimal belanja antar (0d), jarak maksimal 10 km.
+- Ongkir barang berat: tarif per kg Rp0, kasir mengoreksi ongkir manual.
+- Rencengan: isi diketik per produk; barcode hanya diisi kalau berbeda dari eceran (kode yang sama ditolak).
+- Sayur segar dan paket promo tidak dijual di website dulu. Diskon, kasbon, dan kedaluwarsa tidak dibuat.
+- Stok minimum diisi owner; kalau kosong, peringatan baru muncul saat stok habis. Struk untuk printer 58 mm.
+
+**Aturan sistem**
+- Ongkir dibulatkan ke atas ke Rp1.000. Poin dibulatkan ke bawah, berat setoran 0,1–50 kg.
+- Bukti ditolak → pelanggan mendapat minimal 60 menit sejak ditolak untuk unggah ulang (bagian 6 dan 29).
+- Pelanggan tidak bisa membatalkan saat buktinya sedang dicek (bagian 30).
+- QRIS hanya muncul kalau gambar QRIS sudah diisi (bagian 28).
+- Omzet = harga barang saja. Impor produk melewati SKU lama. Kategori yang berisi produk tidak bisa dihapus.
+- Struk digital 30 hari, maksimal 5 alamat, nama pengantar tidak tampil ke pelanggan, staf tidak bisa checkout.
+- Saat nilai poin diubah, cukup catatan di layar. Opname dilakukan di luar jam ramai.
+
+**Ditunda (tidak dikerjakan sebelum demo)**
+- Filter "transaksi saya", batalkan stok keluar, riwayat harga, tabel notifikasi, pengaman edit bersamaan, urutan kategori,
+  tautan banner ke IG/WA, mengurangi barang di pesanan, halaman kartu stok, riwayat poin per member, isian deskripsi produk.
+
+---
+
+## 0d. Revisi Cakra (17 Des 2026)
+
+Keputusan Cakra, menggantikan bagian lain yang berbeda. Tidak ada perubahan skema database.
+
+| Hal | Sekarang |
+|---|---|
+| Minimal belanja antar | `minimal_order` = 0 → berapa pun diantar, ongkir tetap dibayar. Owner masih bisa mengisinya; kalau > 0 teks dan pengecekannya muncul lagi. **Database lama harus diubah manual di Pengaturan** (seeder tidak menimpa) |
+| Transfer bank (H3) | Dihapus dari checkout, POS, catat pesanan, dan Pengaturan; server menolak `metode=transfer`. Online: COD + QRIS. Kasir: tunai + QRIS. Enum `transfer` di database dan labelnya dibiarkan untuk transaksi lama |
+| Pengantar (I5) | Dropdown di kasir dari `pengaturan.daftar_pengantar` (satu nama per baris, diisi owner). Server menolak nama di luar daftar. Daftar kosong → kasir mengetik bebas |
+| Alasan ongkir | Opsional; perubahan tetap tercatat di `riwayat_status`. Alasan **pembatalan** tetap wajib |
+| Centang dihapus | Daftar siap-siap, "uang sudah diterima" (COD), dan "dana QRIS sudah masuk" (POS). Centang di Minyak & Poin tetap ada |
+| COD selesai | Tombol "Uang Diterima & Selesai" = pembayaran `lunas`. Konsekuensi: salah tekan tidak bisa dibatalkan kasir |
+| Cek pembayaran QRIS (H4) | Dari owner ke **kasir**: tab Cek Pembayaran (bagian 6). Nama kasir penerima tampil di Transaksi, Laporan (Per Kasir), dan ekspor |
+| Ekspor laporan (L7) | `GET /owner/laporan/ekspor`, CSV |
+| Beranda owner | Kartu "Transaksi" → "Transaksi Hari Ini" |
 
 ---
 
@@ -145,15 +195,14 @@ Juga masuk skema: `kategori.ikon`, `stok_keluar_detail.harga_beli`, `setoran_min
 **Asumsi yang dipakai (bisa diubah)**
 - SKU yang sudah ada **dilewati** (tidak di-upsert). Kategori yang belum ada **dibuat otomatis**.
 - Baris tanpa SKU dikelompokkan per kategori + nama + ukuran; satu baris salah → seluruh varian itu dilewati.
+- **17 Des 2026:** pembaca CSV pindah ke `App\Support\BacaCsv` (dipakai juga Ubah Harga Massal). Angka sekarang dibaca ketat: `18,000` = 18.000 dan `18500.00` = 18.500 (dulu terbaca 18 dan 1.850.000); yang ambigu seperti `18.50` masuk baris bermasalah.
 
 ---
 
 ## 4. Barang Masuk
 
 **Backend selesai (9 Des 2026).** `BarangMasukController` + `StokService` (jenis `masuk`, `harga_beli` diperbarui) + `TokenForm` (cegah submit ganda). Cari varian lewat `owner.varian.cari` (JSON). Test: `StokTest`.
-
-**Sisa / keputusan**
-- Link "+ Supplier baru" membuka halaman supplier; isian form barang masuk hilang kalau owner pindah halaman → **[Keputusan]** buka di tab baru atau terima risikonya.
+- **17 Des 2026:** "+ Supplier baru" dibuka di tab baru. Saat owner kembali ke tab ini, daftar supplier dimuat ulang dan yang baru langsung terpilih; isian form tidak hilang (`owner/partials/supplier-tab-baru`, dipakai juga Stok Keluar).
 
 ---
 
@@ -168,12 +217,18 @@ Juga masuk skema: `kategori.ikon`, `stok_keluar_detail.harga_beli`, `setoran_min
 
 ## 6. Verifikasi Pembayaran
 
-**Backend selesai (9 Des 2026).** `VerifikasiController`: antrean `pembayaran.status = menunggu_verifikasi` (tertua di atas), setujui → `lunas` + pesanan `menunggu_pembayaran → baru`, tolak (alasan wajib) → `ditolak`. Proses ganda ditolak (lock baris pembayaran). File bukti disajikan lewat `owner.verifikasi.bukti` dari disk private. Test: `TransaksiTest`.
+**Dipindah dari owner ke kasir (17 Des 2026, keputusan Cakra).** Halaman `owner/verifikasi`, `VerifikasiController`, dan menunya dihapus. Sekarang tab **Cek Pembayaran** di Pesanan Online kasir (bagian 19). Owner tetap bisa membantu lewat "Buka Kasir".
 
-**Sisa / keputusan**
-- Upload bukti oleh pelanggan (bagian 29) **wajib** menyimpan file di disk `local` (private) folder `bukti/` dengan nama acak, karena route bukti membaca dari situ.
-- **[Keputusan]** Setelah ditolak: sekarang pelanggan boleh unggah ulang (pesanan tetap `menunggu_pembayaran`) **[Asumsi]**. Pembatalan otomatis setelah `batas_bayar` dikerjakan di modul pesanan online. Siapa yang memverifikasi (Hal terbuka #8): sekarang hanya owner.
-- **16 Des 2026:** file bukti tidak ada → `bukti_bayar.file` = null dan tampil peringatan (dulu menampilkan gambar contoh).
+- Route: `PATCH /kasir/pesanan/{id}/bayar/terima` (`kasir.pesanan.bayar.terima`), `.../bayar/tolak`, dan `GET /kasir/bukti-bayar/{bukti}` (`kasir.bukti-bayar`, disk privat, hanya kasir dan owner).
+- Terima → pembayaran `lunas`, pesanan `menunggu_pembayaran → baru`, `kasir_id` + `diverifikasi_oleh` = kasir yang menekan. Tolak (alasan 5–255 karakter) → `ditolak`, pelanggan bisa mengunggah lagi.
+- Baris dikunci: dua kasir menekan bersamaan, yang kedua ditolak. `bukti_id` ikut dikirim; kalau sementara itu ada bukti baru, server menolak supaya bukti barunya dilihat dulu.
+- **`penjualan.kasir_id` = kasir yang menerima pembayaran** (POS: yang melayani; QRIS online: yang menerima; COD: yang menekan "Uang Diterima & Selesai"). Pencatat pesanan WA tetap ada di `riwayat_status`. Pesanan online yang selesai sebelum perubahan ini kosong → tampil "Kasir belum tercatat" di Laporan.
+- Bukti yang belum dicek: pesanannya belum bisa dibatalkan siapa pun (tolak buktinya dulu). Setelah lunas, pembatalan tetap hanya owner karena uangnya harus dikembalikan.
+- Bukti ditolak → `batas_bayar` = yang lebih lama antara batas semula dan 60 menit dari sekarang **[Asumsi]** (`PenjualanService::MENIT_UNGGAH_ULANG`).
+- File bukti tidak ada → tampil peringatan, bukan gambar contoh.
+- Test: `PesananOnlineTest`, `PesananManualTest`, `TransaksiTest`.
+
+**Syarat di toko (tanya mitra):** kasir harus bisa melihat uang masuk (aplikasi/notifikasi QRIS atau soundbox). Kalau hanya HP owner yang menerima notifikasi, kasir cuma bisa melihat foto, dan foto bisa diedit.
 
 ---
 
@@ -182,7 +237,7 @@ Juga masuk skema: `kategori.ikon`, `stok_keluar_detail.harga_beli`, `setoran_min
 **Backend selesai (9 Des 2026).** `DashboardController` (invokable) memakai `LaporanService` yang sama dengan Laporan: penjualan & transaksi hari ini (selesai), pesanan online berjalan, stok menipis/habis, grafik 7 hari, 5 terlaris hari ini, 5 pesanan online terbaru. Test: `LaporanTest`.
 
 **Keputusan**
-- Notifikasi sekarang **dihitung** (bukti menunggu, stok menipis, pesanan baru), tanpa tabel dan tanpa status "sudah dibaca". **[Keputusan]** perlu tabel notifikasi atau cukup begini.
+- Notifikasi sekarang **dihitung** (stok menipis, pesanan baru), tanpa tabel dan tanpa status "sudah dibaca". **[Keputusan]** perlu tabel notifikasi atau cukup begini.
 
 ---
 
@@ -196,19 +251,23 @@ Juga masuk skema: `kategori.ikon`, `stok_keluar_detail.harga_beli`, `setoran_min
 - Kanal `manual` digabung ke "Online". Per metode dihitung dari `pembayaran.jumlah` (status lunas), jadi termasuk ongkir dan sudah dikurangi potongan poin (ada keterangannya di kartu).
 - Terlaris: "30 Hari" = 30 hari terakhir. Minyak "Bulan Ini" = sejak tanggal 1. Poin ditukar = pakai + tarik − kembali.
 
+**Ekspor (L7, 17 Des 2026).** Tombol "Ekspor Laporan" memakai form filter yang sama (`formaction`), jadi mengikuti tanggal dan kanal. `LaporanController::ekspor()` → `LaporanService::barisEkspor()` → `BacaCsv::tulis()` (pemisah `;`, BOM, pengaman rumus Excel). Satu baris per transaksi `selesai` + baris TOTAL yang sama dengan kartu ringkasan. Modal/laba kosong = ada barang tanpa harga modal. Hanya tab Penjualan. Ada kolom Kasir.
+
+**Per Kasir (17 Des 2026).** `LaporanService::perKasir()`: jumlah transaksi, tunai + COD, QRIS, dan total uang per `penjualan.kasir_id`, ikut filter tanggal dan kanal. Totalnya sama dengan Per Metode Bayar.
+
 **Sisa**
-- Tab minyak baru berisi data setelah modul minyak & poin (kasir) dibuat. Ekspor CSV (L7) P3 → belum dibuat.
+- Tab minyak baru berisi data setelah modul minyak & poin (kasir) dibuat.
 - Kalau lambat: cache ringkasan bulanan; index `penjualan(status, selesai_pada)` belum ada (yang ada `kanal, selesai_pada`).
 
 ---
 
 ## 9. Pengaturan Toko
 
-**Backend selesai (9 Des 2026).** `PengaturanController`: 4 form (`toko`, `ongkir`, `pembayaran`, `poin`) dengan FormRequest masing-masing, QRIS nama acak, tambah kasir (peran dipaksa `kasir`), aktif/nonaktif kasir (nonaktif menghapus sesinya). `peran` & `aktif` tidak lagi di `$fillable` User. Field `no_telepon` diganti `wa_toko`. Test: `PengaturanTest`.
+**Backend selesai (9 Des 2026).** `PengaturanController`: 5 form (`toko`, `ongkir`, `pengantar`, `pembayaran`, `poin`) dengan FormRequest masing-masing, QRIS nama acak (form Pembayaran hanya QRIS sejak 17 Des), tambah kasir (peran dipaksa `kasir`), aktif/nonaktif kasir (nonaktif menghapus sesinya). `peran` & `aktif` tidak lagi di `$fillable` User. Field `no_telepon` diganti `wa_toko`. Test: `PengaturanTest`.
 
 **Sisa / keputusan**
 - Mengubah `nilai_poin_rupiah` mengubah nilai rupiah saldo poin pelanggan yang sudah ada → **[Keputusan]** apakah perlu konfirmasi tambahan (sekarang hanya catatan di UI).
-- **[Keputusan]** Tarif per kg & batas berat motor/mobil (Hal terbuka #1); pembulatan poin & ongkir (Hal terbuka #12); kasir boleh verifikasi transfer (Hal terbuka #8).
+- **[Keputusan]** Tarif per kg & batas berat motor/mobil (Hal terbuka #1); pembulatan poin & ongkir (Hal terbuka #12).
 - Reset password kasir: tombol "Atur Password" di Akun Staf (bagian 34).
 - Konfirmasi password (`password.confirm`) sebelum mengubah pengaturan sensitif belum dipasang.
 
@@ -217,11 +276,11 @@ Juga masuk skema: `kategori.ikon`, `stok_keluar_detail.harga_beli`, `setoran_min
 ## 10. Navigasi Owner
 
 Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des 2026; konfirmasi ke owner masih menyusul.
-- **Laptop:** sidebar 13 menu: **Utama** (Beranda, Verifikasi, Transaksi), **Barang** (Produk, Kategori, Supplier, Barang Masuk, Stok Keluar, Opname), **Lainnya** (Laporan, Pelanggan, Banner, Pengaturan).
-- **HP & tablet:** nav bawah Beranda, Verifikasi, Produk, Laporan, Lainnya (sheet berisi 9 menu sisanya).
+- **Laptop:** sidebar 13 menu: **Utama** (Beranda, Transaksi, Buka Kasir), **Barang** (Produk, Kategori, Supplier, Barang Masuk, Stok Keluar, Opname), **Lainnya** (Laporan, Pelanggan, Banner, Pengaturan).
+- **HP & tablet:** nav bawah Beranda, Transaksi, Produk, Laporan, Lainnya (sheet berisi 9 menu sisanya).
 - Menu Kategori ditambah 11 Des 2026 (bagian 33).
 
-**Backend selesai (9 Des 2026).** Badge Verifikasi diisi View Composer (`AppServiceProvider`, `pendingVerificationCount`). Nama & inisial user login di sidebar. Tombol Keluar di sidebar dan sheet Lainnya. Semua route owner di grup `auth` + `peran:owner`.
+**Backend selesai (9 Des 2026).** Menu dan badge Verifikasi dihapus 17 Des (bagian 6). Nama & inisial user login di sidebar. Tombol Keluar di sidebar dan sheet Lainnya. Semua route owner di grup `auth` + `peran:owner`.
 
 **Sisa**
 - `menu-owner.php` masih di-`include` dari layout (boleh tetap; pindah ke config hanya kalau perlu).
@@ -242,11 +301,11 @@ Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des
 ## 12. Transaksi
 
 **Backend selesai (9 Des 2026).** `TransaksiController`: filter rentang/kanal/status/cari di query (cari faktur pakai prefix), ringkasan per status, `paginate(20)`, panel detail. Batalkan oleh owner lewat `PenjualanService::batalkan()`: lock baris, hanya status `selesai`, stok kembali (`kartu_stok` jenis `batal`), poin kembali (`PoinService`, mutasi `kembali`), `riwayat_status` ditulis. Test: `TransaksiTest`.
+- **17 Des 2026:** tombol "Cetak Ulang Struk" di panel detail (`kasir.struk?cetak=1`, tab baru), untuk transaksi yang pernah selesai.
 
 **Keputusan**
 - **[Keputusan]** Batas waktu pembatalan oleh owner (sekarang tanpa batas).
 - **[Keputusan]** Pesanan online selesai dibatalkan: ongkir ikut dikembalikan atau tidak (Hal terbuka #4). Uang tidak dikembalikan sistem.
-- **[Keputusan]** Tombol "Cetak ulang struk" (signed URL) belum ada di panel detail.
 
 ---
 
@@ -284,7 +343,7 @@ Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des
 **F7 (11 Des):** layout kasir mem-polling `GET /kasir/pesanan/ringkas` (JSON `{baru}`) tiap 15 detik di semua halaman kasir: badge `[data-badge-pesanan]` diperbarui, judul tab diberi `(n)`, bunyi "ding" WebAudio (tanpa file) kalau jumlah bertambah, lalu event `pesanan-baru` (halaman Pesanan memuat ulang daftar kalau tidak sedang membuka detail). Suara baru aktif setelah kasir sekali klik di halaman (aturan browser).
 
 **Sisa**
-- Tombol Keluar hanya ada di rail (lg+); di HP/tablet portrait belum ada. Tambahkan saat MODE FRONTEND berikutnya.
+- Tombol Keluar ada di rail (lg+) dan di menu bawah HP (17 Des); keduanya minta konfirmasi. Owner yang membuka kasir melihat tombol "Owner" di tempat itu.
 - Badge pesanan memakai atribut `hidden` (bukan kelas `hidden`, yang kalah oleh `inline-flex` komponen badge).
 
 ---
@@ -299,7 +358,7 @@ Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des
 - Member walk-in disimpan **tanpa password** (kolom `password` nullable khusus A5), peran `pelanggan`, no HP dinormalisasi ke `08…`.
 
 **Sisa / [Keputusan]**
-- QRIS/transfer di kasir langsung lunas setelah kasir mencentang "dana sudah masuk" [Asumsi, Hal terbuka #8].
+- QRIS di kasir langsung lunas saat kasir menekan Selesaikan; layar mengingatkan cek dana masuk dulu [Asumsi, Hal terbuka #8].
 - Uji "dua transaksi bersamaan" di PHPUnit berjalan berurutan; yang paralel sungguhan dijaga `lockForUpdate` di `StokService` / `PoinService` (belum diuji dengan request paralel).
 - Gambar QRIS di modal bayar diambil dari `pengaturan.gambar_qris` (11 Des); kalau owner belum mengunggah, tampil teks "pindai QRIS di meja kasir". Unggah QRIS di Pengaturan sebelum demo.
 - Member walk-in yang ingin belanja online minta password ke toko → owner mengaturnya (bagian 34).
@@ -320,16 +379,18 @@ Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des
 
 ## 19. Pesanan Online (kasir)
 
-**Backend selesai (11 Des 2026).** `Kasir\PesananKasirController` (index, ringkas, status, ongkir, batal) di grup kasir (`peran:kasir,owner`). `{penjualan}` selain kanal online/manual → 404 (transaksi POS tidak diproses di sini). Logika di `PenjualanService::majukanStatus()`, `ubahOngkir()`, `batalkan()`; peta transisi di `App\Support\StatusPesanan`. Data kartu/detail lewat `App\Support\FormatPesanan` (dipakai juga halaman pelanggan). Test: `tests/Feature/Kasir/PesananOnlineTest.php`.
-- Index memanggil `batalkanKedaluwarsa()` dulu (aman walau cron belum jalan). Tab baru/disiapkan/jalan/menunggu urut terlama dulu (FIFO), tab Selesai hanya `selesai_pada` hari ini, terbaru dulu. `hitungTab` satu query `groupBy('status')`.
-- Status: server menolak loncat, mundur, dan tombol lama (kasir kedua menekan "Mulai Siapkan" yang sudah diproses → error "status sudah berubah"). Baris dikunci (`pembayaran → penjualan`). `diantar` wajib `nama_pengantar`; `selesai` COD wajib centang `uang_diterima` → pembayaran `lunas`; non-COD harus sudah lunas. Setiap langkah menulis `riwayat_status` (`dari_status`, `diubah_oleh`).
-- Pengantar: isian bebas + `<datalist>` saran nama yang pernah dipakai 60 hari terakhir **[Asumsi]** (pengantar tidak punya akun).
-- Ongkir: hanya `antar`, status `menunggu_pembayaran`/`baru`/`disiapkan`, pembayaran belum `lunas`/`menunggu_verifikasi`. Total + `pembayaran.jumlah` dihitung ulang, alasan masuk `alasan_ongkir` + catatan riwayat.
-- Batal: status berjalan apa pun, stok + poin kembali. **Kasir** ditolak kalau transfer/QRIS sudah `lunas` atau `menunggu_verifikasi` (tombol diganti teks "Pembatalan hanya oleh owner"); **owner** yang membuka halaman ini boleh **[Asumsi, Hal terbuka #4]**. Uang dikembalikan di luar sistem.
+**Backend selesai (11 Des 2026).** `Kasir\PesananKasirController` (index, ringkas, status, ongkir, batal, setujuiBayar, tolakBayar, bukti) di grup kasir (`peran:kasir,owner`). `{penjualan}` selain kanal online/manual → 404 (transaksi POS tidak diproses di sini). Logika di `PenjualanService::majukanStatus()`, `ubahOngkir()`, `batalkan()`; peta transisi di `App\Support\StatusPesanan`. Data kartu/detail lewat `App\Support\FormatPesanan` (dipakai juga halaman pelanggan). Test: `tests/Feature/Kasir/PesananOnlineTest.php`.
+- Index memanggil `batalkanKedaluwarsa()` dulu (aman walau cron belum jalan). Tab cek/baru/disiapkan/jalan/menunggu urut terlama dulu (FIFO), tab Selesai hanya `selesai_pada` hari ini, terbaru dulu. `hitungTab` satu query `groupBy('status')` + satu hitungan bukti yang belum dicek (dikeluarkan dari tab Menunggu Bayar). Badge dan polling = pesanan baru + bukti yang perlu dicek (`Penjualan::antreanKasir()`).
+- Status: server menolak loncat, mundur, dan tombol lama (kasir kedua menekan "Mulai Siapkan" yang sudah diproses → error "status sudah berubah"). Baris dikunci (`pembayaran → penjualan`). `diantar` wajib `nama_pengantar` dari daftar owner; `selesai` COD → pembayaran `lunas`; non-COD harus sudah lunas. Setiap langkah menulis `riwayat_status` (`dari_status`, `diubah_oleh`).
+- Pengantar: dropdown dari `Toko::pengantar()` (bagian 0d). Isiannya di kartu Pengantar, terhubung ke `#form-status` lewat atribut `form`.
+- Tampilan (17 Des, gambar Cakra): sidebar diam, daftar dan detail di-scroll terpisah; detail satu kolom: alamat → daftar barang → pengantar → total harga; tombol aksi menempel di bawah. Di HP/tablet daftar dan detail bergantian.
+- Ongkir: hanya `antar`, status `menunggu_pembayaran`/`baru`/`disiapkan`, pembayaran belum `lunas`/`menunggu_verifikasi`. Total + `pembayaran.jumlah` dihitung ulang, alasan (opsional) masuk `alasan_ongkir` + catatan riwayat.
+- Batal: status berjalan apa pun, stok + poin kembali. Bukti belum dicek (`menunggu_verifikasi`) → ditolak untuk semua. QRIS sudah `lunas` → kasir ditolak (tombol diganti teks); **owner** yang membuka halaman ini boleh **[Asumsi, Hal terbuka #4]**. Uang dikembalikan di luar sistem.
 
 **Sisa / [Keputusan]**
 - **[Keputusan]** Kasir boleh membatalkan pesanan yang sudah dibayar atau tetap hanya owner (sekarang hanya owner).
 - Tidak ada aksi "kembalikan ke status sebelumnya" kalau kasir salah tekan; koreksi = batal + pelanggan pesan ulang.
+- **17 Des 2026:** pesanan manual (bagian 36) berlabel "WA/Telepon". Selama belum dibayar, kasir bisa mengirim tagihan lewat WA dan mengunggah bukti. Pesanan manual bisa tanpa pin → `jarak_km` null.
 - Daftar dibatasi 100 baris per tab (cukup untuk toko; tambah paginasi kalau perlu).
 
 ---
@@ -425,11 +486,11 @@ Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des
 - GET: keranjang kosong / jumlah melebihi stok → kembali ke keranjang dengan pesan.
 - Server menolak: lewat `jam_pesan_terakhir` atau sebelum `jam_buka`, antar di bawah `minimal_order`, alamat bukan milik user / tanpa pin / di luar `jarak_maks_km`, stok kurang (pesan per barang), poin di bawah minimal / melebihi saldo / melebihi subtotal.
 - Server menghitung jarak (Haversine, `App\Support\Toko::jarakKm`), ongkir `ceil(km × tarif / 1000) × 1000` (sama dengan `window.hitungOngkir`), subtotal, potongan, total. Nilai dari klien diabaikan. Snapshot penerima/alamat/lat/lng/jarak (2 desimal).
-- Status awal: transfer/QRIS → `menunggu_pembayaran` + `batas_bayar = now + batas_bayar_menit` → halaman Bayar. COD (atau total 0 karena poin) → `baru` → detail pesanan. Total 0 → pembayaran langsung `lunas`.
+- Status awal: QRIS → `menunggu_pembayaran` + `batas_bayar = now + batas_bayar_menit` → halaman Bayar. COD (atau total 0 karena poin) → `baru` → detail pesanan. Total 0 → pembayaran langsung `lunas`.
 - Submit ganda: `TokenForm` (token sekali pakai; dipakai ulang → diarahkan ke Pesanan Saya). Keranjang dikosongkan setelah sukses.
-- **Desain ulang 16 Des 2026** (tahap 4): tombol Ambil/Antar, kartu metode bayar (COD, transfer, QRIS; tanpa VA), ringkasan berfoto. `$item` menambah `foto` dan `ikon`. Nama field form tidak berubah.
+- **Desain ulang 16 Des 2026** (tahap 4): tombol Ambil/Antar, kartu metode bayar (COD, QRIS), ringkasan berfoto. `$item` menambah `foto` dan `ikon`. Nama field form tidak berubah.
 - Pesan toko tutup di halaman checkout dibedakan (17 Des 2026): sebelum `jam_buka` → "belum dibuka, bisa pesan mulai pukul …"; lewat `jam_pesan_terakhir` → "sudah ditutup, pesan lagi besok".
-- **[Keputusan]** Transfer/QRIS tetap bisa dipilih walau rekening/gambar QRIS belum diisi di Pengaturan; pelanggan jadi tidak punya tujuan bayar. Usul: sembunyikan pilihannya + tolak di `CheckoutRequest`.
+- **17 Des 2026:** QRIS hanya tampil kalau `gambar_qris` sudah diisi (`Toko::metodeOnline()`), dan server menolak yang tidak tersedia. **Unggah QRIS di Pengaturan sebelum demo**, kalau tidak pelanggan hanya melihat COD.
 
 **Sisa / [Keputusan]**
 - Pembulatan ongkir ke Rp1.000 ke atas **[Asumsi, Hal terbuka #12]**. Tarif per kg (Hal terbuka #1) belum dipakai.
@@ -440,15 +501,15 @@ Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des
 ## 29. Bayar / Unggah Bukti
 
 **Backend selesai (11 Des 2026).** `PesananController@bayar`, `unggahBukti` (`POST /pesanan/{id}/bukti`, throttle 10/menit), `bukti` (stream file milik pesanan itu). Logika `PenjualanService::unggahBukti()`. Test: `PesananTest`.
-- `bukti required|file|mimes:jpg,jpeg,png,webp|max:2048`; disimpan di disk `local` (`storage/app/private/bukti-bayar`, nama acak); owner melihatnya lewat Verifikasi (bagian 6). File dihapus lagi kalau service menolak.
-- Hanya saat `menunggu_pembayaran`, metode qris/transfer, belum lewat `batas_bayar`, pembayaran `menunggu`/`ditolak`. Sukses → `menunggu_verifikasi`; unggah lagi saat masih dicek ditolak.
+- `bukti required|file|mimes:jpg,jpeg,png,webp|max:2048`; disimpan di disk `local` (`storage/app/private/bukti-bayar`, nama acak); kasir melihatnya di tab Cek Pembayaran (bagian 6). File dihapus lagi kalau service menolak.
+- Hanya saat `menunggu_pembayaran`, metode qris, belum lewat `batas_bayar`, pembayaran `menunggu`/`ditolak`. Sukses → `menunggu_verifikasi`; unggah lagi saat masih dicek ditolak.
 - Lewat batas tanpa bukti → dibatalkan (`alasan_batal = Batas waktu bayar habis`, `dibatalkan_oleh` null = sistem), stok + poin kembali. Dua jalur: **lazy** (saat pelanggan/kasir membuka pesanan) dan command `pesanan:batalkan-kedaluwarsa` (scheduler tiap 5 menit, `routes/console.php`). Pesanan yang buktinya sedang dicek (`menunggu_verifikasi`) **tidak** dibatalkan otomatis.
 - Setujui pembayaran (bagian 6) sekarang menolak pesanan yang sudah dibatalkan.
 
 **Sisa / [Keputusan]**
 - **Hosting:** scheduler butuh satu cron job `* * * * * php /path/artisan schedule:run >> /dev/null 2>&1`. Tanpa cron tetap aman karena jalur lazy, hanya stok tertahan sampai pesanan dibuka.
-- **[Keputusan]** Bukti ditolak owner: batas waktu tetap (sekarang) atau diperpanjang.
-- Gambar QRIS dari `pengaturan.gambar_qris`; kalau QRIS/rekening belum diisi owner, halaman meminta pelanggan menghubungi toko dulu.
+- Bukti ditolak: batas waktu diperpanjang minimal 60 menit (17 Des, bagian 6).
+- Gambar QRIS dari `pengaturan.gambar_qris`; kalau belum diisi owner, halaman meminta pelanggan menghubungi toko dulu.
 - **Desain ulang 16 Des 2026** (tahap 5): laptop dua kolom (cara bayar | unggah bukti). Controller dan field tidak berubah.
 
 ---
@@ -459,13 +520,10 @@ Tidak ada layar Stitch. Cakra memilih "Contoh B" (menu dikelompokkan) pada 9 Des
 - **Desain ulang 16 Des 2026** (tahap 5, keputusan tim): halaman detail jadi **Lacak Pesanan**, tanpa peta dan **tanpa nama pengantar** (kasir tetap mengisinya untuk toko). Nama langkah di `pelanggan/partials/label-status.php`, nilai `status` di database tidak berubah:
   - Pesanan Diterima (`created_at`) → Pembayaran Berhasil (`baru`) → Pesanan Dikemas (`disiapkan`) → Pesanan Diantar (`diantar`) → Pesanan Telah Sampai (`selesai`).
   - COD: tanpa Pembayaran Berhasil, `baru` = Pesanan Diterima. Ambil di toko: Siap Diambil (`siap_diambil`) → Sudah Diambil (`selesai`).
-  - Pembayaran Berhasil muncul setelah owner memverifikasi; langkah lain diubah kasir.
+  - Semua langkah, termasuk Pembayaran Berhasil, diubah kasir.
 - Detail: timeline dari `riwayat_status`; polling `GET /pesanan/{id}/status` tiap 30 detik selama belum final (berhenti saat tab tersembunyi / modal batal terbuka; reload kalau status berubah).
-- Batal oleh pelanggan: status `menunggu_pembayaran` atau `baru` saja **[Asumsi, Hal terbuka #4]**, termasuk saat bukti sedang dicek; ditolak kalau transfer/QRIS sudah lunas. Stok + poin kembali, `riwayat_status` ditulis.
+- Batal oleh pelanggan: status `menunggu_pembayaran` atau `baru` saja **[Asumsi, Hal terbuka #4]**; ditolak kalau bukti QRIS sedang dicek atau sudah lunas (17 Des), pelanggan diminta menghubungi toko. Stok + poin kembali, `riwayat_status` ditulis.
 - Lihat Struk (selesai): `URL::temporarySignedRoute('struk.digital', 30 hari)`. Pesan Lagi: isi ulang keranjang dengan barang yang masih dijual (harga/stok terbaru).
-
-**Sisa / [Keputusan]**
-- **[Keputusan]** Batal setelah unggah bukti (`menunggu_verifikasi`) tetap diizinkan? Sekarang boleh; refund diurus lewat WA.
 
 ---
 
@@ -515,3 +573,34 @@ Tidak ada layar Stitch (dirakit dari pola Supplier). Menu "Kategori" di grup Bar
 **Sisa**
 - Tidak ada catatan siapa/kapan password diatur, dan pelanggan tidak dipaksa menggantinya saat login pertama (keduanya butuh kolom baru).
 - Owner lupa password sendiri belum ada alurnya (reset lewat server).
+
+---
+
+## 35. Ubah Harga Massal
+
+**Backend selesai (17 Des 2026).** `Owner\HargaMassalController` + `HargaMassalService`, pola sama dengan Impor CSV (unggah → pratinjau → simpan). Khusus owner. Tidak ada layar Stitch (pola Impor Produk). Test: `tests/Feature/Owner/HargaMassalTest.php`.
+- Tombol "Ubah Harga" di Kelola Produk. File daftar harga bisa diunduh dulu (`owner.produk.harga.unduh`), diubah di Excel, lalu diunggah lagi.
+- Kolom wajib `sku`, `satuan`, `harga`; kolom lain diabaikan. Baris dicocokkan dari SKU + nama satuan.
+- Pratinjau menandai harga yang berubah ≥ 50% atau di bawah harga beli. Tidak ditolak, owner yang memutuskan.
+- Harga yang diubah orang lain setelah pratinjau dilewati, tidak ditimpa. Hasil periksa disimpan di `storage/app/private/harga/{token}.json`, sekali pakai.
+
+**Sisa**
+- Tidak ada riwayat harga (ditunda, bagian 0c). Harga di transaksi lama tetap aman karena di-snapshot.
+
+---
+
+## 36. Catat Pesanan WA/Telepon
+
+**Backend selesai (17 Des 2026).** `Kasir\PesananManualController` (create, store, bukti) + `PesananManualRequest` → `PenjualanService::buatManual()` (F8). Penyimpanan pesanan online dan manual memakai method yang sama (`simpanPesanan()`). Tidak ada layar Stitch (pola POS + Checkout). Test: `tests/Feature/Kasir/PesananManualTest.php`.
+- `kanal = manual`, `kasir_id` = pencatat, `pelanggan_id` opsional (member dipilih dari nomor HP; pesanannya muncul di Pesanan Saya). Harga dan total dihitung server, stok dipotong saat disimpan.
+- Setelah tersimpan alurnya sama dengan pesanan online: COD → `baru`; QRIS → `menunggu_pembayaran`.
+- Bukti bayar diunggah kasir di detail pesanan (`POST /kasir/pesanan/{id}/bukti`, hanya kanal manual, aturan file sama dengan bagian 29), lalu pindah ke tab Cek Pembayaran untuk dicek uang masuknya.
+- Ongkir: dengan pin → otomatis; kasir boleh mengisi nilai lain (alasan opsional); di luar `jarak_maks_km` ditolak. Tanpa pin → diisi kasir.
+
+**[Asumsi]**
+- Minimal order antar berlaku kalau owner mengisinya (> 0). `jam_pesan_terakhir` tidak dicek karena kasir yang memutuskan.
+- Poin tidak bisa dipakai di pesanan manual.
+
+**Sisa**
+- Tautan pendek Google Maps (`maps.app.goo.gl`) tidak memuat koordinat; kasir membukanya dulu lalu menyalin koordinat.
+- Tanpa pin, jarak maksimal tidak bisa dicek sistem.

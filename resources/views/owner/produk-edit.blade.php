@@ -14,7 +14,6 @@
 
 @section('title', 'Edit Produk — Sumber Hemart')
 @section('active_nav', 'produk')
-@section('pending_verifications', $pendingVerificationCount)
 
 @section('header')
     <header class="bg-primary-dark text-white px-4 pt-6 pb-6 rounded-b-lg shadow-header lg:bg-transparent lg:text-on-surface lg:px-0 lg:pt-0 lg:pb-0 lg:rounded-none lg:shadow-none lg:max-w-5xl lg:w-full lg:mx-auto">

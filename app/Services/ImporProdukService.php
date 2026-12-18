@@ -6,6 +6,7 @@ use App\Models\Barcode;
 use App\Models\Kategori;
 use App\Models\Produk;
 use App\Models\Varian;
+use App\Support\BacaCsv;
 use App\Support\Sku;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -33,7 +34,7 @@ class ImporProdukService
      */
     public function periksa(string $path, string $namaFile): array
     {
-        $baris = $this->baca($path);
+        $baris = array_map(fn ($b) => $b + ['alasan' => null], BacaCsv::baca($path, self::KOLOM, self::KOLOM_WAJIB, self::MAKS_BARIS));
         $this->validasiBaris($baris);
         $this->validasiGrup($baris);
 
@@ -127,65 +128,7 @@ class ImporProdukService
             ['Minyak Goreng Tropical', 'Tropical', 'Bahan Masak', '1000 ml', '', 'dus', '12', '216000', '202800', '', '', ''],
         ];
 
-        $f = fopen('php://temp', 'r+');
-        foreach ($baris as $b) {
-            fputcsv($f, $b, ';', '"', '');
-        }
-        rewind($f);
-
-        return "\xEF\xBB\xBF".stream_get_contents($f); // BOM supaya Excel membaca UTF-8
-    }
-
-    private function baca(string $path): array
-    {
-        $isi = file_get_contents($path);
-        if ($isi === false || trim($isi) === '') {
-            throw new RuntimeException('File CSV kosong.');
-        }
-        $isi = preg_replace('/^\xEF\xBB\xBF/', '', $isi);
-        if (! mb_check_encoding($isi, 'UTF-8')) {
-            $isi = mb_convert_encoding($isi, 'UTF-8', 'Windows-1252'); // CSV dari Excel lama
-        }
-
-        $barisPertama = strtok($isi, "\n");
-        $pemisah = collect([';', ',', "\t"])->sortByDesc(fn ($p) => substr_count($barisPertama, $p))->first();
-
-        $f = fopen('php://temp', 'r+');
-        fwrite($f, $isi);
-        rewind($f);
-
-        $header = array_map(fn ($h) => Str::snake(trim(mb_strtolower((string) $h))), fgetcsv($f, null, $pemisah, '"', '') ?: []);
-        $kurang = array_diff(self::KOLOM_WAJIB, $header);
-        if ($kurang) {
-            throw new RuntimeException('Kolom wajib tidak ditemukan: '.implode(', ', $kurang).'. Pakai template CSV.');
-        }
-
-        $hasil = [];
-        $nomor = 1; // baris 1 = header
-        while (($data = fgetcsv($f, null, $pemisah, '"', '')) !== false) {
-            $nomor++;
-            if ($data === [null] || implode('', $data) === '') {
-                continue; // baris kosong
-            }
-            if (count($hasil) >= self::MAKS_BARIS) {
-                throw new RuntimeException('File lebih dari '.number_format(self::MAKS_BARIS, 0, ',', '.').' baris. Pecah jadi beberapa file.');
-            }
-
-            $kolom = [];
-            foreach (self::KOLOM as $nama) {
-                $i = array_search($nama, $header, true);
-                $nilai = $i === false ? null : trim((string) ($data[$i] ?? ''));
-                $kolom[$nama] = $nilai === '' ? null : $nilai;
-            }
-            $hasil[] = ['baris' => $nomor] + $kolom + ['alasan' => null];
-        }
-        fclose($f);
-
-        if (! $hasil) {
-            throw new RuntimeException('File CSV tidak berisi data.');
-        }
-
-        return $hasil;
+        return BacaCsv::tulis($baris);
     }
 
     private function validasiBaris(array &$baris): void
@@ -197,7 +140,7 @@ class ImporProdukService
         foreach ($baris as &$b) {
             $b['satuan'] = $b['satuan'] !== null ? mb_strtolower($b['satuan']) : null;
             foreach (['isi', 'harga', 'harga_beli', 'berat_gram', 'stok_minimum'] as $angka) {
-                $b[$angka] = $this->angka($b[$angka]);
+                $b[$angka] = BacaCsv::angka($b[$angka]);
             }
             if ($b['satuan'] === 'eceran' && $b['isi'] === null) {
                 $b['isi'] = 1;
@@ -255,18 +198,5 @@ class ImporProdukService
                 }
             }
         }
-    }
-
-    /** "18.500" / "Rp 18.500" → 18500; kosong → null; bukan angka → false. */
-    private function angka(?string $nilai): int|false|null
-    {
-        if ($nilai === null) {
-            return null;
-        }
-        $bersih = preg_replace('/^rp\.?\s*/i', '', $nilai);
-        $bersih = str_replace(['.', ' '], '', $bersih);
-        $bersih = preg_replace('/,0+$/', '', $bersih); // "18500,00"
-
-        return preg_match('/^\d{1,9}$/', $bersih) ? (int) $bersih : false;
     }
 }

@@ -15,7 +15,9 @@
     $kategoriUrut = collect($kategori)->sortBy('id');
     $infoToko = [
         ['ikon' => 'two_wheeler', 'label' => 'Ongkir', 'nilai' => 'Rp ' . number_format($pengaturan['tarif_ongkir_per_km'], 0, ',', '.') . '/km', 'ket' => 'Maks. ' . $pengaturan['jarak_maks_km'] . ' km dari toko'],
-        ['ikon' => 'shopping_bag', 'label' => 'Minimal antar', 'nilai' => 'Rp ' . number_format($pengaturan['minimal_order'], 0, ',', '.'), 'ket' => 'Ambil di toko tanpa minimal'],
+        $pengaturan['minimal_order'] > 0
+            ? ['ikon' => 'shopping_bag', 'label' => 'Minimal antar', 'nilai' => 'Rp ' . number_format($pengaturan['minimal_order'], 0, ',', '.'), 'ket' => 'Ambil di toko tanpa minimal']
+            : ['ikon' => 'shopping_bag', 'label' => 'Belanja antar', 'nilai' => 'Tanpa minimal', 'ket' => 'Belanja berapa pun bisa diantar'],
         ['ikon' => 'schedule', 'label' => 'Pesan sampai', 'nilai' => 'Pukul ' . str_replace(':', '.', $pengaturan['jam_pesan_terakhir']), 'ket' => 'Setiap hari'],
     ];
     $ikonKategori = collect($kategori)->pluck('ikon', 'id')->all();

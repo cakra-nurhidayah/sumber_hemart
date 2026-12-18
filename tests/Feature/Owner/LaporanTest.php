@@ -44,7 +44,7 @@ class LaporanTest extends TestCase
             'nama_satuan' => 'eceran', 'jumlah' => $jumlah, 'isi' => 1, 'jumlah_stok' => $jumlah, 'harga' => 17500,
             'subtotal' => $jumlah * 17500, 'harga_modal' => $modal,
         ]);
-        $p->pembayaran()->create(['metode' => $kanal === 'kasir' ? 'tunai' : 'transfer', 'jumlah' => $p->total, 'status' => 'lunas']);
+        $p->pembayaran()->create(['metode' => $kanal === 'kasir' ? 'tunai' : 'qris', 'jumlah' => $p->total, 'status' => 'lunas']);
 
         return $p;
     }
@@ -64,6 +64,46 @@ class LaporanTest extends TestCase
             ->assertViewHas('penjualanPerPeriode', fn ($b) => count($b) === 7 && end($b)['total_kasir'] === 35000)
             ->assertViewHas('stokPerluRestock', fn ($s) => count($s) === 1 && $s[0]['stok'] === 3)
             ->assertViewHas('produkTerlaris', fn ($t) => $t[0]['jumlah_terjual'] === 3);
+    }
+
+    public function test_ekspor_csv_sesuai_filter_dan_totalnya_sama_dengan_halaman(): void
+    {
+        $this->jual('kasir', 'selesai', 2, 15000, now());
+        $online = $this->jual('manual', 'selesai', 1, null, now());
+        $online->forceFill(['nama_penerima' => '=HYPERLINK("x")'])->save();
+        $this->jual('kasir', 'dibatalkan', 10, 15000, now());
+        $this->jual('online', 'selesai', 4, 15000, now()->subDays(40));
+
+        $unduh = function (array $filter = []) {
+            $res = $this->actingAs($this->owner)->get(route('owner.laporan.ekspor', $filter))->assertOk()->assertDownload();
+
+            return array_map(fn ($b) => str_getcsv($b, ';', '"', ''), explode("\n", trim(substr($res->getContent(), 3))));
+        };
+
+        $baris = $unduh();
+        $this->assertCount(4, $baris); // header + 2 transaksi + total
+        $this->assertSame(['Kasir', 'Tunai', '35000', '30000', '5000'], [$baris[1][3], $baris[1][6], $baris[1][7], $baris[1][8], $baris[1][9]]);
+        $this->assertSame(['WA/Telepon', "'=HYPERLINK(\"x\")", 'QRIS', ''], [$baris[2][3], $baris[2][4], $baris[2][6], $baris[2][8]]);
+        $this->assertSame(['TOTAL', '2 transaksi', '52500', '30000', '5000', '10000', '62500'], [$baris[3][0], $baris[3][2], $baris[3][7], $baris[3][8], $baris[3][9], $baris[3][10], $baris[3][12]]);
+
+        $this->assertCount(3, $unduh(['kanal' => 'online']));
+        $this->assertCount(5, $unduh(['dari' => now()->subDays(50)->toDateString()]));
+        $this->actingAs(User::factory()->kasir()->create())->get(route('owner.laporan.ekspor'))->assertForbidden();
+    }
+
+    public function test_rekap_per_kasir_sama_dengan_total_metode_dan_ikut_diekspor(): void
+    {
+        $rina = User::factory()->kasir()->create(['nama' => 'Rina Kasir']);
+        $this->jual('kasir', 'selesai', 2, 15000, now())->update(['kasir_id' => $rina->id]);   // tunai 40.000
+        $this->jual('online', 'selesai', 1, 15000, now())->update(['kasir_id' => $rina->id]);  // QRIS 22.500
+        $this->jual('kasir', 'selesai', 1, 15000, now())->update(['kasir_id' => $this->owner->id]);
+        $this->jual('kasir', 'dibatalkan', 9, 15000, now())->update(['kasir_id' => $rina->id]);
+
+        $this->actingAs($this->owner)->get(route('owner.laporan'))->assertOk()->assertSee('Rina Kasir')
+            ->assertViewHas('penjualanPerKasir', fn ($k) => count($k) === 2
+                && $k[0] === ['nama' => 'Rina Kasir', 'jumlah_transaksi' => 2, 'tunai' => 40000, 'qris' => 22500, 'total' => 62500])
+            ->assertViewHas('penjualanPerMetode', fn ($m) => array_sum(array_column($m, 'total')) === 85000);
+        $this->assertStringContainsString(';"Rina Kasir";Tunai;', $this->get(route('owner.laporan.ekspor'))->getContent());
     }
 
     public function test_query_rusak_tidak_error_dan_rentang_dibatasi(): void

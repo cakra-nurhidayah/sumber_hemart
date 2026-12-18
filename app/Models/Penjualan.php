@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -28,6 +29,24 @@ class Penjualan extends Model
             'selesai_pada' => 'datetime',
             'dibatalkan_pada' => 'datetime',
         ];
+    }
+
+    /** Pesanan online + WA/telepon (bukan transaksi POS). */
+    public function scopePesanan(Builder $q): void
+    {
+        $q->whereIn('kanal', ['online', 'manual']);
+    }
+
+    /** Bukti QRIS sudah dikirim, kasir belum mengecek uangnya. */
+    public function scopePerluCekBayar(Builder $q): void
+    {
+        $q->where('status', 'menunggu_pembayaran')->whereHas('pembayaran', fn ($b) => $b->where('status', 'menunggu_verifikasi'));
+    }
+
+    /** Yang menunggu tindakan kasir: dipakai badge menu Pesanan dan polling. @return array{baru: int, cek: int} */
+    public static function antreanKasir(): array
+    {
+        return ['baru' => self::pesanan()->where('status', 'baru')->count(), 'cek' => self::pesanan()->perluCekBayar()->count()];
     }
 
     public function pelanggan(): BelongsTo

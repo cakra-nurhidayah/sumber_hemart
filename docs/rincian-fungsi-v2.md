@@ -2,6 +2,15 @@
 
 # Rincian Fungsi dan Alur Sistem Sumber Hemart
 
+> **Perubahan 17 Desember 2026 (keputusan Cakra, belum masuk ke file .docx).** Kalau berbeda dengan isi di bawah, daftar ini yang berlaku:
+>
+> - **H3 transfer bank dihapus.** Online: COD dan QRIS. Kasir: tunai dan QRIS. (Juga untuk E3, H5, M1, alur 5.1–5.3.)
+> - **G5:** tanpa minimal belanja antar (nilai awal 0), ongkir tetap dibayar. Owner masih bisa mengisi minimalnya.
+> - **I4:** daftar barang tetap ada dan bisa dicetak, tanpa centang.
+> - **I5:** nama pengantar dipilih dari daftar yang diisi owner di Pengaturan.
+> - **H4:** bukti QRIS dicek kasir, bukan owner. Nama kasir yang menerima pembayaran tercatat dan tampil di laporan owner.
+> - **L7 (P3) sudah dibuat:** ekspor laporan penjualan ke CSV.
+
 Disusun oleh Cakra · 8 Desember 2026 · Draft v2 (sebagian sudah
 dikonfirmasi mitra 8 Desember 2026; sisanya belum disepakati)
 

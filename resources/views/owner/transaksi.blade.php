@@ -12,6 +12,7 @@
     $rentang = in_array(request('rentang'), ['hari_ini', 'kemarin', '7_hari', 'kustom'], true) ? request('rentang') : 'hari_ini';
     $kanalFilter = in_array(request('kanal'), ['kasir', 'online', 'manual'], true) ? request('kanal') : '';
     $statusFilter = in_array(request('status'), ['selesai', 'berjalan', 'dibatalkan'], true) ? request('status') : '';
+    $kasirFilter = request()->integer('kasir');
     $q = trim((string) request('q', ''));
 
     // Tanggal dari URL hanya dipakai kalau formatnya Y-m-d (backend: validasi date_format + before_or_equal:today)
@@ -27,7 +28,7 @@
         default => [$tglHariIni->copy(), $tglHariIni->copy()],
     };
 
-    // Dari TransaksiController@index (sudah disaring di query): $transaksi, $paginasi, $ringkasan, $dipilih (null = belum ada yang dibuka)
+    // Dari TransaksiController@index (sudah disaring di query): $daftarKasir (kasir + owner), $transaksi, $paginasi, $ringkasan, $dipilih (null = belum ada yang dibuka)
     $daftar = $transaksi;
 
     // ---------- Helper tampilan ----------
@@ -63,7 +64,7 @@
     // saldo_minyak sengaja tidak ada (dihapus di skema v2)
     $labelMetode = ['tunai' => 'Tunai', 'transfer' => 'Transfer', 'qris' => 'QRIS', 'cod' => 'COD'];
     $labelBayar = [
-        'menunggu' => ['Belum dibayar', 'cream'], 'menunggu_verifikasi' => ['Menunggu verifikasi', 'accent'],
+        'menunggu' => ['Belum dibayar', 'cream'], 'menunggu_verifikasi' => ['Perlu dicek kasir', 'accent'],
         'lunas' => ['Lunas', 'primary'], 'ditolak' => ['Ditolak', 'danger'],
     ];
 
@@ -80,7 +81,6 @@
 
 @section('title', 'Transaksi — Sumber Hemart')
 @section('active_nav', 'transaksi')
-@section('pending_verifications', $pendingVerificationCount)
 
 @section('header')
     <header class="bg-primary-dark text-white px-4 pt-6 pb-6 rounded-b-lg shadow-header lg:bg-transparent lg:text-on-surface lg:px-0 lg:pt-0 lg:pb-0 lg:rounded-none lg:shadow-none">
@@ -104,10 +104,10 @@
             <p class="text-label-md text-on-surface-variant">{{ $teksRentang }}</p>
         </div>
 
-        <form method="GET" action="{{ route('owner.transaksi') }}" class="grid grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] gap-3 items-end">
+        <form method="GET" action="{{ route('owner.transaksi') }}" class="grid grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] gap-3 items-end">
             <input type="hidden" name="rentang" id="input-rentang" value="{{ $rentang }}">
 
-            <div id="rentang-kustom" class="{{ $rentang === 'kustom' ? 'grid' : 'hidden' }} col-span-2 lg:col-span-4 grid-cols-2 gap-3">
+            <div id="rentang-kustom" class="{{ $rentang === 'kustom' ? 'grid' : 'hidden' }} col-span-2 lg:col-span-5 grid-cols-2 gap-3">
                 <label class="flex flex-col gap-1">
                     <span class="{{ $label }}">Dari</span>
                     <input type="date" name="dari" value="{{ $dari->toDateString() }}" max="{{ $hariIni }}" class="{{ $input }}">
@@ -143,11 +143,20 @@
                     <option value="dibatalkan" @selected($statusFilter === 'dibatalkan')>Dibatalkan</option>
                 </select>
             </label>
+            <label class="col-span-2 lg:col-span-1 flex flex-col gap-1">
+                <span class="{{ $label }}">Kasir</span>
+                <select name="kasir" class="{{ $input }}">
+                    <option value="">Semua kasir</option>
+                    @foreach ($daftarKasir as $k)
+                        <option value="{{ $k->id }}" @selected($kasirFilter === $k->id)>{{ $k->nama }}</option>
+                    @endforeach
+                </select>
+            </label>
             <div class="col-span-2 lg:col-span-1 flex gap-2">
                 <button type="submit" class="flex-1 lg:flex-none inline-flex items-center justify-center gap-1 px-4 py-2 rounded bg-primary text-white text-label-lg hover:bg-primary-dark transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     Terapkan
                 </button>
-                @if ($q !== '' || $kanalFilter || $statusFilter || $rentang !== 'hari_ini')
+                @if ($q !== '' || $kanalFilter || $kasirFilter || $statusFilter || $rentang !== 'hari_ini')
                     <a href="{{ route('owner.transaksi') }}" class="inline-flex items-center justify-center px-3 py-2 rounded border border-outline text-label-lg text-on-surface hover:bg-mint transition-colors duration-state-change">Reset</a>
                 @endif
             </div>
@@ -205,7 +214,7 @@
                                     <span class="text-body-sm text-on-surface-variant truncate">
                                         {{ $jam($t['created_at']) }} · {{ $labelKanal[$t['kanal']] }} · {{ $t['pelanggan_nama'] ?? 'Umum' }}
                                     </span>
-                                    <span class="text-body-sm text-on-surface-variant">{{ count($t['detail']) }} barang · {{ $metode }}</span>
+                                    <span class="text-body-sm text-on-surface-variant">{{ count($t['detail']) }} barang · {{ $metode }}{{ $t['kasir_nama'] ? ' · Kasir ' . $t['kasir_nama'] : '' }}</span>
                                 </span>
                                 <span class="flex flex-col items-end gap-0.5 shrink-0">
                                     <span class="text-label-lg tabular-nums {{ $t['status'] === 'dibatalkan' ? 'text-on-surface-variant line-through' : 'text-primary-dark' }}">{{ $rupiah($t['total']) }}</span>
@@ -279,7 +288,7 @@
                             @if ($dipilih['pengambilan'] === 'antar')
                                 <div class="col-span-2 flex flex-col gap-0.5">
                                     <dt class="{{ $label }}">Alamat antar</dt>
-                                    <dd class="text-on-surface">{{ $dipilih['alamat_antar'] }} <span class="text-on-surface-variant">· ±{{ number_format($dipilih['jarak_km'], 2, ',', '.') }} km</span></dd>
+                                    <dd class="text-on-surface">{{ $dipilih['alamat_antar'] }} @if ($dipilih['jarak_km'] > 0)<span class="text-on-surface-variant">· ±{{ number_format($dipilih['jarak_km'], 2, ',', '.') }} km</span>@endif</dd>
                                 </div>
                                 <div class="flex flex-col gap-0.5">
                                     <dt class="{{ $label }}">Pengantar</dt>
@@ -338,12 +347,26 @@
                                         </span>
                                         <span class="text-body-md tabular-nums">{{ $rupiah($p['jumlah']) }}</span>
                                     </div>
+                                    @if ($p['diterima_oleh'])
+                                        <p class="text-body-sm text-on-surface-variant">Diterima kasir {{ $p['diterima_oleh'] }} · <span class="tabular-nums">{{ $tanggal($p['diterima_pada']) }}, {{ $jam($p['diterima_pada']) }}</span></p>
+                                    @endif
+                                    @if ($p['url_bukti'])
+                                        <a href="{{ $p['url_bukti'] }}" target="_blank" rel="noopener" class="self-start text-label-md text-primary hover:underline">Lihat bukti bayar</a>
+                                    @endif
                                     @if ($p['uang_diterima'])
                                         <p class="text-body-sm text-on-surface-variant tabular-nums">Diterima {{ $rupiah($p['uang_diterima']) }} · Kembali {{ $rupiah($p['uang_diterima'] - $p['jumlah']) }}</p>
                                     @endif
                                 </div>
                             @endforeach
                         </section>
+
+                        {{-- Cetak ulang struk: transaksi yang pernah selesai (yang dibatalkan owner tercetak dengan tanda DIBATALKAN) --}}
+                        @if (!empty($dipilih['selesai_pada']))
+                            <a href="{{ route('kasir.struk', $dipilih['id']) }}?cetak=1" target="_blank" rel="noopener" class="self-start inline-flex items-center gap-1 px-4 py-2 rounded bg-white border border-primary text-primary text-label-lg hover:bg-cream transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">print</span>
+                                Cetak Ulang Struk
+                            </a>
+                        @endif
 
                         {{-- Riwayat status (tabel riwayat_status) --}}
                         <section aria-labelledby="judul-riwayat" class="flex flex-col gap-2">

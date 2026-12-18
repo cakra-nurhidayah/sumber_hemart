@@ -19,7 +19,7 @@ class CheckoutRequest extends FormRequest
             'pengambilan' => ['required', 'in:antar,ambil'],
             'alamat_id' => ['nullable', 'required_if:pengambilan,antar', 'integer'],
             'catatan' => ['nullable', 'string', 'max:255'],
-            'metode' => ['required', 'in:cod,qris,transfer'],
+            'metode' => ['required', 'in:cod,qris'],
             'poin_dipakai' => ['nullable', 'integer', 'min:0', 'max:1000000'],
         ];
     }

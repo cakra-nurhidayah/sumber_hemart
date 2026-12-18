@@ -133,7 +133,7 @@
                 @endif
 
                 <ul class="border-t border-outline-variant pt-4 flex flex-col gap-2.5 text-body-md text-on-surface">
-                    @foreach ([['two_wheeler', 'Antar ke rumah, ongkir dihitung dari jarak alamatmu'], ['storefront', 'Bisa juga diambil di toko tanpa ongkir'], ['payments', 'Bayar di tempat (COD), QRIS, atau transfer bank']] as [$ikonInfo, $teksInfo])
+                    @foreach ([['two_wheeler', 'Antar ke rumah, ongkir dihitung dari jarak alamatmu'], ['storefront', 'Bisa juga diambil di toko tanpa ongkir'], ['payments', 'Bayar di tempat (COD) atau QRIS']] as [$ikonInfo, $teksInfo])
                         <li class="flex items-center gap-3">
                             <span class="w-8 h-8 rounded-full bg-cream text-primary-dark flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{ $ikonInfo }}</span></span>
                             {{ $teksInfo }}

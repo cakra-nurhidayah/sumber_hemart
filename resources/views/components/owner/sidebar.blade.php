@@ -1,6 +1,5 @@
 @props([
     'activeNav' => 'beranda',
-    'pendingVerifications' => 0,
     'ownerName' => 'Kak Prasetya',
     'ownerRole' => 'Pemilik Toko',
     'ownerInitials' => 'KP',
@@ -29,7 +28,6 @@
                             @php
                                 $isActive = $activeNav === $item['key'];
                                 $belumAda = $item['href'] === null;
-                                $badge = $item['key'] === 'verifikasi' ? $pendingVerifications : 0;
                             @endphp
                             <li>
                                 <a
@@ -47,11 +45,7 @@
                                         <span class="text-label-lg font-semibold truncate">{{ $item['label'] }}</span>
                                     </span>
 
-                                    @if ($badge > 0)
-                                        <x-owner.status-badge variant="accent" size="sm" class="shrink-0">
-                                            {{ $badge }}
-                                        </x-owner.status-badge>
-                                    @elseif ($belumAda)
+                                    @if ($belumAda)
                                         <span class="text-label-sm text-primary-container/70 shrink-0">Segera</span>
                                     @endif
                                 </a>

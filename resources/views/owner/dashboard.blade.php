@@ -15,7 +15,6 @@
 
 @section('title', 'Beranda Owner — Sumber Hemart')
 @section('active_nav', 'beranda')
-@section('pending_verifications', $pendingVerificationCount)
 
 @section('header')
     <header class="bg-primary-dark text-white px-4 pt-6 pb-6 rounded-b-lg shadow-header lg:bg-transparent lg:text-on-surface lg:px-0 lg:pt-0 lg:pb-0 lg:rounded-none lg:shadow-none relative">
@@ -99,34 +98,6 @@
             @endforeach
         </div>
     </section>
-
-    {{-- Yellow-highlighted Payment Verification Alert Card --}}
-    @if ($pendingVerificationCount > 0)
-        <section aria-label="Peringatan verifikasi pembayaran">
-            <div
-                role="alert"
-                class="w-full bg-cream border border-accent rounded-md p-3 shadow-card flex items-center justify-between gap-3"
-            >
-                <div class="flex items-center gap-3 min-w-0">
-                    <span class="w-9 h-9 lg:w-10 lg:h-10 rounded-full bg-accent text-on-accent flex items-center justify-center shrink-0" aria-hidden="true">
-                        <span class="material-symbols-outlined text-[20px]">fact_check</span>
-                    </span>
-                    <div class="flex flex-col gap-0.5 min-w-0">
-                        <span class="text-label-lg font-semibold text-primary-dark text-pretty">
-                            {{ $pendingVerificationCount }} bukti pembayaran menunggu verifikasi
-                        </span>
-                    </div>
-                </div>
-                <a
-                    href="{{ route('owner.verifikasi') }}"
-                    class="shrink-0 px-4 py-2 rounded bg-primary text-white text-label-md font-semibold transition-colors duration-state-change ease-state-change hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.98]"
-                >
-                    <span class="lg:hidden">Periksa</span>
-                    <span class="hidden lg:inline">Periksa Sekarang</span>
-                </a>
-            </div>
-        </section>
-    @endif
 
     {{-- Two-Column Area on Desktop: Left (Wider) 7-Day Chart + Right Top 5 Products --}}
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-4 items-stretch">

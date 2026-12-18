@@ -4,7 +4,8 @@
     $subMenu = [
         ['id' => 'info-toko', 'label' => 'Info Toko', 'ikon' => 'storefront'],
         ['id' => 'ongkir', 'label' => 'Ongkir', 'ikon' => 'local_shipping'],
-        ['id' => 'pembayaran', 'label' => 'Pembayaran', 'ikon' => 'account_balance'],
+        ['id' => 'pengantar', 'label' => 'Pengantar', 'ikon' => 'two_wheeler'],
+        ['id' => 'pembayaran', 'label' => 'Pembayaran', 'ikon' => 'qr_code_2'],
         ['id' => 'minyak-poin', 'label' => 'Minyak & Poin', 'ikon' => 'water_drop'],
         ['id' => 'akun-staf', 'label' => 'Akun Staf', 'ikon' => 'group'],
     ];
@@ -22,7 +23,6 @@
 
 @section('title', 'Pengaturan Toko — Sumber Hemart')
 @section('active_nav', 'pengaturan')
-@section('pending_verifications', $pendingVerificationCount)
 
 @section('header')
     <header class="bg-primary-dark text-white px-4 pt-6 pb-6 rounded-b-lg shadow-header lg:bg-transparent lg:text-on-surface lg:px-0 lg:pt-0 lg:pb-0 lg:rounded-none lg:shadow-none">
@@ -111,6 +111,7 @@
                                 <span class="{{ $prefix }}">Rp</span>
                                 <input id="minimal-order" type="text" name="minimal_order" inputmode="numeric" required value="{{ $rupiahAngka($pengaturan['minimal_order']) }}" class="input-rupiah {{ $input }} pl-9 tabular-nums">
                             </div>
+                            <p class="{{ $bantuan }}">Isi 0 kalau belanja berapa pun boleh diantar.</p>
                         </div>
                         <div class="flex flex-col gap-1">
                             <label for="jarak-maks" class="{{ $label }}">Maks. jarak antar</label>
@@ -158,25 +159,30 @@
                 </div>
             </x-owner.pengaturan-card>
 
-            {{-- ================= Pembayaran (M1: rekening & QRIS) ================= --}}
-            <x-owner.pengaturan-card :action="route('owner.pengaturan.pembayaran')" id="pembayaran" judul="Pembayaran" ikon="account_balance" deskripsi="Rekening transfer bank dan kode QRIS resmi toko yang tampil saat checkout." :multipart="true">
+            {{-- ================= Pengantar (I3) ================= --}}
+            <x-owner.pengaturan-card :action="route('owner.pengaturan.pengantar')" id="pengantar" judul="Pengantar" ikon="two_wheeler" deskripsi="Nama yang bisa dipilih kasir saat pesanan diantar. Pengantar tidak punya akun.">
+                <div class="flex flex-col gap-1">
+                    <label for="daftar-pengantar" class="{{ $label }}">Daftar nama</label>
+                    <textarea id="daftar-pengantar" name="daftar_pengantar" rows="4" maxlength="3000" placeholder="Contoh:&#10;Asep&#10;Dedi" class="{{ $input }}">{{ $pengaturan['daftar_pengantar'] ?? '' }}</textarea>
+                    <p class="{{ $bantuan }}">Satu nama per baris. Menghapus nama tidak mengubah pesanan yang sudah diantar.</p>
+                </div>
+            </x-owner.pengaturan-card>
+
+            {{-- ================= Pembayaran (M1: QRIS) ================= --}}
+            <x-owner.pengaturan-card :action="route('owner.pengaturan.pembayaran')" id="pembayaran" judul="Pembayaran" ikon="qr_code_2" deskripsi="QRIS resmi toko yang tampil di checkout pelanggan dan di kasir." :multipart="true">
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-                    <div class="md:col-span-7 flex flex-col gap-4">
-                        <div class="flex flex-col gap-1">
-                            <label for="nama-bank" class="{{ $label }}">Nama Bank</label>
-                            <input id="nama-bank" type="text" name="nama_bank" required maxlength="100" value="{{ $pengaturan['nama_bank'] }}" class="{{ $input }}">
-                        </div>
-                        <div class="flex flex-col gap-1">
-                            <label for="no-rekening" class="{{ $label }}">Nomor Rekening</label>
-                            <input id="no-rekening" type="text" name="no_rekening" required maxlength="30" inputmode="numeric" autocomplete="off" value="{{ $pengaturan['no_rekening'] }}" class="{{ $input }} font-mono text-mono-sm">
-                        </div>
-                        <div class="flex flex-col gap-1">
-                            <label for="nama-pemilik" class="{{ $label }}">Nama Pemilik Rekening</label>
-                            <input id="nama-pemilik" type="text" name="nama_pemilik_rekening" required maxlength="100" value="{{ $pengaturan['nama_pemilik_rekening'] }}" class="{{ $input }}">
-                        </div>
+                    <div class="md:col-span-7 flex flex-col gap-3">
+                        @unless ($urlQris)
+                            <p class="rounded-md bg-mint px-3 py-2 text-body-md text-on-surface">QRIS belum diunggah, jadi pelanggan online baru bisa memilih COD.</p>
+                        @endunless
+                        <ol class="list-decimal pl-5 flex flex-col gap-1 text-body-md text-on-surface">
+                            <li>Pelanggan memilih QRIS, memindai gambar ini, lalu mengunggah bukti bayar.</li>
+                            <li>Kasir mengecek uangnya sudah masuk, lalu menerima pembayarannya.</li>
+                            <li>Pesanan disiapkan. Nama kasirnya tercatat di Transaksi dan Laporan.</li>
+                        </ol>
                         <p class="flex items-start gap-2 rounded-md bg-cream border border-accent px-3 py-2 text-body-sm text-on-surface">
-                            <span class="material-symbols-outlined text-[18px] text-on-accent" aria-hidden="true">warning</span>
-                            <span>Periksa ulang sebelum menyimpan. Rekening dan QRIS ini langsung dipakai pelanggan untuk membayar.</span>
+                            <span class="material-symbols-outlined text-[18px] text-on-accent shrink-0" aria-hidden="true">warning</span>
+                            <span>Periksa ulang sebelum menyimpan. QRIS ini langsung dipakai pelanggan untuk membayar.</span>
                         </p>
                     </div>
 
@@ -187,10 +193,10 @@
                                 <img id="qris-preview" src="{{ $urlQris ?? '' }}" alt="Pratinjau QRIS toko" class="{{ $urlQris ? '' : 'hidden' }} w-full h-full object-contain">
                                 <span id="qris-ikon" class="{{ $urlQris ? 'hidden' : '' }} material-symbols-outlined text-[56px] text-primary-dark" aria-hidden="true">qr_code_2</span>
                             </span>
-                            <span id="qris-nama" class="text-label-md text-primary-dark break-all">{{ $pengaturan['gambar_qris'] ?? 'Belum ada gambar QRIS' }}</span>
+                            <span id="qris-nama" class="text-label-md text-primary-dark break-all">{{ $urlQris ? 'QRIS sedang dipakai' : 'Belum ada gambar QRIS' }}</span>
                             <span class="text-body-sm text-on-surface-variant">PNG atau JPG, maks. 2 MB</span>
-                            <span class="px-3 py-1 rounded bg-primary text-white text-label-sm">Ganti Gambar QRIS</span>
-                            <input id="qris-file" type="file" name="gambar_qris" accept="image/png,image/jpeg" class="sr-only">
+                            <span class="px-3 py-1 rounded bg-primary text-white text-label-sm">{{ $urlQris ? 'Ganti' : 'Pilih' }} Gambar QRIS</span>
+                            <input id="qris-file" type="file" name="gambar_qris" accept="image/png,image/jpeg" required class="sr-only">
                         </label>
                         <p id="qris-error" class="hidden text-body-sm text-danger" role="alert"></p>
                     </div>
@@ -533,7 +539,7 @@
             const pengamat = new IntersectionObserver(function (entries) {
                 entries.forEach((en) => { if (en.isIntersecting) tandaiMenu(en.target.id); });
             }, { rootMargin: '-30% 0px -60% 0px' });
-            document.querySelectorAll('#info-toko, #ongkir, #pembayaran, #minyak-poin, #akun-staf').forEach((s) => pengamat.observe(s));
+            document.querySelectorAll('#info-toko, #ongkir, #pengantar, #pembayaran, #minyak-poin, #akun-staf').forEach((s) => pengamat.observe(s));
             tandaiMenu('info-toko');
 
             // Peringatan kalau keluar halaman dengan perubahan yang belum disimpan

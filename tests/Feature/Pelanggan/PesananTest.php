@@ -37,7 +37,7 @@ class PesananTest extends TestCase
 
     public function test_pelanggan_tidak_bisa_membuka_pesanan_orang_lain(): void
     {
-        $milikB = $this->pesan(User::factory()->create(), 'transfer');
+        $milikB = $this->pesan(User::factory()->create(), 'qris');
         $a = $this->pelanggan;
 
         $this->actingAs($a)->get(route('pelanggan.pesanan.detail', $milikB->id))->assertNotFound();
@@ -61,13 +61,13 @@ class PesananTest extends TestCase
     {
         $lihat = fn (Penjualan $p) => $this->actingAs($this->pelanggan)->get(route('pelanggan.pesanan.detail', $p->id))->assertOk();
 
-        $transfer = $this->pesan($this->pelanggan, 'transfer', 4, ['pengambilan' => 'antar', 'alamat_id' => $this->alamatDekat->id]);
-        $lihat($transfer)->assertSeeInOrder(['Pesanan Diterima', 'Menunggu Pembayaran', 'Pesanan Dikemas', 'Pesanan Diantar', 'Pesanan Telah Sampai']);
-        $transfer->forceFill(['status' => 'diantar', 'nama_pengantar' => 'Asep Kurir'])->save();
+        $qris = $this->pesan($this->pelanggan, 'qris', 4, ['pengambilan' => 'antar', 'alamat_id' => $this->alamatDekat->id]);
+        $lihat($qris)->assertSeeInOrder(['Pesanan Diterima', 'Menunggu Pembayaran', 'Pesanan Dikemas', 'Pesanan Diantar', 'Pesanan Telah Sampai']);
+        $qris->forceFill(['status' => 'diantar', 'nama_pengantar' => 'Asep Kurir'])->save();
         foreach (['baru', 'disiapkan', 'diantar'] as $ke) {
-            $transfer->riwayatStatus()->create(['ke_status' => $ke]);
+            $qris->riwayatStatus()->create(['ke_status' => $ke]);
         }
-        $lihat($transfer)->assertSeeInOrder(['Pesanan Diterima', 'Pembayaran Berhasil', 'Pesanan Dikemas', 'Pesanan Diantar', 'Pesanan Telah Sampai'])
+        $lihat($qris)->assertSeeInOrder(['Pesanan Diterima', 'Pembayaran Berhasil', 'Pesanan Dikemas', 'Pesanan Diantar', 'Pesanan Telah Sampai'])
             ->assertDontSee('Asep Kurir');
 
         // COD ambil di toko: tanpa langkah pembayaran
@@ -94,9 +94,9 @@ class PesananTest extends TestCase
         $this->assertSame('disiapkan', $q->fresh()->status);
     }
 
-    public function test_transfer_lunas_tidak_bisa_dibatalkan_pelanggan(): void
+    public function test_qris_lunas_tidak_bisa_dibatalkan_pelanggan(): void
     {
-        $p = $this->pesan($this->pelanggan, 'transfer');
+        $p = $this->pesan($this->pelanggan, 'qris');
         $p->forceFill(['status' => 'baru'])->save();
         Pembayaran::where('penjualan_id', $p->id)->update(['status' => 'lunas']);
 
@@ -132,7 +132,7 @@ class PesananTest extends TestCase
     public function test_lewat_batas_bayar_dibatalkan_otomatis_kecuali_bukti_sedang_dicek(): void
     {
         Storage::fake('local');
-        $tanpaBukti = $this->pesan($this->pelanggan, 'transfer', 3);
+        $tanpaBukti = $this->pesan($this->pelanggan, 'qris', 3);
         $denganBukti = $this->pesan($this->pelanggan, 'qris', 2);
         $this->actingAs($this->pelanggan)->post(route('pelanggan.bayar.store', $denganBukti->id), ['bukti' => $this->bukti()]);
         $this->assertSame(25, $this->minyak->fresh()->stok);
@@ -157,5 +157,54 @@ class PesananTest extends TestCase
         $this->actingAs($this->pelanggan)->post(route('pelanggan.pesanan.ulang', $p->id))
             ->assertRedirect(route('pelanggan.keranjang'))
             ->assertSessionHas('keranjang', [$this->minyakPcs->id => 2]);
+    }
+
+    public function test_bukti_sedang_dicek_tidak_bisa_dibatalkan_pelanggan(): void
+    {
+        Storage::fake('local');
+        $p = $this->pesan($this->pelanggan, 'qris');
+        $this->actingAs($this->pelanggan)->get(route('pelanggan.pesanan.detail', $p->id))->assertSee('Batalkan Pesanan');
+        $this->actingAs($this->pelanggan)->post(route('pelanggan.bayar.store', $p->id), ['bukti' => $this->bukti()])->assertSessionHasNoErrors();
+
+        $this->actingAs($this->pelanggan)->get(route('pelanggan.pesanan.detail', $p->id))->assertOk()->assertDontSee('Batalkan Pesanan');
+        $this->actingAs($this->pelanggan)->patch(route('pelanggan.pesanan.batal', $p->id), ['alasan_batal' => 'Tidak jadi beli'])->assertSessionHasErrors('alasan_batal');
+        $this->assertSame('menunggu_pembayaran', $p->fresh()->status);
+        $this->assertSame(28, $this->minyak->fresh()->stok);
+    }
+
+    public function test_bukti_ditolak_setelah_batas_lewat_masih_bisa_unggah_ulang_60_menit(): void
+    {
+        Storage::fake('local');
+        $kasir = User::factory()->kasir()->create();
+        $tolak = fn (Penjualan $p) => $this->actingAs($kasir)->patch(route('kasir.pesanan.bayar.tolak', $p), [
+            'bukti_id' => Pembayaran::where('penjualan_id', $p->id)->sole()->bukti()->max('id'), 'alasan_tolak' => 'Nominal kurang',
+        ])->assertSessionHasNoErrors();
+        $unggah = fn (Penjualan $p) => $this->actingAs($this->pelanggan)->post(route('pelanggan.bayar.store', $p->id), ['bukti' => $this->bukti()]);
+
+        // Ditolak cepat: sisa waktu awal (110 menit) tidak dipotong jadi 60
+        $cepat = $this->pesan($this->pelanggan, 'qris', 1);
+        $batasAwal = $cepat->batas_bayar;
+        $this->travel(10)->minutes();
+        $unggah($cepat);
+        $tolak($cepat);
+        $this->assertTrue($cepat->fresh()->batas_bayar->equalTo($batasAwal));
+
+        // Baru ditolak 130 menit setelah pesan: batas jadi 60 menit dari sekarang, tidak langsung batal
+        $lambat = $this->pesan($this->pelanggan, 'qris', 1);
+        $unggah($lambat);
+        $this->travel(130)->minutes();
+        $tolak($lambat);
+        $this->artisan('pesanan:batalkan-kedaluwarsa')->assertSuccessful();
+        $this->assertSame('menunggu_pembayaran', $lambat->fresh()->status);
+        $this->assertTrue($lambat->fresh()->batas_bayar->equalTo(now()->addMinutes(60)));
+
+        $this->travel(59)->minutes();
+        $unggah($lambat)->assertSessionHasNoErrors();
+        $tolak($lambat);
+
+        // Tidak diunggah lagi sampai batas baru → baru dibatalkan sistem
+        $this->travel(61)->minutes();
+        $this->artisan('pesanan:batalkan-kedaluwarsa')->assertSuccessful();
+        $this->assertSame('dibatalkan', $lambat->fresh()->status);
     }
 }

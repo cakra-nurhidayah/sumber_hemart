@@ -7,7 +7,7 @@
 --}}
 
 @php
-    // Dari PosController@index: $hariIni, $kategori, $varianKasir (grid awal ±30), $pengaturan, $rekening, $tokenForm.
+    // Dari PosController@index: $hariIni, $kategori, $varianKasir (grid awal ±30), $pengaturan, $urlQris, $tokenForm.
     // $namaKasir & $pesananBaru dari View Composer (AppServiceProvider). Member dicari lewat endpoint JSON.
     $transaksiBaru = session('transaksiBaru');
 
@@ -290,8 +290,8 @@
 
             <fieldset class="flex flex-col gap-2">
                 <legend class="text-label-md text-primary-dark pb-1">Metode bayar</legend>
-                <div class="grid grid-cols-3 gap-2">
-                    @foreach (['tunai' => ['Tunai', 'payments'], 'qris' => ['QRIS', 'qr_code_2'], 'transfer' => ['Transfer', 'account_balance']] as $m => [$lbl, $ikon])
+                <div class="grid grid-cols-2 gap-2">
+                    @foreach (['tunai' => ['Tunai', 'payments'], 'qris' => ['QRIS', 'qr_code_2']] as $m => [$lbl, $ikon])
                         <label class="flex flex-col items-center gap-1 rounded-md border-2 border-outline-variant py-2.5 cursor-pointer transition-colors duration-state-change hover:bg-mint has-[:checked]:border-primary has-[:checked]:bg-mint has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary">
                             <input type="radio" name="metode" value="{{ $m }}" class="input-metode sr-only" @checked($loop->first)>
                             <span class="material-symbols-outlined text-[24px] text-primary-dark" aria-hidden="true">{{ $ikon }}</span>
@@ -326,23 +326,6 @@
                 @else
                     <p class="rounded-md bg-mint px-3 py-2 text-body-md text-on-surface">Minta pelanggan memindai QRIS toko di meja kasir sebesar <strong id="qris-nominal" class="tabular-nums"></strong>. Cek notifikasi dana masuk di HP toko sebelum menyelesaikan.</p>
                 @endif
-                <label class="flex items-start gap-2 text-body-md text-on-surface cursor-pointer">
-                    <input type="checkbox" class="cek-dana mt-0.5 w-4 h-4 accent-primary shrink-0">
-                    Dana QRIS sudah masuk sesuai nominal.
-                </label>
-            </div>
-
-            {{-- Transfer --}}
-            <div id="panel-transfer" class="hidden flex-col gap-3">
-                <div class="rounded-md bg-mint px-3 py-2 flex flex-col gap-0.5">
-                    <span class="text-body-sm text-on-surface-variant">Transfer ke rekening toko</span>
-                    <span class="text-label-lg text-on-surface">{{ $rekening['bank'] }} · <span class="font-mono">{{ $rekening['nomor'] }}</span></span>
-                    <span class="text-body-sm text-on-surface-variant">a.n. {{ $rekening['atas_nama'] }}</span>
-                </div>
-                <label class="flex items-start gap-2 text-body-md text-on-surface cursor-pointer">
-                    <input type="checkbox" class="cek-dana mt-0.5 w-4 h-4 accent-primary shrink-0">
-                    Transfer sudah masuk sesuai nominal (dicek di HP toko / m-banking).
-                </label>
             </div>
 
             <p id="bayar-pesan" class="hidden rounded-md bg-danger-container px-3 py-2 text-body-sm text-on-danger-container" role="alert"></p>
@@ -895,11 +878,10 @@
 
             function sinkronMetode() {
                 const m = metodeAktif();
-                ['tunai', 'qris', 'transfer'].forEach((x) => {
+                ['tunai', 'qris'].forEach((x) => {
                     $('panel-' + x).classList.toggle('hidden', x !== m);
                     $('panel-' + x).classList.toggle('flex', x === m);
                 });
-                formBayar.querySelectorAll('.cek-dana').forEach((c) => { c.checked = false; });
                 cekBayar();
                 if (m === 'tunai') uang.focus();
             }
@@ -918,8 +900,6 @@
                     const terima = angka(uang.value);
                     $('kembalian').textContent = terima >= total ? rupiah(terima - total) : '—';
                     ok = ok && terima >= total;
-                } else {
-                    ok = ok && !!formBayar.querySelector('#panel-' + m + ' .cek-dana:checked');
                 }
                 $('selesaikan').disabled = !ok;
             }
@@ -947,7 +927,6 @@
 
             $('tombol-bayar').addEventListener('click', bukaBayar);
             formBayar.querySelectorAll('.input-metode').forEach((r) => r.addEventListener('change', sinkronMetode));
-            formBayar.addEventListener('change', (e) => { if (e.target.matches('.cek-dana')) cekBayar(); });
             uang.addEventListener('input', function () {
                 const d = this.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
                 this.value = d ? Number(d).toLocaleString('id-ID') : '';
@@ -1009,7 +988,7 @@
                 sessionStorage.removeItem(KUNCI_SIMPAN);
                 $('sukses-faktur').textContent = t.no_faktur;
                 $('sukses-total').textContent = rupiah(t.total) + (t.potongan_poin ? ' (poin −' + rupiah(t.potongan_poin) + ')' : '');
-                $('sukses-metode').textContent = { tunai: 'Tunai', qris: 'QRIS', transfer: 'Transfer' }[t.metode] || t.metode;
+                $('sukses-metode').textContent = { tunai: 'Tunai', qris: 'QRIS' }[t.metode] || t.metode;
                 $('sukses-kembalian').textContent = rupiah(t.kembalian);
                 $('sukses-struk').href = t.url_struk;
                 const wa = $('sukses-wa');

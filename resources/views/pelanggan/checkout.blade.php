@@ -8,7 +8,7 @@
 --}}
 
 @php
-    // Dari CheckoutController@create: $pengaturan, $pelanggan, $alamat, $sudahTutup, $item (keranjang valid), $tokenForm
+    // Dari CheckoutController@create: $pengaturan, $pelanggan, $metodeTersedia, $alamat, $sudahTutup, $item (keranjang valid), $tokenForm
     // Tutup punya dua sebab: belum jam buka (bisa pesan nanti hari ini) atau lewat jam pesan terakhir (besok)
     $belumBuka = $sudahTutup && now()->format('H:i') < $pengaturan['jam_buka'];
     $subtotal = array_sum(array_column($item, 'subtotal'));
@@ -25,9 +25,10 @@
     $tombolTerima = 'flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-3 rounded px-2 py-3 text-center sm:text-left text-on-surface cursor-pointer transition-colors duration-state-change hover:bg-mint has-[:checked]:bg-primary has-[:checked]:text-white has-[:disabled]:opacity-50 has-[:disabled]:cursor-not-allowed has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary has-[:focus-visible]:ring-offset-2';
     $caraBayar = [
         ['nilai' => 'cod', 'ikon' => 'payments', 'nama' => 'Bayar di Tempat (COD)', 'ket' => 'Bayar tunai ke pengantar saat barang sampai.', 'lencana' => 'Paling mudah'],
-        ['nilai' => 'transfer', 'ikon' => 'account_balance', 'nama' => 'Transfer Bank', 'ket' => 'Transfer ke rekening ' . ($pengaturan['rekening']['bank'] !== '—' ? $pengaturan['rekening']['bank'] . ' ' : '') . 'toko, lalu unggah bukti.', 'lencana' => null],
         ['nilai' => 'qris', 'ikon' => 'qr_code_2', 'nama' => 'QRIS', 'ket' => 'Scan QRIS toko, lalu unggah bukti bayar.', 'lencana' => null],
     ];
+    // QRIS tidak ditawarkan selama owner belum mengunggah gambarnya (server juga menolak)
+    $caraBayar = array_values(array_filter($caraBayar, fn ($c) => in_array($c['nilai'], $metodeTersedia, true)));
 
     $dataCheckout = [
         'toko' => ['lat' => $pengaturan['lat_toko'], 'lng' => $pengaturan['lng_toko']],
@@ -168,10 +169,12 @@
                         </label>
                     @endforeach
                 </div>
+                @if (count($caraBayar) > 1)
                 <p class="flex items-start gap-3 rounded-md bg-cream px-3 py-3 text-body-sm text-on-surface">
                     <span class="material-symbols-outlined text-[24px] text-primary-dark shrink-0" aria-hidden="true">verified_user</span>
-                    <span><strong class="text-label-lg text-primary-dark">Pembayaran langsung ke toko</strong><br>Bukti transfer dan QRIS dicek toko dulu sebelum pesanan disiapkan.</span>
+                    <span><strong class="text-label-lg text-primary-dark">Pembayaran langsung ke toko</strong><br>Bukti bayar QRIS dicek toko dulu sebelum pesanan disiapkan.</span>
                 </p>
+                @endif
                 <p id="info-bayar-online" class="hidden rounded-md bg-cream px-3 py-2 text-body-sm text-on-surface">
                     Unggah bukti bayar paling lambat {{ intdiv($pengaturan['batas_bayar_menit'], 60) }} jam setelah pesanan dibuat. Lewat dari itu pesanan otomatis batal.
                 </p>

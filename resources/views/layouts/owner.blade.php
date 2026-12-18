@@ -12,13 +12,12 @@
 <body class="bg-mint text-on-surface font-body antialiased">
     @php
         $activeNav = trim($__env->yieldContent('active_nav', 'beranda'));
-        $pendingVerifications = (int) trim($__env->yieldContent('pending_verifications', '0'));
 
         // Satu sumber daftar menu (grup Utama / Barang / Lainnya). Nanti diisi lewat View Composer.
         $menuOwner = include resource_path('views/owner/partials/menu-owner.php');
 
         // HP & tablet: 4 menu di nav bawah, sisanya di sheet "Lainnya" (tetap dikelompokkan)
-        $kunciBawah = ['beranda', 'verifikasi', 'produk', 'laporan'];
+        $kunciBawah = ['beranda', 'transaksi', 'produk', 'laporan'];
         $navItems = array_values(array_filter(
             array_merge(...array_column($menuOwner, 'item')),
             fn ($i) => in_array($i['key'], $kunciBawah, true)
@@ -41,7 +40,6 @@
     <div class="min-h-screen flex bg-mint relative lg:pl-64">
         <x-owner.sidebar
             :active-nav="$activeNav"
-            :pending-verifications="$pendingVerifications"
             :menu="$menuOwner"
             :owner-name="$namaPengguna"
             owner-role="Pemilik Toko"
@@ -110,7 +108,6 @@
                 @foreach ($navItems as $item)
                     @php
                         $isActive = $activeNav === $item['key'];
-                        $badge = $item['key'] === 'verifikasi' ? $pendingVerifications : 0;
                     @endphp
                     <li>
                         <a
@@ -123,12 +120,6 @@
                                 @if ($isActive) style="font-variation-settings: 'FILL' 1;" @endif
                                 aria-hidden="true"
                             >{{ $item['icon'] }}</span>
-
-                            @if ($badge > 0)
-                                <x-owner.status-badge variant="accent" size="xs" class="absolute top-0.5 right-3">
-                                    {{ $badge }}
-                                </x-owner.status-badge>
-                            @endif
 
                             <span class="text-label-sm font-semibold">{{ $item['label'] }}</span>
                         </a>

@@ -69,9 +69,22 @@ class CheckoutTest extends TestCase
         $this->assertSame(30, $this->minyak->fresh()->stok);
     }
 
-    public function test_transfer_menunggu_pembayaran_dengan_batas_bayar_lalu_ke_halaman_bayar(): void
+    public function test_tanpa_minimal_belanja_tetap_bisa_diantar_dan_ongkir_tetap_dibayar(): void
     {
-        $res = $this->checkout($this->pelanggan, [$this->minyakPcs->id => 1], ['metode' => 'transfer']);
+        \App\Models\Pengaturan::simpan(['minimal_order' => 0]);
+        $this->actingAs($this->pelanggan)->withSession(['keranjang' => [$this->minyakPcs->id => 1]]);
+        $this->get(route('pelanggan.keranjang'))->assertOk()->assertDontSee('id="kotak-minimal"', false);
+        $this->get(route('pelanggan.beranda'))->assertOk()->assertSee('Tanpa minimal');
+        $this->get(route('pelanggan.checkout'))->assertOk()->assertDontSee('Antar tersedia mulai belanja');
+
+        $this->checkout($this->pelanggan, [$this->minyakPcs->id => 1], ['pengambilan' => 'antar', 'alamat_id' => $this->alamatDekat->id])->assertSessionHasNoErrors();
+        $p = Penjualan::sole();
+        $this->assertSame([18500, 10000, 28500], [$p->subtotal, $p->ongkir, $p->total]);
+    }
+
+    public function test_qris_menunggu_pembayaran_dengan_batas_bayar_lalu_ke_halaman_bayar(): void
+    {
+        $res = $this->checkout($this->pelanggan, [$this->minyakPcs->id => 1], ['metode' => 'qris']);
         $p = Penjualan::sole();
         $res->assertRedirect(route('pelanggan.bayar', $p->id));
         $this->assertSame('menunggu_pembayaran', $p->status);
@@ -137,5 +150,18 @@ class CheckoutTest extends TestCase
         // Jumlah melebihi stok → kembali ke keranjang
         $this->actingAs($this->pelanggan)->withSession(['keranjang' => [$this->minyakDus->id => 3]])
             ->get(route('pelanggan.checkout'))->assertRedirect(route('pelanggan.keranjang'));
+    }
+
+    public function test_qris_hanya_tersedia_kalau_gambarnya_ada_dan_transfer_sudah_dihapus(): void
+    {
+        $lihat = fn () => $this->actingAs($this->pelanggan)->withSession(['keranjang' => [$this->minyakPcs->id => 1]])->get(route('pelanggan.checkout'))->assertOk();
+        $lihat()->assertSee('value="qris"', false)->assertDontSee('value="transfer"', false);
+        $this->checkout($this->pelanggan, [$this->minyakPcs->id => 1], ['metode' => 'transfer'])->assertSessionHasErrors('metode');
+
+        \App\Models\Pengaturan::simpan(['gambar_qris' => null]);
+        $lihat()->assertSee('value="cod"', false)->assertDontSee('value="qris"', false);
+        $this->checkout($this->pelanggan, [$this->minyakPcs->id => 1], ['metode' => 'qris'])->assertSessionHasErrors('metode');
+        $this->assertSame([0, 30], [Penjualan::count(), $this->minyak->fresh()->stok]);
+        $this->checkout($this->pelanggan, [$this->minyakPcs->id => 1])->assertSessionHasNoErrors();
     }
 }

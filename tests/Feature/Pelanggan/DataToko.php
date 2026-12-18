@@ -31,6 +31,7 @@ trait DataToko
             'nama_toko' => 'Sumber Hemart', 'lat_toko' => '-6.5538989', 'lng_toko' => '107.7679556',
             'tarif_ongkir_per_km' => 5000, 'jarak_maks_km' => 10, 'minimal_order' => 50000,
             'jam_buka' => '07:00', 'jam_pesan_terakhir' => '20:00', 'jam_tutup' => '21:00', 'batas_bayar_menit' => 120,
+            'gambar_qris' => 'qris/uji.png',
             'nilai_poin_rupiah' => 1000, 'minimal_tukar_poin' => 8,
         ]);
 

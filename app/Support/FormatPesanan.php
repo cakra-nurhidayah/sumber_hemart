@@ -18,6 +18,7 @@ class FormatPesanan
         return [
             'id' => $p->id,
             'no_faktur' => $p->no_faktur,
+            'kanal' => $p->kanal,
             'created_at' => $p->created_at->toDateTimeString(),
             'status' => $p->status,
             'pengambilan' => $p->pengambilan,

@@ -124,7 +124,6 @@
 
 @section('title', 'Laporan — Sumber Hemart')
 @section('active_nav', 'laporan')
-@section('pending_verifications', $pendingVerificationCount)
 
 @section('header')
     <header class="bg-primary-dark text-white px-4 pt-6 pb-6 rounded-b-lg shadow-header lg:bg-transparent lg:text-on-surface lg:px-0 lg:pt-0 lg:pb-0 lg:rounded-none lg:shadow-none">
@@ -169,8 +168,7 @@
                 </div>
             </div>
 
-            {{-- TODO backend: controller membaca dari, sampai, kanal (validasi: dari <= sampai, rentang maksimal) --}}
-            <form method="GET" action="{{ url()->current() }}" class="grid grid-cols-2 md:grid-cols-[repeat(3,minmax(0,1fr))_auto] gap-2 md:gap-3 md:items-end">
+            <form method="GET" action="{{ url()->current() }}" class="grid grid-cols-2 md:grid-cols-[repeat(3,minmax(0,1fr))_auto_auto] gap-2 md:gap-3 md:items-end">
                 <input type="hidden" name="tab" value="penjualan">
                 <input type="hidden" name="periode" value="{{ $periode }}">
                 <label class="flex flex-col gap-1">
@@ -189,9 +187,14 @@
                         <option value="online" @selected($kanal === 'online')>Online</option>
                     </select>
                 </label>
-                <button type="submit" class="col-span-2 md:col-span-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded bg-primary text-white text-label-lg transition-colors duration-state-change hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <button type="submit" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded bg-primary text-white text-label-lg transition-colors duration-state-change hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     <span class="material-symbols-outlined text-[18px]" aria-hidden="true">filter_alt</span>
                     Terapkan
+                </button>
+                {{-- Mengunduh sesuai isian filter di form ini, tanpa harus menekan Terapkan dulu --}}
+                <button type="submit" formaction="{{ route('owner.laporan.ekspor') }}" title="File CSV, bisa dibuka di Excel" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded border border-primary bg-white text-primary text-label-lg whitespace-nowrap transition-colors duration-state-change hover:bg-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
+                    Ekspor Laporan
                 </button>
             </form>
         </section>
@@ -326,6 +329,39 @@
                     @endif
                 </article>
             @endforeach
+        </section>
+
+        {{-- Per kasir: siapa menerima uang berapa (17 Des) --}}
+        <section aria-labelledby="per-kasir-title" class="bg-white rounded-md shadow-card flex flex-col overflow-hidden">
+            <header class="px-4 py-3 border-b border-outline-variant flex flex-col gap-0.5">
+                <h2 id="per-kasir-title" class="font-display text-title-md text-primary-dark">Per Kasir</h2>
+                <p class="text-body-sm text-on-surface-variant">Uang yang diterima tiap kasir, termasuk ongkir.</p>
+            </header>
+            @if (count($penjualanPerKasir) === 0)
+                <p class="px-4 py-8 text-center text-body-md text-on-surface-variant">Belum ada penjualan di periode ini.</p>
+            @else
+                <div class="hidden md:grid grid-cols-[minmax(0,1fr)_6rem_9rem_9rem_9.5rem] gap-3 px-4 py-2.5 border-b border-outline-variant bg-cream" aria-hidden="true">
+                    <span class="text-label-md text-primary-dark">Kasir</span>
+                    <span class="text-label-md text-primary-dark text-right">Transaksi</span>
+                    <span class="text-label-md text-primary-dark text-right">Tunai & COD</span>
+                    <span class="text-label-md text-primary-dark text-right">QRIS</span>
+                    <span class="text-label-md text-primary-dark text-right">Total</span>
+                </div>
+                <ul class="divide-y divide-outline-variant">
+                    @foreach ($penjualanPerKasir as $k)
+                        <li class="px-4 py-3 grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_6rem_9rem_9rem_9.5rem] gap-x-3 gap-y-0.5 items-center">
+                            <span class="text-body-md text-on-surface truncate">{{ $k['nama'] ?? 'Kasir belum tercatat' }}</span>
+                            <span class="md:hidden row-span-3 text-label-lg text-primary-dark tabular-nums text-right">{{ $rupiah($k['total']) }}</span>
+                            <span class="md:hidden text-body-sm text-on-surface-variant tabular-nums">{{ $angka($k['jumlah_transaksi']) }} transaksi</span>
+                            <span class="md:hidden text-body-sm text-on-surface-variant tabular-nums">Tunai & COD {{ $rupiah($k['tunai']) }} • QRIS {{ $rupiah($k['qris']) }}</span>
+                            <span class="hidden md:block text-body-md text-on-surface text-right tabular-nums">{{ $angka($k['jumlah_transaksi']) }}</span>
+                            <span class="hidden md:block text-body-md text-on-surface text-right tabular-nums">{{ $rupiah($k['tunai']) }}</span>
+                            <span class="hidden md:block text-body-md text-on-surface text-right tabular-nums">{{ $rupiah($k['qris']) }}</span>
+                            <span class="hidden md:block text-label-lg text-primary-dark text-right tabular-nums">{{ $rupiah($k['total']) }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
         </section>
 
         {{-- Rincian per hari / bulan --}}

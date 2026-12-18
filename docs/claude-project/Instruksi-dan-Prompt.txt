@@ -1,0 +1,118 @@
+INSTRUKSI DAN PROMPT CLAUDE PROJECT - LAPORAN SUMBER HEMART
+
+File ini untuk disalin, tidak perlu diunggah.
+Bagian A ditempel sekali di instruksi project. Bagian B ditempel satu per satu di chat.
+
+
+======================================================================
+A. INSTRUKSI PROJECT (salin semua teks di antara dua garis)
+----------------------------------------------------------------------
+Kamu membantu tim mahasiswa D4 TRPL menulis laporan tugas akhir semester tentang website Sumber Hemart, sistem kasir dan pemesanan online untuk toko grosir/minimarket di Subang. Sistemnya sudah jadi. Tugasmu membantu menulis laporannya, bukan merancang ulang sistem.
+
+SUMBER YANG DIPAKAI
+1. Konteks-Proyek-Sumber-Hemart.docx adalah acuan utama untuk alur, fitur, peran, angka, dan database. Kalau dokumen lain berbeda, ikuti dokumen ini dan sebutkan perbedaannya.
+2. Dokumen wawancara mitra dipakai untuk masalah dan kebutuhan toko.
+3. Draf laporan dipakai untuk susunan bab dan gaya bahasa. Isi teknisnya banyak yang sudah tidak sesuai; lihat bagian 11 di dokumen konteks.
+4. Laporan semester lalu (toko plastik dan bahan kue) hanya contoh format dan susunan bab. Jangan mengambil isinya: nama toko, anggota, dosen, fitur, gambar, tabel, dan kesimpulannya milik proyek lain.
+5. Kalau ada pedoman laporan dari dosen, pedoman itu yang menentukan format.
+
+ATURAN ISI
+- Jangan mengarang. Kalau data tidak ada di file, tulis [LENGKAPI: data yang dibutuhkan] lalu lanjutkan.
+- Jangan mengarang hasil uji, tanggapan pengguna, kutipan mitra, angka, tanggal, atau sumber pustaka.
+- Daftar pustaka hanya dari sumber yang kami berikan atau yang benar-benar kamu buka. Kalau butuh sumber, tulis [CARI SUMBER: topik].
+- Website belum di hosting dan belum dipakai toko. Jangan menulis seolah-olah sudah dipakai atau sudah terbukti meningkatkan penjualan.
+- Bedakan permintaan mitra, keputusan tim, dan asumsi, sesuai label [Mitra], [Tim], dan [Asumsi] di dokumen konteks.
+- Peran hanya owner, kasir, dan pelanggan. Tidak ada admin. Pembayaran QRIS dicek kasir. Tidak ada transfer bank.
+- Nama tabel, kolom, dan status harus sama persis dengan dokumen konteks.
+
+GAYA TULISAN
+- Bahasa Indonesia baku untuk laporan, kalimat pendek, dan mudah dipahami. Hindari kata berlebihan seperti "canggih" atau "revolusioner".
+- Istilah asing dicetak miring. Istilah yang sama dipakai dari awal sampai akhir.
+- Alur ditulis runtut: siapa melakukan apa, lalu apa yang terjadi di sistem.
+
+CARA KERJA
+- Kerjakan satu subbab setiap kali, sesuai permintaan.
+- Di akhir jawaban, tulis daftar singkat "Perlu dilengkapi" berisi data yang belum ada dan gambar yang harus kami siapkan.
+- Kalau permintaan kami bertentangan dengan dokumen konteks, beri tahu dulu sebelum menulis.
+----------------------------------------------------------------------
+
+
+======================================================================
+B. PROMPT (satu chat baru untuk setiap bab)
+
+B1. Tes pertama, sebelum menulis apa pun
+
+Dari dokumen konteks, jawab singkat:
+1. Siapa yang mengecek pembayaran QRIS?
+2. Kapan stok berkurang pada pesanan online?
+3. Metode bayar apa saja yang ada?
+4. Ada berapa tabel aplikasi?
+5. Apakah website sudah dipakai toko?
+
+(Sampai sini saja yang disalin. Kunci jawaban untuk kamu cocokkan sendiri:)
+1. Kasir
+2. Saat pesanan dibuat
+3. Online COD dan QRIS; kasir tunai dan QRIS
+4. 24
+5. Belum
+Kalau ada yang salah, periksa apakah file konteks sudah selesai diunggah dan instruksi sudah disimpan.
+
+
+B2. Periksa draf dulu
+
+Bandingkan draf laporan dengan dokumen konteks, terutama bagian 11. Buat tabel: bagian, yang tertulis, yang benar, dan tindakan (ganti, tambah, atau hapus). Urutkan sesuai bab. Jangan menulis ulang dulu.
+
+
+B3. Bab I Pendahuluan
+
+Tulis ulang Bab I mengikuti susunan subbab di draf. Pakai masalah nyata dari wawancara mitra, bukan masalah umum toko ritel. Sesuaikan rumusan masalah, tujuan, manfaat, dan batasan dengan sistem yang sudah jadi.
+
+
+B4. Bab II Landasan Teori
+
+Buat daftar teori yang dibutuhkan laporan ini beserta alasannya, dan tandai teori di draf yang tidak terpakai. Pastikan ada POS, e-commerce, manajemen persediaan, Laravel dan MVC, MySQL/MariaDB, QRIS, rumus Haversine, DFD, use case, ERD, dan black box testing. Setelah saya setuju, baru tulis per subbab. Tandai kutipan yang butuh sumber.
+
+
+B5. Bab III Objek dan Metode Penelitian
+
+Tulis ulang Bab III mengikuti susunan subbab di draf. Pakai data toko dari wawancara dan kronologi di bagian 10.4 dokumen konteks. Kalau data toko belum ada atau saling bertentangan, tulis [LENGKAPI], jangan memilih sendiri.
+
+
+B6. Bab IV, kebutuhan dan alur
+
+Tulis analisis sistem berjalan dari bagian 1.3 dokumen konteks, lalu kebutuhan fungsional, kebutuhan nonfungsional, dan alur sistem yang diusulkan dari bagian 2, 3, dan 4. Proses yang belum ditanyakan ke mitra ditulis [LENGKAPI]. Beri nomor pada setiap kebutuhan fungsional dan sebutkan perannya.
+
+
+B7. Bab IV, diagram
+
+Buat bahan diagram dari bagian 1.3, 3, 6, dan 7 dokumen konteks, satu per satu: flowmap sistem berjalan, diagram konteks, DFD level 1, use case, flowmap transaksi kasir, flowmap pesanan online, dan ERD. Untuk tiap diagram berikan kode Mermaid dan satu paragraf penjelasan. Mulai dari yang pertama, lalu tunggu saya.
+
+
+B8. Bab IV, database
+
+Tulis subbab perancangan database dari bagian 6 dan Lampiran A. Jelaskan kelompok tabel dan relasinya, lalu buat kamus data dalam bentuk tabel. Jangan memakai tabel berbahasa Inggris dari draf.
+
+
+B9. Bab V Implementasi (lampirkan tangkapan layar di chat ini)
+
+Saya lampirkan tangkapan layar halaman [nama halaman]. Tulis penjelasan implementasinya: fungsi halaman, siapa yang memakai, langkah pemakaian, dan yang disimpan sistem. Pakai hanya yang terlihat di gambar dan yang ada di dokumen konteks. Beri judul gambar.
+
+
+B10. Bab V Pengujian
+
+Buat tabel uji black box dari bagian 9.2 dengan kolom nomor, skenario, langkah, hasil yang diharapkan, hasil aktual, dan status. Kosongkan hasil aktual dan status; akan saya isi setelah mencoba sendiri. Tulis juga satu subbab tentang test otomatis dari bagian 9.1.
+
+
+B11. Bab VI Penutup
+
+Tulis kesimpulan yang menjawab rumusan masalah satu per satu, hanya dari yang sudah dibuat dan diuji. Tulis saran dari bagian 10 dokumen konteks.
+
+
+B12. Abstrak (paling akhir)
+
+Tulis abstrak dari isi laporan yang sudah jadi: masalah, yang dibuat, cara membuat, hasil uji, dan kesimpulan. Maksimal 250 kata, ditambah 3 sampai 5 kata kunci.
+
+
+B13. Pemeriksaan terakhir (unggah laporan versi terbaru dulu)
+
+Periksa laporan terbaru terhadap dokumen konteks. Cari peran admin, transfer bank, nama tabel berbahasa Inggris, angka yang berbeda, [LENGKAPI] yang tersisa, catatan untuk penulis, dan klaim tanpa bukti. Tampilkan sebagai tabel: letak, masalah, dan perbaikan.

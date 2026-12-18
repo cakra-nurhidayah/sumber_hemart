@@ -2,7 +2,6 @@
 
 namespace App\Providers;
 
-use App\Models\Pembayaran;
 use App\Models\Penjualan;
 use App\Support\Keranjang;
 use App\Support\Toko;
@@ -22,16 +21,7 @@ class AppServiceProvider extends ServiceProvider
         // Di lokal/test, lazy loading melempar error supaya N+1 ketahuan sejak awal.
         Model::preventLazyLoading(! $this->app->isProduction());
 
-        // Badge Verifikasi di sidebar/nav bawah semua halaman owner (catatan-backend bagian 0 & 10).
-        View::composer('owner.*', function ($view) {
-            if (str_starts_with($view->name(), 'owner.partials.')) {
-                return;
-            }
-
-            $view->with('pendingVerificationCount', Pembayaran::where('status', 'menunggu_verifikasi')->count());
-        });
-
-        // Nama kasir login + badge Pesanan (pesanan online/manual berstatus "baru") di semua halaman kasir.
+        // Nama kasir login + badge Pesanan (pesanan baru + pembayaran QRIS yang perlu dicek) di semua halaman kasir.
         View::composer('kasir.*', function ($view) {
             if (str_starts_with($view->name(), 'kasir.partials.') || $view->name() === 'kasir.struk') {
                 return;
@@ -39,7 +29,7 @@ class AppServiceProvider extends ServiceProvider
 
             $view->with([
                 'namaKasir' => auth()->user()?->nama ?? 'Kasir',
-                'pesananBaru' => Penjualan::whereIn('kanal', ['online', 'manual'])->where('status', 'baru')->count(),
+                'pesananBaru' => array_sum(Penjualan::antreanKasir()),
             ]);
         });
 

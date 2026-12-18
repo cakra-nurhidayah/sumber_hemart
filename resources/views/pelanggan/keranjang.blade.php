@@ -76,10 +76,12 @@
             <aside aria-label="Ringkasan belanja" class="bg-white rounded-md shadow-card p-4 flex flex-col gap-3 lg:sticky lg:top-26">
                 <h2 class="text-title-md text-on-surface">Ringkasan Belanja</h2>
                 <p class="flex justify-between text-body-md"><span class="text-on-surface-variant">Subtotal (<span id="jumlah-barang">0</span> barang)</span><span id="ringkas-subtotal" class="text-label-lg tabular-nums"></span></p>
+                @if ($pengaturan['minimal_order'] > 0)
                 <div id="kotak-minimal" class="flex flex-col gap-1.5">
                     <div class="h-2 rounded-full bg-mint overflow-hidden"><div id="bar-minimal" class="h-full bg-primary rounded-full transition-[width] duration-surface-enter" style="width:0%"></div></div>
                     <p id="teks-minimal" class="text-body-sm text-on-surface-variant"></p>
                 </div>
+                @endif
                 <p class="flex items-start gap-2 rounded bg-cream px-3 py-2 text-body-sm text-on-surface"><span class="material-symbols-outlined text-[18px] text-primary-dark shrink-0" aria-hidden="true">local_shipping</span>Pilih ambil di toko atau diantar di langkah berikutnya. Ongkir dihitung dari jarak alamatmu.</p>
 
                 {{-- Bar checkout: menempel di bawah layar HP --}}
@@ -151,11 +153,13 @@
                     $('ringkas-subtotal').textContent = rupiah(subtotal);
                     $('bar-subtotal').textContent = rupiah(subtotal);
                     $('jumlah-barang').textContent = jumlahBarang;
-                    const persen = Math.min(100, Math.round(subtotal / D.minimalOrder * 100));
-                    $('bar-minimal').style.width = persen + '%';
-                    $('teks-minimal').textContent = subtotal >= D.minimalOrder
-                        ? 'Sudah memenuhi minimal belanja untuk diantar.'
-                        : 'Belanja ' + rupiah(D.minimalOrder - subtotal) + ' lagi supaya bisa diantar. Ambil di toko tetap bisa.';
+                    if (D.minimalOrder > 0) { // 0 = tanpa minimal belanja
+                        const persen = Math.min(100, Math.round(subtotal / D.minimalOrder * 100));
+                        $('bar-minimal').style.width = persen + '%';
+                        $('teks-minimal').textContent = subtotal >= D.minimalOrder
+                            ? 'Sudah memenuhi minimal belanja untuk diantar.'
+                            : 'Belanja ' + rupiah(D.minimalOrder - subtotal) + ' lagi supaya bisa diantar. Ambil di toko tetap bisa.';
+                    }
                     const tombol = $('tombol-checkout');
                     if (adaError) tombol.setAttribute('aria-disabled', 'true'); else tombol.removeAttribute('aria-disabled');
                     $('pesan-checkout').classList.toggle('hidden', !adaError);

@@ -2,7 +2,7 @@
 
 {{--
     Lacak / detail pesanan pelanggan (F6, I3, F9). Timeline status tanpa peta dan tanpa nama pengantar (keputusan 16 Des 2026).
-    Langkah timeline dan namanya ada di partials/label-status.php. Status diubah kasir; pembayaran diverifikasi owner.
+    Langkah timeline dan namanya ada di partials/label-status.php. Status dan pembayaran QRIS diproses kasir.
     Policy: hanya pemilik pesanan (pelanggan_id = auth()->id()); selain itu 404, jangan 403 (tidak membocorkan bahwa ID ada).
     Batalkan (F9, P2) hanya saat status menunggu_pembayaran / baru [Asumsi, kebijakan mitra belum dijawab, Hal terbuka #4].
 --}}
@@ -17,11 +17,11 @@
         $cod = $p['pembayaran']['metode'] === 'cod';
         $batal = $p['status'] === 'dibatalkan';
         $langkah = $label['langkah']($p);
-        // Transfer/QRIS yang sudah lunas tidak bisa dibatalkan sendiri (pengembalian uang lewat toko)
-        $bisaBatal = in_array($p['status'], ['menunggu_pembayaran', 'baru'], true) && !(!$cod && $p['pembayaran']['status'] === 'lunas');
+        // Transfer/QRIS yang sudah lunas atau buktinya sedang dicek tidak bisa dibatalkan sendiri (uangnya mungkin sudah masuk → lewat toko)
+        $bisaBatal = in_array($p['status'], ['menunggu_pembayaran', 'baru'], true) && !(!$cod && in_array($p['pembayaran']['status'], ['lunas', 'menunggu_verifikasi'], true));
         $perluBayar = $p['status'] === 'menunggu_pembayaran' && in_array($p['pembayaran']['status'], ['menunggu', 'ditolak'], true);
         $pesanStatus = [
-            'menunggu_pembayaran' => $p['pembayaran']['status'] === 'menunggu_verifikasi' ? 'Bukti bayarmu sedang dicek toko.' : 'Selesaikan pembayaran lalu unggah buktinya.',
+            'menunggu_pembayaran' => $p['pembayaran']['status'] === 'menunggu_verifikasi' ? 'Bukti bayarmu sedang dicek toko. Mau membatalkan? Hubungi toko.' : 'Selesaikan pembayaran lalu unggah buktinya.',
             'baru' => 'Pesananmu sudah masuk dan akan segera dikemas.',
             'disiapkan' => 'Toko sedang mengemas barang pesananmu.',
             'diantar' => 'Pesananmu sedang dalam perjalanan. Pastikan nomor HP-mu aktif.',
@@ -162,7 +162,9 @@
                     @if ($antar)
                         <p class="text-label-lg">{{ $p['nama_penerima'] }} · <span class="tabular-nums font-normal">{{ $p['no_hp_penerima'] }}</span></p>
                         <p class="text-on-surface-variant">{{ $p['alamat_antar'] }}</p>
-                        <p class="text-body-sm text-on-surface-variant">{{ number_format($p['jarak_km'], 1, ',', '.') }} km dari toko</p>
+                        @if ($p['jarak_km'] !== null)
+                            <p class="text-body-sm text-on-surface-variant">{{ number_format($p['jarak_km'], 1, ',', '.') }} km dari toko</p>
+                        @endif
                     @else
                         <p class="text-on-surface-variant">{{ implode(', ', array_filter([$pengaturan['nama_toko'], $pengaturan['alamat_toko']])) }}</p>
                     @endif
@@ -222,9 +224,6 @@
                     @method('PATCH')
                     <h2 id="judul-batal" class="font-display text-headline-md text-danger">Batalkan Pesanan?</h2>
                     <p class="text-body-md">{{ $p['no_faktur'] }} · {{ $rupiah($p['total']) }}.{{ $p['potongan_poin'] > 0 ? ' Poin yang dipakai akan dikembalikan.' : '' }}</p>
-                    @if ($p['pembayaran']['status'] === 'menunggu_verifikasi')
-                        <p class="rounded-md bg-cream px-3 py-2 text-body-sm">Kamu sudah mengunggah bukti bayar. Pengembalian uang diurus toko lewat WhatsApp.</p>
-                    @endif
                     <fieldset class="flex flex-col gap-2">
                         <legend class="text-label-md text-primary-dark mb-1">Alasan <span class="text-danger">*</span></legend>
                         @foreach (['Ingin mengubah pesanan', 'Salah pilih alamat / cara terima', 'Tidak jadi beli', 'Lainnya'] as $a)

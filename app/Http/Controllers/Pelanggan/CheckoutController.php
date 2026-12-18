@@ -37,6 +37,7 @@ class CheckoutController extends Controller
 
         return view('pelanggan.checkout', [
             'pengaturan' => Toko::pengaturan(),
+            'metodeTersedia' => Toko::metodeOnline(),
             'pelanggan' => ['nama' => $user->nama, 'no_hp' => $user->no_hp, 'saldo_poin' => $user->saldo_poin],
             'alamat' => $user->alamat()->orderByDesc('utama')->orderBy('id')->get()->map(fn ($a) => AkunController::formatAlamat($a))->all(),
             'sudahTutup' => Toko::sudahTutup(),

@@ -11,7 +11,6 @@ return [
         'judul' => 'Utama',
         'item' => [
             ['key' => 'beranda', 'label' => 'Beranda', 'icon' => 'home', 'href' => route('owner.dashboard')],
-            ['key' => 'verifikasi', 'label' => 'Verifikasi', 'icon' => 'verified', 'href' => route('owner.verifikasi')],
             ['key' => 'transaksi', 'label' => 'Transaksi', 'icon' => 'receipt_long', 'href' => route('owner.transaksi')],
             ['key' => 'buka-kasir', 'label' => 'Buka Kasir', 'icon' => 'point_of_sale', 'href' => route('kasir.pos')],
         ],

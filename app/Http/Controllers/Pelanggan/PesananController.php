@@ -75,8 +75,9 @@ class PesananController extends Controller
         $p = $this->pesananMilik($request, $id, muatRelasi: false);
         $alasan = $request->validate(['alasan_batal' => ['required', 'string', 'max:255']], ['alasan_batal.required' => 'Pilih alasan pembatalan.'])['alasan_batal'];
 
-        // Status dicek ulang setelah baris dikunci (kasir mungkin baru saja memproses). Transfer/QRIS yang sudah lunas → urusan owner.
-        $this->service->batalkan($p, $request->user()->id, $alasan, StatusPesanan::BOLEH_BATAL_PELANGGAN, 'Dibatalkan pelanggan', ['lunas']);
+        // Status dicek ulang setelah baris dikunci (kasir mungkin baru saja memproses). Transfer/QRIS yang sudah lunas
+        // atau buktinya sedang dicek → uangnya mungkin sudah masuk, jadi urusan owner (sama dengan aturan kasir).
+        $this->service->batalkan($p, $request->user()->id, $alasan, StatusPesanan::BOLEH_BATAL_PELANGGAN, 'Dibatalkan pelanggan', ['lunas', 'menunggu_verifikasi']);
 
         return redirect()->route('pelanggan.pesanan.detail', $p->id)->with('status', 'Pesanan dibatalkan.');
     }

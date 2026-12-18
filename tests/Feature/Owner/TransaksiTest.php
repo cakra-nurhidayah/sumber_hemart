@@ -5,14 +5,12 @@ namespace Tests\Feature\Owner;
 use App\Models\BuktiBayar;
 use App\Models\Kategori;
 use App\Models\MutasiPoin;
-use App\Models\Pembayaran;
 use App\Models\Penjualan;
 use App\Models\Produk;
 use App\Models\User;
 use App\Models\Varian;
 use Database\Seeders\PengaturanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class TransaksiTest extends TestCase
@@ -109,46 +107,20 @@ class TransaksiTest extends TestCase
             ->assertViewHas('dipilih', fn ($d) => $d['no_faktur'] === 'SH-20261209-0001' && count($d['detail']) === 2);
     }
 
-    public function test_verifikasi_setujui_memajukan_pesanan_dan_tidak_bisa_diproses_dua_kali(): void
+    public function test_owner_melihat_kasir_penerima_dan_bisa_menyaring_per_kasir(): void
     {
-        Storage::fake('local');
-        $p = $this->penjualanSelesai('menunggu_pembayaran');
-        $bayar = Pembayaran::create(['penjualan_id' => $p->id, 'metode' => 'transfer', 'jumlah' => 11900, 'status' => 'menunggu_verifikasi', 'dibayar_pada' => now()]);
-        Storage::disk('local')->put('bukti/acak123.png', 'png');
-        $bukti = BuktiBayar::create(['pembayaran_id' => $bayar->id, 'file' => 'bukti/acak123.png']);
+        $kasir = User::factory()->kasir()->create(['nama' => 'Rina Kasir']);
+        $this->penjualanSelesai();
+        $q = Penjualan::forceCreate(['no_faktur' => 'SH-ONLINE-1', 'kanal' => 'online', 'pengambilan' => 'ambil', 'status' => 'selesai',
+            'pelanggan_id' => $this->pelanggan->id, 'kasir_id' => $kasir->id, 'subtotal' => 5000, 'total' => 5000, 'selesai_pada' => now()]);
+        $bayar = $q->pembayaran()->create(['metode' => 'qris', 'jumlah' => 5000, 'status' => 'lunas', 'diverifikasi_oleh' => $kasir->id, 'diverifikasi_pada' => now()]);
+        $bukti = BuktiBayar::create(['pembayaran_id' => $bayar->id, 'file' => 'bukti-bayar/acak.png']);
 
-        $this->actingAs($this->owner)->get(route('owner.verifikasi'))->assertOk()->assertSee('SH-20261209-0001');
-        $this->actingAs($this->owner)->get(route('owner.verifikasi.bukti', $bukti))->assertOk();
-        $this->actingAs(User::factory()->kasir()->create())->get(route('owner.verifikasi.bukti', $bukti))->assertForbidden();
-
-        $this->actingAs($this->owner)->post(route('owner.verifikasi.setujui'), ['pembayaran_id' => $bayar->id])->assertSessionHasNoErrors();
-        $this->assertSame('lunas', $bayar->fresh()->status);
-        $this->assertSame('baru', $p->fresh()->status);
-
-        $this->actingAs($this->owner)->post(route('owner.verifikasi.tolak'), ['pembayaran_id' => $bayar->id, 'alasan_tolak' => 'Nominal kurang'])
-            ->assertSessionHasErrors('pembayaran');
-        $this->assertSame('lunas', $bayar->fresh()->status);
-    }
-
-    public function test_bukti_yang_filenya_tidak_ada_diberi_peringatan_bukan_gambar_contoh(): void
-    {
-        $p = Penjualan::forceCreate(['no_faktur' => 'SH-TANPA-BUKTI', 'kanal' => 'online', 'pengambilan' => 'ambil', 'status' => 'menunggu_pembayaran',
-            'pelanggan_id' => $this->pelanggan->id, 'subtotal' => 5000, 'total' => 5000]);
-        $p->pembayaran()->create(['metode' => 'qris', 'jumlah' => 5000, 'status' => 'menunggu_verifikasi']);
-
-        $this->actingAs($this->owner)->get(route('owner.verifikasi'))->assertOk()
-            ->assertSee('File bukti bayar tidak ditemukan')->assertDontSee('images/dummy');
-    }
-
-    public function test_tolak_wajib_alasan_dan_pesanan_tetap_menunggu_pembayaran(): void
-    {
-        $p = $this->penjualanSelesai('menunggu_pembayaran');
-        $bayar = Pembayaran::create(['penjualan_id' => $p->id, 'metode' => 'qris', 'jumlah' => 11900, 'status' => 'menunggu_verifikasi']);
-
-        $this->actingAs($this->owner)->post(route('owner.verifikasi.tolak'), ['pembayaran_id' => $bayar->id, 'alasan_tolak' => ''])->assertSessionHasErrors('alasan_tolak');
-        $this->actingAs($this->owner)->post(route('owner.verifikasi.tolak'), ['pembayaran_id' => $bayar->id, 'alasan_tolak' => 'Bukti buram, nominal tidak terbaca'])->assertSessionHasNoErrors();
-
-        $this->assertSame('ditolak', $bayar->fresh()->status);
-        $this->assertSame('menunggu_pembayaran', $p->fresh()->status);
+        $this->actingAs($this->owner)->get(route('owner.transaksi', ['kasir' => $kasir->id, 'detail' => $q->id]))->assertOk()
+            ->assertViewHas('transaksi', fn ($t) => array_column($t, 'no_faktur') === ['SH-ONLINE-1'])
+            ->assertSee('Diterima kasir Rina Kasir')->assertSee(route('kasir.bukti-bayar', $bukti));
+        $this->actingAs($this->owner)->get(route('owner.transaksi', ['kasir' => 'ngawur']))->assertOk()
+            ->assertViewHas('transaksi', fn ($t) => count($t) === 2);
+        $this->actingAs($this->owner)->get('/owner/verifikasi')->assertNotFound(); // pindah ke kasir
     }
 }

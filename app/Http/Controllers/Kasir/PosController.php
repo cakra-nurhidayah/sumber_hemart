@@ -35,11 +35,6 @@ class PosController extends Controller
                 'nilai_poin_rupiah' => Pengaturan::angka('nilai_poin_rupiah', 1000),
                 'minimal_tukar_poin' => Pengaturan::angka('minimal_tukar_poin', 8),
             ],
-            'rekening' => [
-                'bank' => Pengaturan::nilai('nama_bank', '—'),
-                'nomor' => Pengaturan::nilai('no_rekening', '—'),
-                'atas_nama' => Pengaturan::nilai('nama_pemilik_rekening', '—'),
-            ],
             // Gambar QRIS toko dari Pengaturan (disk public); null kalau owner belum mengunggah
             'urlQris' => Toko::pengaturan()['url_qris'],
             'tokenForm' => TokenForm::buat(),
